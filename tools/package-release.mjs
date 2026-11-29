@@ -34,8 +34,8 @@ const DESKTOP = join(process.env.USERPROFILE || os.homedir(), 'Desktop');
 // 而那次改动恰恰把该分支从正则里删掉了（install-desktop 那边还留着，两边口径漂移）。现在两边统一：
 // `tools/audit/` 已确认不存在，从两个脚本一并移除；`_v2probe/` 仍在 EXCLUDE_TOP 里保留（它随时可能被重新建出来）。
 // 产物目录同样排除：它们是可随时重跑的产物，不属于发布内容。
-const EXCLUDE_TOP = new Set(['.git', '.github', 'dist', 'docs', 'node_modules', 'tmp-route-book', '_v2probe']);
-const EXCLUDE_ANY = new Set(['node_modules', '.git', '.DS_Store', 'Thumbs.db']);
+const EXCLUDE_TOP = new Set(['.git', '.github', '.vs', '.vscode', '.idea', 'dist', 'docs', 'node_modules', 'tmp-route-book', '_v2probe']);
+const EXCLUDE_ANY = new Set(['node_modules', '.git', '.vs', '.vscode', '.idea', '.DS_Store', 'Thumbs.db']);
 const EXCLUDE_DIR_RE = /[\\/]tools[\\/]visual[\\/]shots(-[a-z0-9]+)?[\\/]/;
 
 const problems = [];

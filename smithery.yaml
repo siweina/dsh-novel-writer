@@ -7,9 +7,10 @@ startCommand:
     properties:
       root:
         type: string
-        title: 小说库根目录（novels root）
+        title: 小说库根目录（library root）
         description: >-
-          书库根目录，其下应为 novels/<书名>/第01章.md 的结构。
+          小说库根目录（其下应包含 `novels/` 子目录，勿填成 `novels` 目录本身），
+          目录结构为 `<根目录>/novels/<书名>/第01章.md`。
           留空则依次回退到环境变量 DSH_NOVEL_WRITER_ROOT、当前工作目录。
       stateFile:
         type: string
@@ -21,10 +22,12 @@ startCommand:
   commandFunction: |-
     (config) => ({
       command: 'npx',
-      args: config.root
-        ? ['-y', '-p', 'dsh-novel-writer', 'dsh-novel-writer-mcp', '--root', config.root]
+      args: config?.root && String(config.root).trim()
+        ? ['-y', '-p', 'dsh-novel-writer', 'dsh-novel-writer-mcp', '--root', String(config.root).trim()]
         : ['-y', '-p', 'dsh-novel-writer', 'dsh-novel-writer-mcp'],
-      env: config.stateFile ? { DSH_NOVEL_WRITER_STATE: config.stateFile } : {}
+      env: config?.stateFile && String(config.stateFile).trim()
+        ? { DSH_NOVEL_WRITER_STATE: String(config.stateFile).trim() }
+        : {}
     })
   exampleConfig:
-    root: /path/to/your/novels
+    root: /path/to/your/library

@@ -185,7 +185,7 @@ mkdirSync(join(root, "novels", BOOK2), { recursive: true });
 
 test("建章时插件自己写镜像：无段落 → 补一次正文", async () => {
   const r = await defs.novel_new_chapter.execute({ book: BOOK2, title: "无段篇", content: "他推开门。雨落进来。", root }, exec);
-  const mir = core.draftFileFor(root, BOOK2, String(r.number));
+  const mir = core.resolveDraftTarget(root, BOOK2, String(r.number)).file;
   assert.ok(existsSync(mir), "建章必须建出镜像：" + mir);
   const text = readFileSync(mir, "utf8");
   assert.ok(text.includes("## 定稿落盘"), "必须有定稿落盘标记");
@@ -197,7 +197,7 @@ test("建章时插件自己写镜像：已有段落 → 只留标记，不让镜
   const committed = await defs.novel_draft.execute({ action: "commit", book: BOOK2, chapter: "第02章", text: "逐段写下的正文。", root }, exec);
   const r = await defs.novel_new_chapter.execute({ book: BOOK2, chapter: 2, title: "有段篇", content: "逐段写下的正文。", root }, exec);
   assert.equal(r.number, 2, "显式章号要生效（参数名是 chapter，不是 number）");
-  assert.equal(committed.draftFile, core.draftFileFor(root, BOOK2, "2"), "commit 与建章必须落在同一文件");
+  assert.equal(committed.draftFile, core.resolveDraftTarget(root, BOOK2, "2").file, "commit 与建章必须落在同一文件");
   const text = readFileSync(committed.draftFile, "utf8");
   assert.ok(text.includes("## 定稿落盘"), "要有定稿落盘标记");
   assert.equal((text.match(/逐段写下的正文。/g) ?? []).length, 1, "已有段落时不得再整章拷贝一次（否则镜像等于正文）");

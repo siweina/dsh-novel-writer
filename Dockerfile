@@ -33,8 +33,8 @@ RUN PKG_VERSION=$(node -e "process.stdout.write(require('/tmp/pkgmeta/package.js
  && npm install --global --no-fund --no-audit "dsh-novel-writer@${VERSION}"
 
 # 放一本极小的示例书：目录检查若顺手调了 list/read 类工具，也能拿到真实数据。
-RUN mkdir -p /novels/示例书 \
- && printf '# 第01章 示例\n\n这是一本用于自检的示例书。\n' > /novels/示例书/第01章.md
+RUN mkdir -p /novels/novels/示例书 \
+ && printf '# 第01章 示例\n\n这是一本用于自检的示例书。\n' > /novels/novels/示例书/第01章.md
 
 # 书库根目录优先级：--root > DSH_NOVEL_WRITER_ROOT > 当前工作目录。
 ENV DSH_NOVEL_WRITER_ROOT=/novels

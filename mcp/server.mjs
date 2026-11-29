@@ -24,7 +24,7 @@
  *   DEBUG=1 环境变量：stderr 额外打印完整错误堆栈（默认只打一行摘要，避免绝对路径/书名泄漏）。
  */
 
-import { existsSync, lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -673,6 +673,7 @@ function buildArgs(name, raw) {
     const src = resolve(LIBRARY_ROOT, args.src.trim());
     if (!ALLOW_EXTERNAL_SRC && !isInsideRoot(src)) args[SRC_OUT_OF_ROOT] = src;
     else if (!ALLOW_EXTERNAL_SRC) args.src = canonicalPath(src);
+    else args.src = src;
   }
   return args;
 }
@@ -1193,7 +1194,11 @@ if (UI_ENABLED) {
   const uiPort = resolveUiPort(CLI_ARGV);
   try {
     const { startWebUiServer } = await import("../lib/web-ui.js");
-    uiServer = await startWebUiServer({ root: LIBRARY_ROOT, port: uiPort });
+    uiServer = await startWebUiServer({
+      root: LIBRARY_ROOT,
+      port: uiPort,
+      onError: (err) => logError("Web UI 运行时错误（MCP 工具仍可正常使用）：", err)
+    });
     log(`Web UI 已启动：${uiServer.url}`);
   } catch (error) {
     logError("Web UI 启动失败（MCP 工具仍可正常使用）：", error);

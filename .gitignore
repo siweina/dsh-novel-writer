@@ -17,3 +17,8 @@ tools/visual/vendor/
 # ---- 临时探针残留 ----
 _v2probe/
 logs/
+
+# ---- IDE / 编辑器本地目录 ----
+.vs/
+.vscode/
+.idea/

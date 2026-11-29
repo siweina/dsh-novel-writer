@@ -14,6 +14,7 @@
 
 | 版本 | 日期 | 摘要 |
 | --- | --- | --- |
+| 8.3.1 | 2026-11-29 | v8.3.0 审计缺陷修复与边界加固版（0 新增工具，保持 22 工具与 13 路由不变）：重构 `measureDialogueRatio` 逐行 `O(N)` 引号配对与 GB/T 15834 跨段对白逻辑；重写 `scanCadenceMonotony` 栈式引号掩码、省略号切句、代理对安全截断与 `verifyFixPlan` 豁免项 `pending` 保真；收敛 `ai_ese`「当…时」与 `SOFTENING_RULES` `skipPhrase` 误报，补全中文小数量词与空标题大纲行过滤；修复 `novel_lexicon`/`novel_settings` 字段更新、`plotKeywords` 分层采样、只读 `semanticStyleDistances` 禁删缓存、`buildAuditBrief` `1..N` 行号硬约束对齐及诊断面板交互竞态；加固 `acquireFileLock` 临时文件原子 `link` 锁、章节尾号分隔符校验、`novel_import` `withFileTx`+`COPYFILE_EXCL`、`/metric-caliber` `POST` 回环隔离、自定义题材包大小写 ID/文件名规范化与 MCP/Web UI 错误兜底；清理 `draftFileFor`、`LOCK_TIMEOUT_MS`、`LIBRARY_DATA_SUBDIRS` 等死代码并新增第 50 套回归测试 `test/v831-audit-fixes-test.mjs` |
 | 8.3.0 | 2026-11-24 | 去 AI 味高价值能力融入既有诊断与改稿链路（0 新增工具，保持 22 工具与 13 路由不变）：套话词表 `ai_ese` 补强（10→14 条，总计 73→77 条，新增翻案腔否定对举、评述对举、欧化前置时间从句、欧化多层「的」嵌套长前置定语并温和扩展前置话题壳，天然享受引号静音、原著高频词自豁免与 `validatePattern` 正则门禁，四链路自动同步生效）；新增纯规则零依赖 `scanCadenceMonotony(text)` 识别连续三句高度同构与单分句顿号密集并列，以保守优先级接入 `novel_fix_plan` `cadence` 检查域并支持稳定 `issueIdentity` 复测核销与按书基线自豁免（不破 `diagnoseChapterSymptoms` 既有 7 键契约）；在 `lib/prompts.js`、`skills/novel-writing/SKILL.md`、`lib/tools/style.js` 补齐「最小改动 + 信息守恒」改稿护栏；扩充 `test/slop-regex-safety-test.mjs` 并新增第 49 套回归测试 `test/v830-anti-ai-tone-test.mjs` |
 | 8.2.0（含 8.1.0） | 2026-11-21 |工程整备 + 深度加固：8.1.0 架构地图 / `client/` 目录整理 / `domain.js` 六模块拆分（72/72 导出零变化）；8.2.0 覆盖宿主/Sidecar 安全与稳定性（Antigravity `global.fetch` 重入栈溢出、`cwd` 钉死覆盖 `lastRoot`、`allowLanState` 与 `Host` 头绕过、MCP 沙箱/悬空链接/嵌套批量、规则包悬空链接与 ReDoS 漏检/误杀）、存储并发与数据安全（`writeSentenceState` 跨进程锁、删书 `manifest.json` 原子顺序与回收站并发防碰撞、`readPlots`/设定损坏防回滚与 `cache.sqlite` 坏库清理）、引擎精度与写作闭环（单线程 WASM ONNX 推理串行队列、引号/情绪/大纲/文化基准/词表/开写包/改稿台/诊断与工具层精度对齐）、前端界面与 React 18 兼容性（无 Hook `PrimitiveBoundary` 原语隔离、`chatWriting` 开关反转、回收站弹窗、题材包导入竞态、`load()`/`flushSave()` `rev` 竞态与发布门禁同步 `antigravity/plugin.json`）；全部 22 工具、13 条 HTTP 路由、12 个 React Hook 与纯文本书库格式零兼容破坏 |
 | 8.0.0 | 2026-11-20 | 升级运行环境要求与书库存储底座：外部 MCP / 独立 CLI 最低要求 Node.js `>=22.13.0`（启用内置 `node:sqlite`，`mcp/server.mjs` 启动前校验并仅写 `stderr` 退出；DSH 桌面端内置 Node 24 不受影响）；新增 WAL 模式 `<书库>/.novel-writer/cache.sqlite`（`lib/db.js`）持久化可重算派生缓存与向量 BLOB（`chapter_metrics` / `analysis_cache` / 128 维 `embedding_*` / 512 维 `audit_vectors` LRU），正文、设定与创作文件仍保持纯文本并支持损坏自愈、只读不建库、`/api/dsh-novel-writer/metric-caliber` 与只含元数据的 `sqliteCache` 诊断；`withFileTx`（`lib/core/state.js`）叠加 `<file>.lock` 跨进程原子锁（30s 陈旧回收 / 5s 抖动等待）；按书 `creationProfile` 统一存入 `<书库>/.novel-writer/settings/<book>.json` 并透明兼容/清理旧版 `state.json`；同步去除 Web UI 文案字面 `**` 星号并修正首页英文单复数（`1 book · 1 chapter`） |
@@ -90,6 +91,41 @@
 | 0.2.0 | 2026-08-16 | 章节库管理：列出作品、查看章节、按章阅读，全程在对话里完成 |
 
 ---
+
+## [8.3.1] - 2026-11-29
+
+**0 新增工具（保持 22 工具与 13 路由不变）**，围绕 v8.3.0 源码审计发现完成系统性缺陷修复、安全与并发边界加固以及工程死代码清理：重点重构对话占比与节奏扫描的对白引号/边界状态机，修补词表误报、中文小数、工具字段更新与只读缓存隔离缺陷，并强化跨进程文件锁、导入排他写入、回环权限与题材包文件名规范化；全部 22 个 MCP/DSH 工具、13 条 HTTP 路由、12 个 React Hook 与纯文本书库格式保持**零兼容破坏**。
+
+### 问题修复
+
+- **对话占比与跨段对白统计精度（`lib/style-metrics.js`）**：将 `measureDialogueRatio` 重写为逐行 `O(N)` 栈式引号配对（`measureDialogueLine`），限定 ASCII 直引号 `"` 仅在单行内配对并正确累加嵌套引号；仅在无插入旁白介入时按 GB/T 15834 识别连续段首跨段对白，遇 `>= 2` 空行或旁白打断即回退，文件末尾未闭合引号贡献归零。
+- **节奏单调扫描、代码点截断与复测保真（`lib/chapter-diagnose.js`、`lib/fixplan.js`）**：
+  - 将 `scanCadenceMonotony` 的 `buildQuoteMask` 重写为差分数组 + 嵌套栈掩码，未闭合中文开引号从开引号起静音至段末（不误伤前方旁白），未闭合 ASCII `"`（行首或 `:` / `：` / `,` / `，` 后）限行静音并在换行处切断；`splitCadenceSentences` 按引号掩码隔离对白片段防跨对白串句，句末标点补齐省略号 `…`（连续 `……` 归并收口）并移出分号 `；`，支持跨单空行段落收集三连同构候选并在代码块、结构行、对白或 `>= 2` 空行处阻断。
+  - 新增 `truncateCodePoints` 替代 `.slice(0, 80)`，防止 `locate.excerpt`、`triples[].excerpt` 与 `denseEnums[].clause` 在 UTF-16 代理对中间截断产生孤立代理项。
+  - 修复 `verifyFixPlan` 对被按书基线豁免的 `cadence_triple` / `cadence_enum`（`skippedCadenceKinds`）误判为 `resolved` 的问题，统一保留为 `pending` 并在 `summary` 中附带豁免说明。
+- **翻译腔与淡化词表误报收敛（`lib/lexicons/slop.js`、`lib/explicit.js`）**：为 `ai_ese`「当…时」规则补全「适/得/失/不/充/承/顺/便/叮/武/亚当」及「当作/当做/当成/当值/当务/当地…/当事…/当局…/当众…/当面…/当时」等构词守卫；收紧 `SOFTENING_RULES` 中 `skipPhrase` 正则，仅在「略过/跳过」紧随情节/内容词或处于「此处/这里/以下/下面…」语境时命中，消除日常动作描写误伤。
+- **中文小数解析、大纲空正文过滤与编码兼容（`lib/tools/continuity.js`、`lib/core/creation.js`）**：`novel_continuity_check` 新增中文小数 + 量级单位解析与匹配分支（支持「三点五万」「二点五亿」「零点五万」且不误伤「重点五万」及无单位「一点钟」）；`outlineNumbers`、`createOutlineTool` 与 `detectChapterBridge` 过滤 `OUTLINE_LINE_RE` 命中但正文为空的标题行；`syncCreationProfileFiles` 统一改用 `readTextFile` 处理编码与 BOM 兼容。
+- **词表/时间线字段更新与伏笔关键词采样（`lib/tools/writing.js`、`lib/tools/story.js`、`lib/core/stores.js`）**：修复 `novel_lexicon` `update` 无法将 `kind`/`scene`/`note` 清为空串、无法复位 `priority` 为 `"normal"`/`""`、空白 `newTerm` 静默忽略及零字段更新仍报成功的问题（在缺失词条检查后强制校验至少提供一项修改字段）；修复 `novel_settings` `update` 在非 `timeline` 类别误校验或写入 `day` 的问题；优化 `plotKeywords` 为位置/非停用词得分分层桶采样（`pickStratifiedBucket`），避免 8 个关键词挤占开头段落或被 4 字滑窗占满。
+- **只读语义检索禁删缓存与清理接口（`lib/vibe.js`、`lib/db.js`）**：`lib/db.js` 新增 `deleteAnalysisCache`（库不存在时返回 `0` 且不创建空库）；`semanticStyleDistances` 在 `readOnly` 模式下遇指纹一致但损坏的缓存条目时跳过删库与删除旧版文件，严守只读不落盘契约。
+- **审计任务书 `1..N` 行号约束与诊断面板交互修复（`lib/audit.js`、`client/controller/diagnose.js`、`client/views/diagnose.js`、`lib/client.js`）**：`buildAuditBrief` 硬约束明确告知模型仅 `1..N` 范围内的行号偏差会自动修正（`corrected`），行号越界（`< 1` 或 `> N`）或非整数直接判废，与 `verifyAuditClaims` 严格契约对齐；诊断与草稿镜像面板在切换书名/章节、修改断言或发起请求期间及时作废过期 `auditReqId`/`draftReqId`、清空过时结果并禁用相关输入框。
+
+### 安全与边界加固
+
+- **跨进程锁原子性重构（`lib/core/state.js`）**：`acquireFileLock` 改用唯一临时文件 + `link()` 原子占位（仅在 `EXDEV`/`EPERM`/`ENOSYS`/`ENOTSUP` 回退直写 `wx`），引入 `LOCK_EMPTY_GRACE_MS`（500ms）与有限次 `EPERM` 退避重试（`LOCK_EPERM_MAX_RETRIES = 6`，区分只读目录立即回退与 Windows `STATUS_DELETE_PENDING` 瞬时占用），消除空锁竞态与误删。
+- **章号解析、目录冲突与排他导入（`lib/core/text.js`、`lib/tools/library.js`）**：`parseChapterNumber` 要求尾部纯数字前具备明确分隔符（空白/`. _ - — ~`）或位于行首，拒绝「番外1」「后记2」「v2」误判为正文章号，并与 `normalizeChapterKey` 统一口径；`nextFreeChapterFile` 遇到非 `ENOENT` 目录异常时按重名冲突处理；`novel_import` 按书加 `withFileTx` 锁并使用 `COPYFILE_EXCL` 排他拷贝（撞名递增重试上限 32 次）；`deleteBookDispatch` 在无任何可清理目标且无空目录时返回明确未找到提示。
+- **接口回环隔离与 MCP/Web UI 运行时健壮性（`lib/tools/system.js`、`mcp/server.mjs`、`lib/web-ui.js`）**：`/api/dsh-novel-writer/metric-caliber` 的 `POST` 写口径操作严格限定本机回环访问（不再受 `allowLanState: true` 放宽）；`mcp/server.mjs` 在 `ALLOW_EXTERNAL_SRC` 时保留已解析 `src` 路径，并为 `--ui` 传入 `onError` 仅写 `stderr`；`startWebUiServer` 监听启动后的持续 `error` 事件以防未捕获异常崩溃。
+- **题材规则包大小写 ID 冲突与路径规范化（`lib/packs.js`）**：`getPackSnapshot` 检测并跳过大小写重复的自定义规则包 ID 并记录告警/日志；`parsePackInput`、`saveCustomPack` 与 `deleteCustomPack` 通过 `findCustomPackById` 与 `safeCustomPackFileName` 复用既有安全文件名，防止大小写差异绕过冲突检测或路径穿越。
+- **缓存前缀正则收紧与容器/Smithery 配置对齐（`lib/tools/shared.js`、`Dockerfile`、`smithery.yaml`）**：`pruneAnalysisReports` 的 `keywords` 分支严格匹配 `^keywords-[0-9a-f]{12}\.json$`；`Dockerfile` 示例书路径修正为 `/novels/novels/示例书/第01章.md`；`smithery.yaml` 明确 `root` 需指向包含 `novels/` 的书库根目录并修剪空白参数。
+
+### 架构与工程清理
+
+- **死代码与冗余导出清理（`lib/core/text.js`、`lib/core/state.js`、`lib/manifest.js`、`lib/node-version.js`、`lib/tools/writing.js`、`lib/tools/story.js`、`lib/tools/continuity.js`、`mcp/server.mjs`）**：移除已无生产调用的 `draftFileFor`（统一由 `resolveDraftTarget(...).file` 替代）、`LOCK_TIMEOUT_MS` 多余导出（保留 `LOCK_STALE_MS` 供测试契约）、未使用常量 `LIBRARY_DATA_SUBDIRS`、`lib/node-version.js` 内部常量多余导出、`mcp/server.mjs` 冗余 `existsSync` 导入，以及工具模块内部非公共导出（`isLeanWorkflow`、`dropNullDeep` 与 `lib/tools/continuity.js` 内部辅助函数）。
+- **有意保留边界注解（`lib/core/stores.js`、`antigravity/sidecars/panel/main.mjs`）**：为刻意保留的同步接口 `readBookCreationProfileSync` 补充 JSDoc 与测试覆盖说明；为 `antigravity/sidecars/panel/main.mjs` `staticPaths` 补充刻意省略 `/preload.js` 的注释（避免遮蔽宿主原生 `window.sidecar` 桥接）。
+- **IDE 本地目录忽略与打包排除对齐（`.gitignore`、`tools/install-desktop.mjs`、`tools/package-release.mjs`）**：三处同步排除 `.vs/`、`.vscode/`、`.idea/` 目录。
+
+### 技术与测试
+
+- **测试、文档与发布同步**：新增第 50 套回归测试 `test/v831-audit-fixes-test.mjs`（24 项用例，含真实 `~/.dsh` 与 `~/.gemini` SHA-256 隔离守卫）；`test/chat-writing-test.mjs` 2 处调用迁移至 `resolveDraftTarget(...).file`；`docs/tools/novel-draft.html` 标注 `resolveDraftTarget` 已替代旧版 `draftFileFor` / `draftStateFileFor`；`tools/bump-version.mjs` 同步全仓版本至 `8.3.1`，并更新 `ARCHITECTURE.md` 测试计数（49→50）。
 
 ## [8.3.0] - 2026-11-24
 

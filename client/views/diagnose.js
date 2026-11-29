@@ -220,23 +220,27 @@ function renderDiagnoseView(vc) {
             label: t("audit.bookPlaceholder"),
             value: auditBook,
             placeholder: t("audit.bookPlaceholder"),
+            disabled: auditBusy,
             options: auditBookOptions,
-            onChange: function (v) { props.controller.set({ auditBook: v, auditMsg: "" }, { silent: true }); }
+            onChange: function (v) { props.controller.setAuditBook(v); }
           })
           : el("input", {
             key: "audit-book", type: "text", className: "nwTextInput",
             value: auditBook, placeholder: t("audit.bookPlaceholder"), "aria-label": t("audit.bookPlaceholder"),
-            onChange: function (ev) { props.controller.set({ auditBook: ev.target.value }, { silent: true }); }
+            disabled: auditBusy,
+            onChange: function (ev) { props.controller.setAuditBook(ev.target.value); }
           }),
         el("input", {
           key: "audit-chapter", type: "text", className: "nwTextInput",
           value: auditChapter, placeholder: t("audit.chapterPlaceholder"), "aria-label": t("audit.chapterPlaceholder"),
-          onChange: function (ev) { props.controller.set({ auditChapter: ev.target.value }, { silent: true }); }
+          disabled: auditBusy,
+          onChange: function (ev) { props.controller.setAuditChapter(ev.target.value); }
         }),
         el("textarea", {
           key: "audit-claims", className: "nwTextArea", rows: 3,
           value: auditClaims, placeholder: t("audit.claimsPlaceholder"), "aria-label": t("audit.claimsPlaceholder"),
-          onChange: function (ev) { props.controller.set({ auditClaims: ev.target.value }, { silent: true }); }
+          disabled: auditBusy,
+          onChange: function (ev) { props.controller.setAuditClaims(ev.target.value); }
         }),
         el("div", { key: "audit-actions", className: "nwBaseActions" },
           el("button", { type: "button", className: "nwBtn nwBtnGhost", disabled: auditBusy, onClick: function () { props.controller.runAudit("audit"); } }, t("audit.run")),
@@ -284,7 +288,8 @@ function renderDiagnoseView(vc) {
           value: draftChapter,
           placeholder: t("draft.chapterPlaceholder"),
           "aria-label": t("draft.chapterPlaceholder"),
-          onChange: function (ev) { props.controller.set({ draftChapter: ev.target.value }, { silent: true }); }
+          disabled: draftBusy,
+          onChange: function (ev) { props.controller.setDraftChapter(ev.target.value); }
         }),
         el("div", { key: "draft-actions", className: "nwBaseActions" },
           el("button", { type: "button", className: "nwBtn nwBtnGhost", disabled: draftBusy, onClick: function () { props.controller.loadDraftPeek(); } },

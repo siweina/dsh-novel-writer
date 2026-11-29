@@ -1,4 +1,10 @@
 function attachDiagnoseController(api) {
+  function setAuditTarget(key, value) {
+    api.auditReqId += 1;
+    var patch = { auditResult: null, auditBusy: false, auditMsg: "", auditErr: false };
+    patch[key] = value === void 0 || value === null ? "" : String(value);
+    api.set(patch, { silent: true });
+  }
   Object.assign(api, {
     // ---- v6.6.0 诊断（GET /api/dsh-novel-writer/diagnose）：只读通道，与词表/基线同族 ----
     // 语义要点：响应的 report 由宿主「分享层」渲染（自由文本已整体剔除），面板**只展示不重拼**，
@@ -118,6 +124,18 @@ function attachDiagnoseController(api) {
       api.draftReqId += 1;
       api.set({ draftBook: book || "", draftPeek: null, draftBusy: false, draftMsg: "", draftErr: false }, { silent: true });
     },
+    setDraftChapter: function (chapter) {
+      var cur = api.getSnapshot();
+      api.draftReqId += 1;
+      var patch = {
+        draftChapter: chapter === void 0 || chapter === null ? "" : String(chapter),
+        draftBusy: false,
+        draftMsg: "",
+        draftErr: false
+      };
+      if (cur.draftPeek && !Array.isArray(cur.draftPeek.items)) patch.draftPeek = null;
+      api.set(patch, { silent: true });
+    },
     loadDraftPeek: function () {
       // v7.3.1 修（#82）：先作废任何在途请求——即使本次因"没选书"提前返回，旧响应也不得再回写。
       var reqId = (api.draftReqId += 1);
@@ -158,15 +176,29 @@ function attachDiagnoseController(api) {
       } catch (err) { /* 权限策略/沙箱里访问 clipboard 会同步抛错 → 走失败分支 */ }
       if (!dispatched) done(false);
     },
+    setAuditBook: function (book) { setAuditTarget("auditBook", book); },
+    setAuditChapter: function (chapter) { setAuditTarget("auditChapter", chapter); },
+    setAuditClaims: function (claims) {
+      var cur = api.getSnapshot();
+      if (!cur.auditBusy) api.auditReqId += 1;
+      var patch = {
+        auditClaims: claims === void 0 || claims === null ? "" : String(claims),
+        auditMsg: "",
+        auditErr: false
+      };
+      if (cur.auditResult && cur.auditResult.action !== "brief") patch.auditResult = null;
+      api.set(patch, { silent: true });
+    },
     /** kind: "audit" | "brief" | "verify"；面板三个按钮各自显式传值，其它值按 audit 兜底。 */
     runAudit: function (kind) {
+      var failLocal = function (msgKey) {
+        api.set({ auditBusy: false, auditResult: null, auditErr: true, auditMsg: t(msgKey) }, { silent: true });
+        return Promise.resolve(null);
+      };
       var s = api.getSnapshot();
       var book = String(s.auditBook || "").trim();
       var chapter = String(s.auditChapter || "").trim();
-      if (book === "") {
-        api.set({ auditBusy: false, auditErr: true, auditMsg: t("audit.needBook") }, { silent: true });
-        return Promise.resolve(null);
-      }
+      if (book === "") return failLocal("audit.needBook");
       var action = kind === "brief" ? "brief" : kind === "verify" ? "verify" : "audit";
       var payload = { action: action, book: book, chapter: chapter };
       if (action === "verify") {
@@ -180,18 +212,14 @@ function attachDiagnoseController(api) {
           } catch (err) { claims = null; }
           if (claims === null) {
             // 本地就拦住：别把一段非法 JSON 发到宿主，再换回一个更难懂的 400
-            api.set({ auditBusy: false, auditErr: true, auditMsg: t("audit.claimsBad") }, { silent: true });
-            return Promise.resolve(null);
+            return failLocal("audit.claimsBad");
           }
         }
-        if (claims.length === 0) {
-          api.set({ auditBusy: false, auditErr: true, auditMsg: t("audit.claimsNeeded") }, { silent: true });
-          return Promise.resolve(null);
-        }
+        if (claims.length === 0) return failLocal("audit.claimsNeeded");
         payload.claims = claims;
       }
       var reqId = (api.auditReqId += 1);
-      api.set({ auditBusy: true, auditErr: false, auditMsg: "" }, { silent: true });
+      api.set({ auditBusy: true, auditResult: null, auditErr: false, auditMsg: "" }, { silent: true });
       return fetchWithTimeout(AUDIT_ROUTE, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },

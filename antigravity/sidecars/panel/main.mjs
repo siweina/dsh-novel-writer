@@ -92,6 +92,9 @@ if (process.env.ANTIGRAVITY_SIDECAR_WEB_PORT) {
 
   const app = new SidecarApp();
 
+  // Intentionally omit `/preload.js` here: in Antigravity Sidecar mode the host serves
+  // `/preload.js` natively to inject `window.sidecar`; serving the standalone stub here
+  // could shadow the host bridge.
   const staticPaths = [
     "/",
     "/healthz",
