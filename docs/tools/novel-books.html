@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>novel_books — 列出作品｜dsh-novel-writer 技术文档</title>
 <meta name="description" content="novel_books 的实现细节：目录枚举与过滤规则、章节扫描与字数累加口径、排序策略，以及静默返回空列表等对调用方模型的关键约束。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="docs.css">
 <link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-books.html">
@@ -20,12 +23,42 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_books","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-books.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_books — 列出作品｜dsh-novel-writer 技术文档","description":"novel_books 的实现细节：目录枚举与过滤规则、章节扫描与字数累加口径、排序策略，以及静默返回空列表等对调用方模型的关键约束。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-books.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"8.3.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_books, dsh-novel-writer, MCP 工具文档"}</script>
 </head>
-<body class="docs">
+<body class="docs" id="top">
 
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
 <header class="docs__top">
-  <a class="docs__brand" href="../index.html">← dsh-novel-writer</a>
-  <span class="docs__crumb">技术文档 / <code>novel_books</code></span>
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="docs__brand" href="../index.html">
+      <span class="docs__brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+      </span>
+      <span>dsh-novel-writer</span>
+    </a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_books</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 22 个工具">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="docs__search-text">搜索工具…</span>
+      <kbd class="docs__search-kbd">Ctrl K</kbd>
+    </button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false">
+      <span class="theme-toggle__icon" aria-hidden="true">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg>
+      </span>
+      <span data-theme-label>深色</span>
+    </button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+    </a>
+  </div>
 </header>
+
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
 
 <div class="docs__layout">
   <aside class="docs__side" id="docsSide"></aside>
@@ -116,6 +149,7 @@ chars(book)    = Σ chapterStats(book, chᵢ).chars        ← chars = 该章全
   <aside class="docs__toc" id="docsToc"></aside>
 </div>
 
+<script src="../theme.js"></script>
 <script src="docs.js"></script>
 </body>
 </html>

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>dsh-novel-writer — 文风，可量化</title>
 <meta name="description" content="面向中文小说作者的本地章节分析工具：22 个工具进行句式、情感与风格基线测量，提供六维文笔基线带、十二维氛围光谱、本地语义检索、伏笔设定管理、动笔前的材料装配，以及出错时可安全分享的诊断报告。模型随包分发，无 token 消耗，稿件不出本机。">
-<meta name="theme-color" content="#3964fe">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/">
 <meta property="og:type" content="website">
@@ -26,10 +27,14 @@
 
 <a class="skip" href="#main">跳至正文</a>
 
+<div class="scroll-progress" aria-hidden="true">
+  <div class="scroll-progress__bar" id="scrollProgressBar"></div>
+</div>
+
 <!-- ================= 顶部导航 ================= -->
 <header class="nav" id="nav">
   <div class="nav__inner">
-    <a class="brand" href="#top" aria-label="dsh-novel-writer 首页">
+    <a class="brand" href="#top" aria-label="dsh-novel-writer 返回顶部">
       <span class="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/>
@@ -40,337 +45,578 @@
       <span class="brand__ver">v8.3.1</span>
     </a>
 
-    <nav class="nav__links" id="navLinks" aria-label="主导航">
-      <a href="#problems">适用场景</a>
-      <a href="#features">能力概览</a>
-      <a href="#output">报告示例</a>
-      <a href="#compare">本地化设计</a>
-      <a href="#install">安装部署</a>
-      <a href="#faq">常见问题</a>
-      <a href="tools/index.html">技术文档</a>
-      <a class="nav__cta" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
-        GitHub
-      </a>
+    <nav class="nav__links" aria-label="主导航">
+      <a class="nav__link" href="#problems">适用场景</a>
+      <a class="nav__link" href="#workflow">写作闭环</a>
+      <a class="nav__link" href="#features">能力概览</a>
+      <a class="nav__link" href="#output">报告示例</a>
+      <a class="nav__link" href="#compare">本地化</a>
+      <a class="nav__link" href="#install">安装部署</a>
+      <a class="nav__link nav__link--docs" href="tools/index.html">技术文档</a>
     </nav>
 
-    <button class="nav__toggle" id="navToggle" aria-label="展开菜单" aria-expanded="false" aria-controls="navLinks">
-      <span></span><span></span>
-    </button>
+    <div class="nav__actions">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false">
+        <span class="theme-toggle__icon" aria-hidden="true">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/>
+          </svg>
+        </span>
+        <span data-theme-label>深色</span>
+      </button>
+
+      <a class="nav__github" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+        <span>GitHub</span>
+      </a>
+
+      <button type="button" class="nav__toggle" id="navToggle" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileNav">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-nav" id="mobileNav" hidden>
+    <div class="mobile-nav__inner">
+      <a class="mobile-nav__link" href="#problems">适用场景</a>
+      <a class="mobile-nav__link" href="#workflow">写作闭环</a>
+      <a class="mobile-nav__link" href="#features">能力概览</a>
+      <a class="mobile-nav__link" href="#output">报告示例</a>
+      <a class="mobile-nav__link" href="#compare">本地化设计</a>
+      <a class="mobile-nav__link" href="#install">安装部署</a>
+      <a class="mobile-nav__link" href="#faq">常见问题</a>
+      <a class="mobile-nav__link mobile-nav__link--accent" href="tools/index.html">技术文档 · 22 个工具 →</a>
+    </div>
   </div>
 </header>
 
 <main id="main">
 
 <!-- ================= 首屏 ================= -->
-<section class="hero" id="top">
-  <div class="hero__glow" aria-hidden="true"></div>
+<section class="hero" id="top" aria-labelledby="heroTitle">
+  <div class="hero__ambient" aria-hidden="true"></div>
   <div class="wrap hero__inner">
-    <p class="pill reveal">
-      <span class="pill__dot" aria-hidden="true"></span>
-      <a href="https://github.com/siweina/dsh-novel-writer/releases" target="_blank" rel="noopener"><strong>Releases</strong></a>
-      <span class="pill__sep" aria-hidden="true">·</span>
-      <span class="pill__label">已收录于</span>
-      <a href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">npm</a>
-      <span class="pill__sep" aria-hidden="true">/</span>
-      <a href="https://registry.modelcontextprotocol.io/?q=dsh-novel-writer" target="_blank" rel="noopener">MCP Registry</a>
-      <span class="pill__sep" aria-hidden="true">/</span>
-      <a href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener">Glama</a>
-    </p>
+    <div class="hero__intro">
+      <p class="pill">
+        <span class="pill__item"><span class="pill__dot" aria-hidden="true"></span><a href="https://github.com/siweina/dsh-novel-writer/releases" target="_blank" rel="noopener">Releases</a></span>
+        <span class="pill__sep" aria-hidden="true">·</span>
+        <span class="pill__item"><span>已收录于</span><a href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">npm</a></span>
+        <span class="pill__item"><span class="pill__sep" aria-hidden="true">/</span><a href="https://registry.modelcontextprotocol.io/?q=dsh-novel-writer" target="_blank" rel="noopener">MCP Registry</a></span>
+        <span class="pill__item"><span class="pill__sep" aria-hidden="true">/</span><a href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener">Glama</a></span>
+      </p>
 
-    <h1 class="hero__title reveal">文风，可量化</h1>
+      <h1 class="hero__title" id="heroTitle">文风，<span class="text-gradient">可量化</span></h1>
 
-    <p class="hero__sub reveal">
-      22 个工具，将「这一章与原著不一致」转化为可对照的量化指标。<br>
-      全部推理在本机完成——<strong>无 token 消耗，正文不外传</strong>。<br>
-      出错时还能自己拿到一份 <a href="tools/novel-diagnose.html"><strong>可安全分享的诊断报告</strong></a>——顺带体检书库根、数据目录、语义引擎与开关状态；只含元数据，不含正文，可直接贴进 issue。
-    </p>
+      <p class="hero__sub">
+        22 个工具，将「这一章与原著不一致」转化为可对照的量化指标。<br>
+        全部推理在本机完成——<strong>无 token 消耗，正文不外传</strong>。<br>
+        出错时还能生成一份 <a href="tools/novel-diagnose.html"><strong>可安全分享的诊断报告</strong></a>——顺带体检书库根、数据目录、语义引擎与开关状态；只含元数据，不含正文，可直接贴进 issue。
+      </p>
 
-    <div class="hero__cta reveal">
-      <a class="btn btn--primary" href="#install">
-        开始安装
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </a>
-      <a class="btn btn--ghost" href="tools/index.html">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-        技术文档 · 22 个工具
-      </a>
-      <a class="btn btn--ghost" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
-        查看 GitHub 仓库
-      </a>
+      <div class="hero__cta">
+        <a class="btn btn--primary" href="#install">
+          <span>开始安装</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.5 10h11m0 0-4.2-4.2M15.5 10l-4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <a class="btn btn--secondary" href="tools/index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <span>技术文档 · 22 个工具</span>
+        </a>
+        <a class="btn btn--ghost" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+          <span>GitHub 仓库</span>
+        </a>
+      </div>
+
+      <div class="hero__cmd">
+        <code><span class="c-dim">$</span> dsh plugin --profile web add dsh-novel-writer</code>
+        <button type="button" class="copy" data-copy="dsh plugin --profile web add dsh-novel-writer" aria-label="复制安装命令">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        </button>
+      </div>
     </div>
 
-    <div class="hero__cmd reveal">
-      <code><span class="c-dim">$</span> dsh plugin --profile web add dsh-novel-writer</code>
-      <button class="copy" data-copy="dsh plugin --profile web add dsh-novel-writer" aria-label="复制安装命令">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-      </button>
+    <!-- 实时工作台演练台 -->
+    <div class="workbench-stage" aria-label="工具链路场景预览">
+      <div class="workbench-stage__header">
+        <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="stage-tabs" role="tablist" aria-label="写作场景切换" id="stageTablist">
+          <div class="stage-tabs__indicator" id="stageIndicator" aria-hidden="true"></div>
+          <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-scenario="style">续写风格校准</button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scenario="semantic">本地语义回溯</button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scenario="audit">连贯与防 OOC</button>
+        </div>
+        <div class="stage-badge">
+          <span class="stage-badge__dot" aria-hidden="true"></span>
+          <span id="stageStatusText">本机测量 · 0 token</span>
+        </div>
+      </div>
+
+      <div class="workbench-stage__body">
+        <div class="stage-prompt">
+          <span class="stage-prompt__tag">问题</span>
+          <p id="stagePromptText">续写《雨夜灯》第 12 章，怎么确认文风没漂移、节奏和原著一致？</p>
+        </div>
+
+        <ol class="stage-steps" id="stageStepsList" aria-live="polite"></ol>
+
+        <div class="workbench-stage__footer">
+          <div class="stage-metric">
+            <span class="stage-metric__label">执行链路</span>
+            <span class="stage-metric__val" id="stageMetricPath">开写包 → 场景分带自检 → 改稿台复测</span>
+          </div>
+          <div class="stage-metric">
+            <span class="stage-metric__label">输出保证</span>
+            <span class="stage-metric__val stage-metric__val--accent" id="stageMetricResult">六维 μ±σ 精准定位 · 附 3 条原著锚段</span>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <dl class="stats reveal">
-      <div class="stat"><dt>22</dt><dd>个工具</dd></div>
+    <dl class="stats">
+      <div class="stat"><dt>22</dt><dd>个本地工具</dd></div>
       <div class="stat"><dt>6</dt><dd>维文笔基线</dd></div>
       <div class="stat"><dt>12</dt><dd>维氛围光谱</dd></div>
-      <div class="stat"><dt>24<span>MB</span></dt><dd>本地中文模型</dd></div>
+      <div class="stat"><dt>24<span>MB</span></dt><dd>随包中文模型</dd></div>
       <div class="stat"><dt>0</dt><dd>token 消耗</dd></div>
     </dl>
   </div>
 </section>
 
-<!-- ================= 适用场景 ================= -->
-<section class="sec" id="problems">
+<!-- ================= 01 · 适用场景 ================= -->
+<section class="sec sec--tint sec--deferred" id="problems" aria-labelledby="problemsTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">适用场景</p>
-    <h2 class="h2 reveal">写作流程中的六类典型问题</h2>
-    <p class="lede reveal">每一项均对应明确的工具输出。本插件不代写正文，仅对既有稿件进行量化测量。</p>
+    <div class="sec__head reveal">
+      <span class="kicker">01 · Use Cases</span>
+      <h2 class="h2" id="problemsTitle">写作流程中的六类典型问题</h2>
+      <p class="lede">每一项均对应明确的工具输出。本插件不代写正文，仅对既有稿件进行量化测量。</p>
+    </div>
 
-    <div class="grid grid--2 reveal">
-      <article class="qa">
-        <p class="qa__q">续写章节与原著文风存在偏差</p>
+    <div class="grid grid--2">
+      <article class="qa spotlight reveal">
+        <span class="qa__num">01</span>
+        <h3 class="qa__q">续写章节与原著文风存在偏差</h3>
         <p class="qa__a"><b>文笔六维基线与场景分带对照</b>：从句法复杂度、修饰密度、抽象度、动作密度、不确定性、留白指数六个维度计算原著的 μ±σ 基线，新章逐维对照，偏离项以 ⚠ 标注。自动区分「对话文戏 / 动作冲突 / 叙事过渡」三类场景带，同带对照样本 ≥ 3 章时自动启用分带对照（不足自动回退全基线）；<b>基线范围也可按书指定</b>（默认取全书，或只取亲手写的前 30 章等标杆章），正在检查的章永远排除在外。</p>
       </article>
-      <article class="qa">
-        <p class="qa__q">文风确有变化，但难以定位到具体维度</p>
+      <article class="qa spotlight reveal">
+        <span class="qa__num">02</span>
+        <h3 class="qa__q">文风确有变化，但难以定位到具体维度</h3>
         <p class="qa__a"><b>风格自检</b>：输出与全书其他章节的风格指纹相似度及偏差清单（句式配比、句长分布、主导情绪变化），并附三条原著锚段供逐句比对。</p>
       </article>
-      <article class="qa">
-        <p class="qa__q">调用在线模型进行文本分析会产生持续费用</p>
+      <article class="qa spotlight reveal">
+        <span class="qa__num">03</span>
+        <h3 class="qa__q">调用在线模型进行文本分析会产生持续费用</h3>
         <p class="qa__a"><b>全本地推理</b>：约 24MB 中文语义模型随包分发，语义检索与情感量化均在本机 CPU 完成，无 token 消耗。</p>
       </article>
-      <article class="qa">
-        <p class="qa__q">伏笔埋设后遗漏回收</p>
-        <p class="qa__a"><b>伏笔登记表</b>：以 add / list / scan / done 维护状态，自动记录每条伏笔被提及的章节，未回收项持续保留在清单中。</p>
+      <article class="qa spotlight reveal">
+        <span class="qa__num">04</span>
+        <h3 class="qa__q">伏笔埋设后遗漏回收</h3>
+        <p class="qa__a"><b>伏笔登记表</b>：以 add / list / scan / done 维护状态，自动记录每条伏笔被提及的章节，未回收项持续保留在清单中，并可通过 <code>action: "graph"</code> 查看全书伏笔生命周期与人物出场矩阵。</p>
       </article>
-      <article class="qa">
-        <p class="qa__q">人物设定与既有章节相互冲突</p>
+      <article class="qa spotlight reveal">
+        <span class="qa__num">05</span>
+        <h3 class="qa__q">人物设定与既有章节相互冲突</h3>
         <p class="qa__a"><b>设定五张表、外置题材包与连贯性审计</b>：人物、地点、道具、时间线、世界观用语规范五张表，联动 5 套内置（<code>lib/packs/*.json</code>）与书库自定义 JSON 题材规则包（<code>.novel-writer/packs/</code>），配合衔接、OOC、大纲走偏三路审计。</p>
       </article>
-      <article class="qa">
-        <p class="qa__q">分析结果可读性不足，难以据此修改</p>
-        <p class="qa__a"><b>结构化数据与原文引用</b>：每条结论均附其所依据的原文片段，可直接用于编辑沟通或存档留证。</p>
+      <article class="qa spotlight reveal">
+        <span class="qa__num">06</span>
+        <h3 class="qa__q">分析结果可读性不足，难以据此修改</h3>
+        <p class="qa__a"><b>结构化数据与原文引用</b>：每条结论均附其所依据的原文片段与行号定位，改稿台按严重度与改写代价排好序，可直接用于编辑沟通或逐段修订。</p>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ================= 能力概览 ================= -->
-<section class="sec sec--tint" id="features">
+<!-- ================= 02 · 写作四阶段闭环 ================= -->
+<section class="sec sec--deferred" id="workflow" aria-labelledby="workflowTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">能力概览</p>
-    <h2 class="h2 reveal">22 个工具，覆盖设定至成稿的完整流程</h2>
-    <p class="lede reveal">测量与判断分离：插件仅输出测量数据，不生成风格结论；判断结果可回传存盘，用于保持续写一致性。<b>将光标停留在任一能力项上约 1 秒，可展开详细说明。</b></p>
+    <div class="sec__head reveal">
+      <span class="kicker">02 · Workflow</span>
+      <h2 class="h2" id="workflowTitle">从开写到定稿的四阶段工程闭环</h2>
+      <p class="lede">每一步均有明确工具承接，测量与判断严格分离，数据可复查、可回溯。</p>
+    </div>
+
+    <div class="loop reveal">
+      <div class="loop__nav" role="tablist" aria-label="写作工作流阶段">
+        <button type="button" class="loop-step spotlight is-active" role="tab" aria-selected="true">
+          <span class="loop-step__num">01</span>
+          <span class="loop-step__title">开写前装配</span>
+          <span class="loop-step__sub">novel_chapter_brief</span>
+        </button>
+        <button type="button" class="loop-step spotlight" role="tab" aria-selected="false">
+          <span class="loop-step__num">02</span>
+          <span class="loop-step__title">逐段落笔</span>
+          <span class="loop-step__sub">novel_draft / new_chapter</span>
+        </button>
+        <button type="button" class="loop-step spotlight" role="tab" aria-selected="false">
+          <span class="loop-step__num">03</span>
+          <span class="loop-step__title">自检与改稿</span>
+          <span class="loop-step__sub">style_check / fix_plan</span>
+        </button>
+        <button type="button" class="loop-step spotlight" role="tab" aria-selected="false">
+          <span class="loop-step__num">04</span>
+          <span class="loop-step__title">审计与维护</span>
+          <span class="loop-step__sub">continuity / diagnose</span>
+        </button>
+      </div>
+
+      <div class="loop__panel spotlight" aria-live="polite">
+        <div class="loop__detail" id="loopDetail">
+          <span class="loop__badge" id="loopBadge">阶段 01 / 04 · 开写前</span>
+          <h3 class="loop__heading" id="loopHeading">一次调用装配开写材料，从结构上消除漏读</h3>
+          <p class="loop__text" id="loopText"></p>
+          <ul class="loop__points" id="loopPoints"></ul>
+          <div class="loop__doc-links" id="loopDocs"></div>
+        </div>
+
+        <div class="loop__card" aria-hidden="true">
+          <div class="loop__card-head">
+            <span class="loop__card-title" id="loopCardTitle">01_chapter_brief.json</span>
+            <span class="loop__card-state" id="loopCardState">只读装配</span>
+          </div>
+          <div class="loop__card-body" id="loopCardBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 · 核心能力 ================= -->
+<section class="sec sec--tint sec--deferred" id="features" aria-labelledby="featuresTitle">
+  <div class="wrap">
+    <div class="sec__head reveal">
+      <span class="kicker">03 · Capabilities</span>
+      <h2 class="h2" id="featuresTitle">22 个工具，覆盖设定至成稿的完整流程</h2>
+      <p class="lede">测量与判断分离：插件仅输出测量数据，不替代作者生成正文。<strong>将光标悬停在任一能力卡上即可无缝展开详情，点击卡片直接平滑切入对应技术文档。</strong></p>
+    </div>
+
+    <div class="filter-bar" id="capFilters" role="group" aria-label="能力分类筛选">
+      <button type="button" class="filter-pill is-active" data-cat="all" aria-pressed="true">全部 12 项</button>
+      <button type="button" class="filter-pill" data-cat="style" aria-pressed="false">文风与语义</button>
+      <button type="button" class="filter-pill" data-cat="write" aria-pressed="false">开写与改稿</button>
+      <button type="button" class="filter-pill" data-cat="world" aria-pressed="false">设定与审计</button>
+      <button type="button" class="filter-pill" data-cat="platform" aria-pressed="false">工作台与扩展</button>
+    </div>
 
     <div class="grid grid--3">
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">📐</div>
-        <h3><a class="card__doc" href="tools/novel-style-report.html">文笔六维基线</a></h3>
-        <p>以原著为基准建立可复用的分场景写作标尺，用于续写与原创过程中的自我校准。</p>
-        <ul class="tags"><li>句法复杂度</li><li>修饰密度</li><li>抽象度</li><li>动作密度</li><li>不确定性</li><li>留白指数</li><li>分场景基线带</li><li>基线范围（按全书 / 按部分）</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-1">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-1" role="region" aria-label="文笔六维基线 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>为整部作品建立统一的度量标准，使续写章节可与原著的统计特征直接比对。</dd>
-              <dt>度量项</dt><dd>句法复杂度、修饰密度、抽象度、动作密度、不确定性、留白指数，逐章统计后归总为全书 μ±σ 基线带。</dd>
-              <dt>场景分带</dt><dd>自动识别「对话文戏 / 动作冲突 / 叙事过渡」三类场景（依据引号占比与独立冲突词/短句节奏，与日常叙事动词解耦）；当同带对照样本 ≥ 3 章（不含本章自身）时，<code>novel_style_check</code> / <code>novel_style_report</code> / <code>novel_chapter_brief</code> / <code>novel_fix_plan</code> 自动按同带对照并支持在 Web UI 可视化对比，样本不足则回退全基线。</dd>
-              <dt>基线范围</dt><dd><b>按书指定基线取哪些章</b>：默认<b>按全书</b>（＝旧行为），也可切<b>按部分</b>、只用勾选的标杆章（例如你亲手写的前 30 章）；正在检查的那一章永远排除，勾中的章少于 3 章时容差自动放宽到至少 ±25%。自检、开写包、改稿台、风格画像与建章共用同一范围。</dd>
-              <dt>输出</dt><dd>基线带与场景参考带，以及新章逐维对照结果（带内 ✓ / 出带 ⚠）。容差可按维度自定义，推荐值为原著章节波动的 1.5 倍 σ。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="style">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 17 3l4 4L7 21H3v-4Z"/><path d="m14 6 4 4"/></svg>
+          </span>
+          <span class="cap-card__group">文风与语义</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-style-report.html">文笔六维基线</a></h3>
+        <p class="cap-card__summary">以原著为基准建立可复用的分场景写作标尺，用于续写与原创过程中的自我校准。</p>
+        <ul class="tags"><li>句法复杂度</li><li>修饰密度</li><li>抽象度</li><li>动作密度</li><li>分场景基线带</li><li>基线范围</li></ul>
+        <div class="cap-card__details" id="more-1" hidden>
+          <dl>
+            <dt>用途</dt><dd>为整部作品建立统一的度量标准，使续写章节可与原著的统计特征直接比对。</dd>
+            <dt>度量项</dt><dd>句法复杂度、修饰密度、抽象度、动作密度、不确定性、留白指数，逐章统计后归总为全书 μ±σ 基线带。</dd>
+            <dt>场景分带</dt><dd>自动识别「对话文戏 / 动作冲突 / 叙事过渡」三类场景（依据引号占比与独立冲突词/短句节奏，与日常叙事动词解耦）；当同带对照样本 ≥ 3 章（不含本章自身）时，<code>novel_style_check</code> / <code>novel_style_report</code> / <code>novel_chapter_brief</code> / <code>novel_fix_plan</code> 自动按同带对照并支持在 Web UI 可视化对比，样本不足则回退全基线。</dd>
+            <dt>基线范围</dt><dd><b>按书指定基线取哪些章</b>：默认<b>按全书</b>，也可切<b>按部分</b>、只用勾选的标杆章（例如你亲手写的前 30 章）；正在检查的那一章永远排除，勾中的章少于 3 章时容差自动放宽到至少 ±25%。</dd>
+            <dt>输出</dt><dd>基线带与场景参考带，以及新章逐维对照结果（带内 ✓ / 出带 ⚠）。容差可按维度自定义，推荐值为原著章节波动的 1.5 倍 σ。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-1">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-style-report.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🔍</div>
-        <h3><a class="card__doc" href="tools/novel-style-check.html">风格自检</a></h3>
-        <p>结合场景分带定位新章节与既有内容之间的具体差异，而非仅给出「相似或不相似」的结论。</p>
-        <ul class="tags"><li>场景分带对照</li><li>规则与语义双维度</li><li>偏差清单</li><li>原著锚段</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-2">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-2" role="region" aria-label="风格自检 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>在定稿前定位风格漂移的具体来源，避免「打斗章拿对话章基线对照」或仅凭阅读印象反复修改。</dd>
-              <dt>方法</dt><dd>优先按「对话文戏 / 动作冲突 / 叙事过渡」场景分带对照（同带 ≥ 3 章对照样本自动启用分带，不足回退全基线），配合规则统计与语义向量双维度比对。</dd>
-              <dt>输出</dt><dd>风格指纹相似度、场景带归属（<code>sceneBand</code>）、可执行的偏差清单，以及三条原著锚段（对话 / 心理 / 描写各一条）供逐句对照。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="style">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8.5 11.5 10.3 13.3 14 9.5"/></svg>
+          </span>
+          <span class="cap-card__group">文风与语义</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-style-check.html">风格自检</a></h3>
+        <p class="cap-card__summary">结合场景分带定位新章节与既有内容之间的具体差异，而非仅给出「像或不像」的结论。</p>
+        <ul class="tags"><li>场景分带对照</li><li>规则 + 语义双维度</li><li>偏差清单</li><li>原著锚段</li></ul>
+        <div class="cap-card__details" id="more-2" hidden>
+          <dl>
+            <dt>用途</dt><dd>在定稿前定位风格漂移的具体来源，避免「打斗章拿对话章基线对照」或仅凭阅读印象反复修改。</dd>
+            <dt>方法</dt><dd>优先按「对话文戏 / 动作冲突 / 叙事过渡」场景分带对照（同带 ≥ 3 章对照样本自动启用分带，不足回退全基线），配合规则统计与语义向量双维度比对。</dd>
+            <dt>输出</dt><dd>风格指纹相似度、场景带归属（<code>sceneBand</code>）、可执行的偏差清单，以及三条原著锚段（对话 / 心理 / 描写各一条）供逐句对照。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-2">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-style-check.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🧠</div>
-        <h3><a class="card__doc" href="tools/novel-semantic-search.html">本地语义检索</a></h3>
-        <p>以自然语言检索全书相关段落，适用于线索回溯与设定核对。</p>
-        <ul class="tags"><li>本机 CPU 推理</li><li>语义风格距离</li><li>隐性情感载体</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-3">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-3" role="region" aria-label="本地语义检索 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>回忆某条线索出现在哪些章节，或核对同一意象在不同章节的写法是否一致。</dd>
-              <dt>实现</dt><dd>bge-small-zh-v1.5 量化模型（约 24MB）随包分发，懒加载，索引向量（128 维 Float32 BLOB）缓存在 <code>.novel-writer/cache.sqlite</code>（可重算派生缓存，随时可安全删除）。</dd>
-              <dt>输出</dt><dd>按语义相关度排序的段落列表，含章节定位与相似度分值；模型不可用时自动回退纯规则模式。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="style">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          </span>
+          <span class="cap-card__group">文风与语义</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-semantic-search.html">本地语义检索</a></h3>
+        <p class="cap-card__summary">以自然语言检索全书相关段落，无精确关键词亦可命中，适用于线索回溯与意象核对。</p>
+        <ul class="tags"><li>本机 CPU 推理</li><li>语义风格距离</li><li>128 维索引缓存</li></ul>
+        <div class="cap-card__details" id="more-3" hidden>
+          <dl>
+            <dt>用途</dt><dd>回忆某条线索出现在哪些章节，或核对同一意象在不同章节的写法是否一致。</dd>
+            <dt>实现</dt><dd><code>bge-small-zh-v1.5</code> 量化模型（约 24MB）随包分发，懒加载，索引向量（128 维 Float32 BLOB）缓存在 <code>.novel-writer/cache.sqlite</code>（可重算派生缓存，随时可安全删除）。</dd>
+            <dt>输出</dt><dd>按语义相关度排序的段落列表，含章节定位与相似度分值；模型不可用时自动回退纯规则模式。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-3">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-semantic-search.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🌈</div>
-        <h3><a class="card__doc" href="tools/novel-style-report.html">氛围光谱 12 维</a></h3>
-        <p>量化全书或单章的氛围分布，用于核对预期基调与实际文本是否一致。</p>
+      <article class="cap-card spotlight" data-cat="style">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M9 19V5M14 19v-7M19 19v-11"/></svg>
+          </span>
+          <span class="cap-card__group">文风与语义</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-style-report.html">氛围光谱 12 维</a></h3>
+        <p class="cap-card__summary">量化全书或单章的氛围分布，每个维度均由证据词统计驱动并可追溯到具体章节。</p>
         <ul class="tags"><li>12 维强度</li><li>证据词可追溯</li><li>题材联动</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-4">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-4" role="region" aria-label="氛围光谱 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>维度</dt><dd>噩梦感、焦虑压抑、温馨治愈、甜宠日常、催泪虐心、黑暗残酷、悬疑神秘、热血激昂、荒诞无厘头、孤独疏离、文艺唯美、情欲暧昧。</dd>
-              <dt>方法</dt><dd>由证据词统计驱动，每个维度均可追溯至具体章节，非模型主观判断。</dd>
-              <dt>输出</dt><dd>各维度强度与支撑证据；带题材标签的作品可结合题材基线一并参考。</dd>
-            </dl>
-          </div>
+        <div class="cap-card__details" id="more-4" hidden>
+          <dl>
+            <dt>维度</dt><dd>噩梦感、焦虑压抑、温馨治愈、甜宠日常、催泪虐心、黑暗残酷、悬疑神秘、热血激昂、荒诞无厘头、孤独疏离、文艺唯美、情欲暧昧。</dd>
+            <dt>方法</dt><dd>由证据词统计驱动，每个维度均可追溯至具体章节，非模型主观判断。</dd>
+            <dt>输出</dt><dd>各维度强度与支撑证据；带题材标签的作品可结合题材基线一并参考。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-4">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-style-report.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🧪</div>
-        <h3><a class="card__doc" href="tools/novel-sentence-analysis.html">情感净化与量化</a></h3>
-        <p>区分表层情绪词与实际情感走向，识别复合情绪表达。</p>
-        <ul class="tags"><li>九类句式</li><li>情感曲线</li><li>矛盾指数</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-5">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-5" role="region" aria-label="情感净化与量化 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>排除作者用词习惯造成的干扰，还原文本实际的情感走向。</dd>
-              <dt>方法</dt><dd>强 / 弱情绪词分级与污染源检测，Valence 滑动窗口计算方差 V、斜率 Δ 与矛盾指数 C。</dd>
-              <dt>输出</dt><dd>情感曲线、预警项，以及隐性情感所依附的意象载体。<b>结论不可采信时（高密度成人向内容 / 感官描写，或全文零情感词命中，或没有可用的 clean 情感计数）会明确标 <code>level: unknown</code> 与 <code>reliable: false</code></b>，并给出原因，不再给一个没有警告的顶格结论。细节密度按 v7.0.0 口径输出（词表已去噪：「一点」「痛苦」这类虚词不再计入），同一章的新旧数值不可直接比较。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="style">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>
+          </span>
+          <span class="cap-card__group">文风与语义</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-sentence-analysis.html">情感净化与量化</a></h3>
+        <p class="cap-card__summary">区分表层情绪词与实际情感走向，识别复合情绪表达与高密度感官污染的置信度降级。</p>
+        <ul class="tags"><li>九类句式</li><li>情感曲线</li><li>矛盾指数</li><li>置信度联动</li></ul>
+        <div class="cap-card__details" id="more-5" hidden>
+          <dl>
+            <dt>用途</dt><dd>排除作者用词习惯造成的干扰，还原文本实际的情感走向。</dd>
+            <dt>方法</dt><dd>强 / 弱情绪词分级与污染源检测，Valence 滑动窗口计算方差 V、斜率 Δ 与矛盾指数 C。</dd>
+            <dt>输出</dt><dd>情感曲线、预警项及隐性情感意象载体。<b>结论不可采信时明确标 <code>level: unknown</code> 与 <code>reliable: false</code></b> 并给出原因；细节密度已接入上下文豁免去噪词表。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-5">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-sentence-analysis.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🧵</div>
-        <h3><a class="card__doc" href="tools/novel-plot.html">伏笔与设定管理</a></h3>
-        <p>集中管理伏笔状态，以及人物、地点、道具、时间线与世界观用语规范。</p>
-        <ul class="tags"><li>novel_plot</li><li>novel_settings</li><li>novel_summary</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-6">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-6" role="region" aria-label="伏笔与设定管理 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>伏笔</dt><dd>以 open / done 维护状态，scan 可扫描全书自动记录每条伏笔被提及的章节。</dd>
-              <dt>结构视图</dt><dd><code>action: "graph"</code> 对全书做跨章计算：伏笔生命周期与埋设距离、人物出场矩阵与连续缺席（≥ 5 章）、线索活跃度与最大空档、时间线登记顺序核对、大纲方向行对照。只读，不写盘。</dd>
-              <dt>设定</dt><dd>人物、地点、道具、时间线、世界观用语规范五张表按类别增删改查，并可自动判断作品的文化基准（东 / 西 / 混合）。</dd>
-              <dt>摘要</dt><dd>章节摘要按章管理，供长篇续写时快速回忆前情。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="write">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+          </span>
+          <span class="cap-card__group">开写与改稿</span>
         </div>
-      </article>
-
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🛡️</div>
-        <h3><a class="card__doc" href="tools/novel-continuity-check.html">连贯性审计</a></h3>
-        <p>在成稿前后排查跨章节的一致性问题，三路检测并行。</p>
-        <ul class="tags"><li>衔接</li><li>OOC</li><li>大纲走偏</li><li>原文引用</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-7">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-7" role="region" aria-label="连贯性审计 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>衔接检查</dt><dd>检测时间硬跳、语义距离、人物延续与钩子承接四类问题。</dd>
-              <dt>OOC 检测</dt><dd>对照角色情绪基线，标记偏离既有性格的段落。</dd>
-              <dt>大纲走偏</dt><dd>比对大纲方向行与正文关键词的重合度。</dd>
-              <dt>输出</dt><dd>问题清单与对应原文引用。输出体积由内部上限控制：候选章节列表最多 5 条，数字口径候选最多 20 条。本工具<strong>没有</strong> <code>brief</code> 参数（该参数属于句式分析与风格画像两个报告工具）。</dd>
-            </dl>
-          </div>
-        </div>
-      </article>
-
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🎒</div>
-        <h3><a class="card__doc" href="tools/novel-chapter-brief.html">开写包</a></h3>
-        <p>把「动笔前需要读的一切」装配成一次调用，从结构上消除漏读。</p>
+        <h3><a class="cap-card__doc" href="tools/novel-chapter-brief.html">开写包</a></h3>
+        <p class="cap-card__summary">把「动笔前需要读的一切」装配成一次只读调用，从结构上消除遗忘设定与漏读前文。</p>
         <ul class="tags"><li>承接口</li><li>未回收伏笔</li><li>六维基线</li><li>禁用清单</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-8">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-8" role="region" aria-label="开写包 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>续写一章之前，一次拿到上一章结尾原文（承接口）、上一章钩子、本章大纲方向行、应出场的人物卡、未回收伏笔及埋设距离、世界观禁用词、全书六维基线、原著锚段与句式骨架。</dd>
-              <dt>方法</dt><dd>只读装配：材料来自既有的伏笔表、设定表、创作资料与分析缓存，不新增任何测量口径，六维基线复用分章测量缓存（长书首次调用仍需读全书算一遍）。</dd>
-              <dt>输出</dt><dd>材料字段 + 三段式计划（上一章状态 → 本章目标 → 检查清单）+ 降级说明。<code>chapter</code> 默认「下一章」，文件尚未创建也可调用；材料缺失时返回空值并说明原因，绝不报错。</dd>
-            </dl>
-          </div>
+        <div class="cap-card__details" id="more-8" hidden>
+          <dl>
+            <dt>用途</dt><dd>续写前一次拿到上一章结尾原文（承接口）、上一章钩子、本章大纲方向行、应出场人物卡、未回收伏笔及埋设距离、世界观禁用词、全书六维基线、原著锚段与句式骨架。</dd>
+            <dt>方法</dt><dd>只读装配：复用伏笔表、设定表、创作资料与 SQLite 分章测量缓存，不新增任何测量口径。</dd>
+            <dt>输出</dt><dd>材料字段 + 三段式计划（上一章状态 → 本章目标 → 检查清单）+ 降级说明。<code>chapter</code> 默认「下一章」，文件尚未创建也可调用；材料缺失时返回空值并说明原因，绝不报错。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-8">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-chapter-brief.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🧰</div>
-        <h3><a class="card__doc" href="tools/novel-fix-plan.html">改稿台</a></h3>
-        <p>把风格偏差变成按优先级排好的待办清单，改完可复测。</p>
-        <ul class="tags"><li>段落定位</li><li>严重度排序</li><li>复测三态</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-9">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-9" role="region" aria-label="改稿台 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>用途</dt><dd>不再自己把「数据」组织成「行动」：直接拿到带段落行号的待办清单，改完还能复测。</dd>
-              <dt>方法</dt><dd>复用风格自检的测量结果（句式偏离、情感过直、抽象度过高、留白异常、禁用词、语用不符、衔接缺失、伏笔未回收），按严重度降序、改写代价升序、行号升序排序。</dd>
-              <dt>输出</dt><dd>每项含类型、原文定位与节选、现值与目标区间、可照改的原著锚段，以及一句<strong>改写方向</strong>；<code>action: "verify"</code> 给「已回到带内 / 仍偏离 / 新增偏离」三态。</dd>
-              <dt>边界</dt><dd>只给改写方向，<strong>不生成改写后的正文句子</strong>——正文仍由作者完成，插件不做替代。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="write">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span class="cap-card__group">开写与改稿</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-fix-plan.html">改稿台与对抗审计</a></h3>
+        <p class="cap-card__summary">把风格偏差、AI 套话与韵律重复变成按优先级排序的待办清单，改完支持三态复测。</p>
+        <ul class="tags"><li>段落定位</li><li>严重度排序</li><li>三态复测</li><li>对抗性审计</li></ul>
+        <div class="cap-card__details" id="more-9" hidden>
+          <dl>
+            <dt>用途</dt><dd>不再手工把数据整理为行动：直接拿到带段落行号的待办清单，改完可复测；同时内置 <code>audit / audit_brief / audit_verify</code> 对抗性审计三件套。</dd>
+            <dt>方法</dt><dd>覆盖句式偏离、情感过直、抽象度过高、留白异常、禁用词、语用不符、衔接缺失、伏笔未回收、AI 套话、原地打转、大纲漏写与段落韵律重复，按严重度降序、代价升序、行号升序排序。</dd>
+            <dt>边界</dt><dd>只给改写方向，<strong>不生成改写后的正文句子</strong>——正文仍由作者完成，插件不做替代。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-9">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-fix-plan.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🌱</div>
-        <h3><a class="card__doc" href="tools/novel-outline.html">原创模式与创作资料</a></h3>
-        <p>从零开始创作时，先确立设定再推进正文，避免剧情跳跃与角色走形。</p>
-        <ul class="tags"><li>多书独立设定库</li><li>钩子记录</li><li>创作状态卡</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-10">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-10" role="region" aria-label="原创模式与创作资料 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>流程</dt><dd>创作设定 → 剧情大纲 → 钩子记录，按 10 / 20 / 30 章动态分批推进。</dd>
-              <dt>创作设定</dt><dd>世界观、角色、禁忌、主线、题材与额外要求，留空则由模型自行决定；多部作品各自独立。</dd>
-              <dt>输出</dt><dd>位于 <code>novels/创作资料/&lt;书名&gt;/</code> 的资料库与创作状态卡；按书原创设定 <code>creationProfile</code> 统一保存在书库局部 <code>.novel-writer/settings/&lt;书名&gt;.json</code>（避免跨书库同名冲突，兼容并自动清理旧版 <code>state.json</code> 遗留）。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="write">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>
+          </span>
+          <span class="cap-card__group">开写与改稿</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-outline.html">原创模式与创作资料</a></h3>
+        <p class="cap-card__summary">从零开始创作时先确立设定再分批推进正文，多部作品按书独立隔离不互相污染。</p>
+        <ul class="tags"><li>按书独立设定库</li><li>钩子记录</li><li>创作状态卡</li></ul>
+        <div class="cap-card__details" id="more-10" hidden>
+          <dl>
+            <dt>流程</dt><dd>创作设定 → 剧情大纲 → 钩子记录，按 10 / 20 / 30 章动态分批推进。</dd>
+            <dt>创作设定</dt><dd>世界观、角色、禁忌、主线、题材与额外要求，留空则由模型自行决定；多部作品各自独立。</dd>
+            <dt>存储</dt><dd>资料库位于 <code>novels/创作资料/&lt;书名&gt;/</code>；按书原创设定 <code>creationProfile</code> 统一保存在书库局部 <code>.novel-writer/settings/&lt;书名&gt;.json</code>，避免跨书库同名冲突。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-10">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-outline.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">🎛️</div>
-        <h3><a class="card__doc" href="tools/novel-sentence-config.html">四标签工作台与工具预设</a></h3>
-        <p>重构四标签 Web UI 与按需工具过滤，在 DSH、独立 MCP 与 Antigravity 侧栏中洁净降低 AI 上下文税。</p>
+      <article class="cap-card spotlight" data-cat="world">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 11 15.3M15.4 7.5 13 15.3"/></svg>
+          </span>
+          <span class="cap-card__group">设定与审计</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-plot.html">伏笔与设定管理</a></h3>
+        <p class="cap-card__summary">集中维护伏笔状态、结构图谱，以及人物、地点、道具、时间线与世界观用语五张表。</p>
+        <ul class="tags"><li>novel_plot</li><li>novel_settings</li><li>novel_summary</li><li>结构视图</li></ul>
+        <div class="cap-card__details" id="more-6" hidden>
+          <dl>
+            <dt>伏笔</dt><dd>以 open / done 维护状态，<code>scan</code> 可扫描全书自动记录每条伏笔被提及的章节。</dd>
+            <dt>结构视图</dt><dd><code>action: "graph"</code> 对全书做跨章只读计算：伏笔生命周期与埋设距离、人物出场矩阵与连续缺席（≥ 5 章）、线索活跃度、时间线核对与大纲方向行对照。</dd>
+            <dt>设定与摘要</dt><dd>五张表按类别增删改查并自动判断作品文化基准（东 / 西 / 混合）；章节摘要按章管理，供长篇续写快速回忆前情。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-6">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-plot.html">技术文档 →</a>
+        </div>
+      </article>
+
+      <article class="cap-card spotlight" data-cat="world">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/><path d="m9.5 12.2 1.8 1.8 3.7-3.8"/></svg>
+          </span>
+          <span class="cap-card__group">设定与审计</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-continuity-check.html">连贯性审计</a></h3>
+        <p class="cap-card__summary">在成稿前后并行排查衔接硬跳、人物 OOC 与大纲走偏，每条告警自带原文引用。</p>
+        <ul class="tags"><li>衔接</li><li>OOC 检测</li><li>大纲走偏</li><li>原文引用</li></ul>
+        <div class="cap-card__details" id="more-7" hidden>
+          <dl>
+            <dt>衔接检查</dt><dd>检测时间硬跳、语义距离、人物延续与钩子承接四类问题。</dd>
+            <dt>OOC 检测</dt><dd>对照角色情绪基线，标记偏离既有性格的段落。</dd>
+            <dt>大纲走偏</dt><dd>比对大纲方向行与正文关键词的重合度，输出体积由内部上限严格控制（候选章节最多 5 条，数字口径候选最多 20 条）。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-7">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-continuity-check.html">技术文档 →</a>
+        </div>
+      </article>
+
+      <article class="cap-card spotlight" data-cat="platform">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 10h18"/></svg>
+          </span>
+          <span class="cap-card__group">工作台与扩展</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-sentence-config.html">四标签工作台与工具预设</a></h3>
+        <p class="cap-card__summary">四标签可视化 Web UI 与 5 套场景预设，在 DSH、独立 MCP 与 Antigravity 中精准降上下文税。</p>
         <ul class="tags"><li>四标签工作台</li><li>5 套场景预设</li><li>独立 Web UI</li><li>Antigravity 侧栏</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-11">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-11" role="region" aria-label="四标签工作台与工具预设 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>重构工作台</dt><dd>Web UI 收敛为「工作台 / AI 与工具 / 体检与报告 / 维护与高级」四标签工作台：支持工具搜索、5 大功能分组筛选与一键场景预设、题材规则包管理视图、场景分带基线可视化与标杆选章，以及报告历史、草稿镜像与脱敏诊断。</dd>
-              <dt>场景预设与按需暴露</dt><dd>支持 <code>writing</code> / <code>revising</code> / <code>auditing</code> / <code>setup</code> / <code>all</code> 5 套工具场景预设；DSH 宿主按模型步动态省略已关闭工具（<code>{ when }</code>），MCP <code>tools/list</code> 按预设与 <code>state.json</code> 交集裁剪，显著减少每轮上下文占位，且 <code>novel_sentence_config</code> 始终保留防死锁。</dd>
-              <dt>多端入口</dt><dd>除 DSH 官方席位侧栏面板外，支持通过 <code>node mcp/server.mjs --ui</code> 或 <code>npm run ui</code> 一键拉起独立 Web UI，或安装 Antigravity 侧边辅栏插件（<code>npm run install:antigravity-ui</code>），Claude Desktop / Cursor / Antigravity 用户无需 DSH 即可使用完整面板。</dd>
-              <dt>外观与存储</dt><dd>延续 DSH 语义 token 与线性图标设计系统；文件路径、数据目录（含可随时安全删除重算的 <code>cache.sqlite</code> 派生缓存与按书 <code>settings/&lt;书名&gt;.json</code>）以及带跨进程 <code>.lock</code> 原子锁的开关状态 <code>state.json</code> 统一收进「存储位置」折叠区，纯工具开关连点走 350ms 防抖合并落盘。</dd>
-            </dl>
-          </div>
+        <div class="cap-card__details" id="more-11" hidden>
+          <dl>
+            <dt>重构工作台</dt><dd>收敛为「工作台 / AI 与工具 / 体检与报告 / 维护与高级」四标签：支持工具搜索、5 大分组筛选、一键场景预设、题材包管理、场景分带基线可视化及脱敏诊断。</dd>
+            <dt>场景预设与按需暴露</dt><dd>支持 <code>writing</code> / <code>revising</code> / <code>auditing</code> / <code>setup</code> / <code>all</code> 5 套预设；MCP <code>tools/list</code> 按预设与 <code>state.json</code> 交集裁剪，且 <code>novel_sentence_config</code> 始终保留防死锁。</dd>
+            <dt>多端入口</dt><dd>支持 DSH 官方席位、<code>node mcp/server.mjs --ui</code> 独立 Web UI 与 Antigravity 侧边辅栏插件。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-11">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-sentence-config.html">技术文档 →</a>
         </div>
       </article>
 
-      <article class="card reveal">
-        <div class="card__icon" aria-hidden="true">📦</div>
-        <h3><a class="card__doc" href="tools/novel-settings.html">外置 JSON 题材规则包</a></h3>
-        <p>5 套内置题材包 + 书库自定义 JSON 热加载，统一管理禁词、语用规范与套话豁免。</p>
-        <ul class="tags"><li>5 套内置包</li><li>自定义扩展</li><li>ReDoS 门禁</li></ul>
-        <button class="card__toggle" aria-expanded="false" aria-controls="more-12">详细说明<i aria-hidden="true"></i></button>
-        <div class="card__more" id="more-12" role="region" aria-label="外置 JSON 题材规则包 详细说明">
-          <div class="card__more-in">
-            <dl>
-              <dt>内置题材包</dt><dd>随包 <code>lib/packs/*.json</code> 内置 <code>western-fantasy</code>（欧式奇幻）、<code>eastern-xianxia</code>（东方仙侠古风）、<code>modern-urban</code>（现代都市）、<code>mystery-thriller</code>（悬疑推理）与 <code>scifi-cyberpunk</code>（科幻赛博）5 套规则包。</dd>
-              <dt>可视化工作室与派生</dt><dd>支持在 <code>&lt;书库根&gt;/.novel-writer/packs/*.json</code> 热加载自定义规则包（最多 2 层 <code>extends</code> 继承与 <code>&lt;书名&gt;.json</code> 自动绑定）；可在 Web UI 中直观新建、从内置包「派生微调」或编辑自定义包，用换行规则管理禁用词、推荐替代、放行词、套话静音与称谓/仪式正则。</dd>
-              <dt>可读信封分享与文件导入/导出</dt><dd>支持一键复制人类可读的 <code>[DSH-PACK v1]</code> 分享文本或导出为 <code>.json</code> 文件，也支持通过粘贴分享文本/社区仓库代码或选择 <code>.json</code> 文件先体检再导入（插件全程不联网），导入前强制展示全部进提示词的自由文本、ReDoS 剔除报告与 ID 冲突处理。</dd>
-              <dt>联动与门禁</dt><dd>与开写包、改稿台及连贯性审计联动注入禁用词与套话白名单豁免；全部规则正则均经过 ReDoS 静态与动态门禁及符号链接防逃逸校验，被拒正则通过 <code>rejectedPatterns</code>、<code>warnings</code> 与 <code>novel_diagnose</code> 显式告警。</dd>
-            </dl>
-          </div>
+      <article class="cap-card spotlight" data-cat="platform">
+        <div class="cap-card__top">
+          <span class="cap-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+          </span>
+          <span class="cap-card__group">工作台与扩展</span>
+        </div>
+        <h3><a class="cap-card__doc" href="tools/novel-settings.html">外置 JSON 题材规则包</a></h3>
+        <p class="cap-card__summary">5 套内置题材包 + 书库自定义 JSON 热加载，统一管理禁词、语用规范与套话豁免。</p>
+        <ul class="tags"><li>5 套内置包</li><li>可视化编辑器</li><li>[DSH-PACK v1] 分享</li><li>ReDoS 门禁</li></ul>
+        <div class="cap-card__details" id="more-12" hidden>
+          <dl>
+            <dt>内置题材包</dt><dd>随包内置 <code>western-fantasy</code>（欧式奇幻）、<code>eastern-xianxia</code>（东方仙侠古风）、<code>modern-urban</code>（现代都市）、<code>mystery-thriller</code>（悬疑推理）与 <code>scifi-cyberpunk</code>（科幻赛博）5 套规则包。</dd>
+            <dt>可视化工作室与分享</dt><dd>支持在 <code>.novel-writer/packs/*.json</code> 热加载自定义包（最多 2 层 <code>extends</code> 继承）、从内置包派生微调、一键复制 <code>[DSH-PACK v1]</code> 可读分享文本或导入导出 <code>.json</code> 文件，全程离线先体检再导入。</dd>
+            <dt>安全门禁</dt><dd>全部规则正则均经过 ReDoS 静态与动态门禁及符号链接防逃逸校验，被拒正则显式告警。</dd>
+          </dl>
+        </div>
+        <div class="cap-card__foot">
+          <button type="button" class="cap-card__toggle" aria-expanded="false" aria-controls="more-12">
+            <span>预览详情</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+          </button>
+          <a class="cap-card__link" href="tools/novel-settings.html">技术文档 →</a>
         </div>
       </article>
 
@@ -378,15 +624,17 @@
   </div>
 </section>
 
-<!-- ================= 报告示例 ================= -->
-<section class="sec" id="output">
+<!-- ================= 04 · 实测输出 ================= -->
+<section class="sec sec--deferred" id="output" aria-labelledby="outputTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">报告示例</p>
-    <h2 class="h2 reveal">实际输出内容</h2>
-    <p class="lede reveal">以下均为真实输出，取自示例书《雨夜灯》（全书 1329 字）。</p>
+    <div class="sec__head reveal">
+      <span class="kicker">04 · Real Output</span>
+      <h2 class="h2" id="outputTitle">实际输出内容</h2>
+      <p class="lede">以下均为真实输出，取自示例书《雨夜灯》（全书 1329 字）。</p>
+    </div>
 
     <div class="terms">
-      <div class="term reveal">
+      <div class="term spotlight reveal">
         <div class="term__bar"><span></span><span></span><span></span><em>novel_style_report</em></div>
         <pre class="term__body"><code><span class="c-comment"># 风格画像报告 · 六维测量</span>
 全书 1329 字：六维基线
@@ -398,7 +646,7 @@
 共 <span class="c-num">34</span> 段（对话 <span class="c-num">5</span> / 心理 <span class="c-num">0</span> / 混合 <span class="c-num">15</span> / 叙述 <span class="c-num">14</span>）</code></pre>
       </div>
 
-      <div class="term reveal">
+      <div class="term spotlight reveal">
         <div class="term__bar"><span></span><span></span><span></span><em>novel_style_check</em></div>
         <pre class="term__body"><code><span class="c-comment"># 新章与全书基线对照</span>
 相似度 <span class="c-ok">0.946</span> · verdict: <span class="c-ok">high</span>
@@ -411,7 +659,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
   （对话 / 心理 / 描写各一条，供逐句对照修正）</code></pre>
       </div>
 
-      <div class="term reveal">
+      <div class="term spotlight reveal">
         <div class="term__bar"><span></span><span></span><span></span><em>novel_semantic_search</em></div>
         <pre class="term__body"><code><span class="c-comment"># 自然语言查询 · 本地向量检索</span>
 查询「<span class="c-str">与那盏没有点的灯有关的段落</span>」
@@ -423,7 +671,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
 <span class="c-comment"># 无关键词亦可命中；索引向量持久化于 .novel-writer/cache.sqlite</span></code></pre>
       </div>
 
-      <div class="term reveal">
+      <div class="term spotlight reveal">
         <div class="term__bar"><span></span><span></span><span></span><em>novel_continuity_check</em></div>
         <pre class="term__body"><code><span class="c-comment"># 连贯性审计 · 衔接 / OOC / 大纲走偏</span>
 ⚠ 人物缺场：<span class="c-key">老周</span> 已连续 <span class="c-num">3</span> 章未出现
@@ -436,49 +684,62 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
   </div>
 </section>
 
-<!-- ================= 氛围光谱 ================= -->
-<section class="sec sec--tint" id="vibe">
+<!-- ================= 05 · 氛围光谱 ================= -->
+<section class="sec sec--tint sec--deferred" id="vibe" aria-labelledby="vibeTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">氛围光谱</p>
-    <h2 class="h2 reveal">十二个维度，量化全书的氛围分布</h2>
-    <p class="lede reveal">每个维度均由可追溯的证据词支撑，不依赖模型的主观判断。</p>
-    <ul class="axes reveal">
-      <li style="--v:.82"><span>噩梦感</span><i></i></li>
-      <li style="--v:.61"><span>焦虑压抑</span><i></i></li>
-      <li style="--v:.18"><span>温馨治愈</span><i></i></li>
-      <li style="--v:.12"><span>甜宠日常</span><i></i></li>
-      <li style="--v:.44"><span>催泪虐心</span><i></i></li>
-      <li style="--v:.55"><span>黑暗残酷</span><i></i></li>
-      <li style="--v:.73"><span>悬疑神秘</span><i></i></li>
-      <li style="--v:.30"><span>热血激昂</span><i></i></li>
-      <li style="--v:.09"><span>荒诞无厘头</span><i></i></li>
-      <li style="--v:.67"><span>孤独疏离</span><i></i></li>
-      <li style="--v:.38"><span>文艺唯美</span><i></i></li>
-      <li style="--v:.14"><span>情欲暧昧</span><i></i></li>
-    </ul>
-    <p class="fine reveal">示意图：柱高表示该维度的证据强度。正式报告中每个维度均附支撑词语及其出处章节。</p>
+    <div class="sec__head reveal">
+      <span class="kicker">05 · Atmosphere Spectrum</span>
+      <h2 class="h2" id="vibeTitle">十二个维度，量化全书的氛围分布</h2>
+      <p class="lede">每个维度均由可追溯的证据词支撑，不依赖模型的主观判断。点击下方按钮可预览不同题材基调的光谱形态。</p>
+    </div>
+
+    <div class="vibe-panel reveal">
+      <div class="vibe-presets" id="vibePresets" role="group" aria-label="氛围光谱示例切换">
+        <button type="button" class="filter-pill is-active" data-vibe="rain" aria-pressed="true">雨夜悬疑（示意）</button>
+        <button type="button" class="filter-pill" data-vibe="action" aria-pressed="false">热血群像（示意）</button>
+        <button type="button" class="filter-pill" data-vibe="cozy" aria-pressed="false">温馨日常（示意）</button>
+      </div>
+
+      <ul class="axes" id="vibeAxes">
+        <li style="--v:0.82"><span class="axes__name">噩梦感</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.82</span></li>
+        <li style="--v:0.61"><span class="axes__name">焦虑压抑</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.61</span></li>
+        <li style="--v:0.18"><span class="axes__name">温馨治愈</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.18</span></li>
+        <li style="--v:0.12"><span class="axes__name">甜宠日常</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.12</span></li>
+        <li style="--v:0.44"><span class="axes__name">催泪虐心</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.44</span></li>
+        <li style="--v:0.55"><span class="axes__name">黑暗残酷</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.55</span></li>
+        <li style="--v:0.73"><span class="axes__name">悬疑神秘</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.73</span></li>
+        <li style="--v:0.30"><span class="axes__name">热血激昂</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.30</span></li>
+        <li style="--v:0.09"><span class="axes__name">荒诞无厘头</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.09</span></li>
+        <li style="--v:0.67"><span class="axes__name">孤独疏离</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.67</span></li>
+        <li style="--v:0.38"><span class="axes__name">文艺唯美</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.38</span></li>
+        <li style="--v:0.14"><span class="axes__name">情欲暧昧</span><span class="axes__track"><span class="axes__fill"></span></span><span class="axes__val">0.14</span></li>
+      </ul>
+      <p class="fine">示意图：进度条表示该维度的证据强度。正式报告中每个维度均附支撑词语及其出处章节。</p>
+    </div>
   </div>
 </section>
 
-<!-- ================= 本地化设计 ================= -->
-<section class="sec" id="compare">
+<!-- ================= 06 · 本地化设计 ================= -->
+<section class="sec sec--deferred" id="compare" aria-labelledby="compareTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">本地化设计</p>
-    <h2 class="h2 reveal">未完成的稿件，不应上传至第三方</h2>
-    <p class="lede reveal">文本分析不以上传稿件为前提。</p>
+    <div class="sec__head reveal">
+      <span class="kicker">06 · Local-First Privacy</span>
+      <h2 class="h2" id="compareTitle">未完成的稿件，不应上传至第三方</h2>
+      <p class="lede">文本分析不以上传稿件为前提，所有读写、缓存与权限边界清晰可见。</p>
+    </div>
 
     <div class="table-wrap reveal">
       <table class="cmp">
         <thead>
-          <tr><th scope="col"></th><th scope="col" class="is-us">本插件</th><th scope="col">在线 AI 写作工具</th><th scope="col">通用文本分析库</th></tr>
+          <tr><th scope="col">维度</th><th scope="col" class="is-us">dsh-novel-writer</th><th scope="col">在线 AI 写作工具</th><th scope="col">通用文本分析库</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">正文是否离开本机</th><td class="is-us"><b>否</b></td><td>是</td><td>视实现而定</td></tr>
           <tr><th scope="row">费用</th><td class="is-us"><b>0（本地推理）</b></td><td>按 token 计费</td><td>需自建</td></tr>
           <tr><th scope="row">中文小说专用</th><td class="is-us"><b>是</b></td><td>通用</td><td>否</td></tr>
-          <tr><th scope="row">风格基线（μ±σ）</th><td class="is-us"><b>提供</b></td><td>少见</td><td>无</td></tr>
-          <tr><th scope="row">与 DSH 集成</th><td class="is-us"><b>22 个工具 + 官方席位与统一面板</b></td><td>无</td><td>无</td></tr>
-          <tr><th scope="row">非 DSH 用户可用</th><td class="is-us"><b>可以（MCP）</b></td><td>可以</td><td>需自行封装</td></tr>
+          <tr><th scope="row">风格基线（μ±σ）</th><td class="is-us"><b>提供（含分场景带）</b></td><td>少见</td><td>无</td></tr>
+          <tr><th scope="row">与 DSH 集成</th><td class="is-us"><b>22 个工具 + 官方席位与四标签面板</b></td><td>无</td><td>无</td></tr>
+          <tr><th scope="row">非 DSH 用户可用</th><td class="is-us"><b>可以（MCP + 独立 Web UI）</b></td><td>可以</td><td>需自行封装</td></tr>
         </tbody>
       </table>
     </div>
@@ -486,34 +747,50 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
     <div class="perm reveal">
       <h3>权限边界</h3>
       <div class="perm__grid">
-        <div><b>文件系统</b><p>仅读写所指定的书库根目录 <code>novels/</code>、数据目录 <code>&lt;root&gt;/.novel-writer/</code>（含可随时重算、绝不存正文的 <code>cache.sqlite</code> 派生缓存与可读设定/伏笔/草稿文件）、插件自身的开关文件（带跨进程 <code>.lock</code> 锁），以及状态目录旁的事件日志 <code>logs/events.jsonl</code>（<strong>以元数据为主</strong>：时间 / 工具名 / 书名 / 章号 / 状态 / 耗时 / 计数 / 路径 / 错误 code；<strong>但自由文本字段（错误消息等）经收敛后至多保留一句（≤160 字）</strong>，所以<strong>本机</strong>日志里可能出现被错误消息回显的输入片段——该文件<strong>不出本机</strong>）。</p></div>
-        <div><b>外部网络</b><p>唯一的外部请求为检查新版本所用的 GitHub Releases API：3 秒超时、24 小时缓存、失败静默降级，请求不包含任何稿件内容。</p></div>
-        <div><b>本地 HTTP</b><p>在 DSH Web GUI 内注册 8 条路由（含诊断 <code>diagnose</code>），仅回环地址可访问；局域网访问默认拒绝。</p></div>
-        <div><b>子进程与生命周期脚本</b><p>无子进程（唯一例外为调用系统文件管理器）。无 preinstall / postinstall / prepare 脚本。</p></div>
+        <div class="perm__item spotlight">
+          <b>文件系统</b>
+          <p>仅读写所指定的书库根目录 <code>novels/</code>、数据目录 <code>&lt;root&gt;/.novel-writer/</code>（含可随时重算、绝不存正文的 <code>cache.sqlite</code> 派生缓存与可读设定/伏笔/草稿文件）、插件开关文件（带跨进程 <code>.lock</code> 锁），以及状态目录旁的本机事件日志 <code>logs/events.jsonl</code>（<strong>不出本机</strong>）。</p>
+        </div>
+        <div class="perm__item spotlight">
+          <b>外部网络</b>
+          <p>唯一的外部请求为检查新版本所用的 GitHub Releases API：3 秒超时、24 小时缓存、失败静默降级，请求不包含任何稿件内容。</p>
+        </div>
+        <div class="perm__item spotlight">
+          <b>本地 HTTP</b>
+          <p>Web GUI 与独立面板默认仅绑定 <code>127.0.0.1</code> 回环地址并严格校验 <code>Host</code> / <code>Origin</code>；局域网访问默认拒绝。</p>
+        </div>
+        <div class="perm__item spotlight">
+          <b>子进程与生命周期</b>
+          <p>无子进程（唯一例外为调用系统文件管理器打开本地目录）。无 preinstall / postinstall / prepare 安装脚本。</p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ================= 安装部署 ================= -->
-<section class="sec sec--tint" id="install">
+<!-- ================= 07 · 安装部署 ================= -->
+<section class="sec sec--tint sec--deferred" id="install" aria-labelledby="installTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">安装部署</p>
-    <h2 class="h2 reveal">两种安装方式，或一行 npx 命令</h2>
-    <p class="lede reveal">运行环境要求 <b>Node ≥ 22.13</b>（外部 MCP 与独立 CLI 使用内置 <code>node:sqlite</code>；DSH 桌面端内置 Node 24，不受影响）。安装完成后重启应用：<b>DSH 0.2.0+</b>（含桌面端）会在左栏主导航区多出一行「写作助手功能」（与「插件」「任务看板」同排），点开是主栏的全局面板；更早的宿主则挂成会话区面板。</p>
+    <div class="sec__head reveal">
+      <span class="kicker">07 · Installation</span>
+      <h2 class="h2" id="installTitle">两种安装方式，或一行 npx 命令</h2>
+      <p class="lede">运行环境要求 <b>Node ≥ 22.13</b>（外部 MCP 与独立 CLI 使用内置 <code>node:sqlite</code>；DSH 桌面端内置 Node 24，不受影响）。安装完成后重启应用：<b>DSH 0.2.0+</b> 会在左栏主导航区出现「写作助手功能」全局面板。</p>
+    </div>
 
-    <div class="tabs reveal" role="tablist" aria-label="安装方式">
-      <button class="tab is-active" role="tab" aria-selected="true" data-tab="t1">安装至 DSH（推荐）</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t2">从 GitHub 安装</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t3">供 MCP 客户端使用</button>
+    <div class="tabs reveal" id="installTabs" role="tablist" aria-label="安装方式">
+      <div class="tabs__indicator" id="installIndicator" aria-hidden="true"></div>
+      <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="t1">安装至 DSH（推荐）</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="t2">从 GitHub 安装</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="t3">MCP 客户端（Claude / Cursor）</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="t4">独立 Web UI 与 Antigravity</button>
     </div>
 
     <div class="panels reveal">
       <div class="panel is-active" id="t1" role="tabpanel">
-        <p class="panel__note">插件形态，提供 22 个 <code>novel_*</code> 工具与侧边栏面板（DSH 0.2.0+ 走官方席位：侧栏一行 + 主栏页面）。</p>
+        <p class="panel__note">插件形态，提供 22 个 <code>novel_*</code> 工具与四标签侧栏工作台（DSH 0.2.0+ 走官方席位：侧栏一行 + 主栏页面）。</p>
         <div class="code">
           <pre><code><span class="c-dim">$</span> dsh plugin --profile web add dsh-novel-writer</code></pre>
-          <button class="copy" data-copy="dsh plugin --profile web add dsh-novel-writer" aria-label="复制">复制</button>
+          <button type="button" class="copy" data-copy="dsh plugin --profile web add dsh-novel-writer" aria-label="复制">复制</button>
         </div>
       </div>
 
@@ -521,7 +798,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
         <p class="panel__note">直接从仓库安装 main 分支的最新版本，适用于需要跟进开发进度的用户。</p>
         <div class="code">
           <pre><code><span class="c-dim">$</span> dsh plugin --profile web add github:siweina/dsh-novel-writer#main</code></pre>
-          <button class="copy" data-copy="dsh plugin --profile web add github:siweina/dsh-novel-writer#main" aria-label="复制">复制</button>
+          <button type="button" class="copy" data-copy="dsh plugin --profile web add github:siweina/dsh-novel-writer#main" aria-label="复制">复制</button>
         </div>
       </div>
 
@@ -529,7 +806,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
         <p class="panel__note">包内自带 stdio MCP 服务器（<code>mcp/server.mjs</code>），可将 22 个工具原样提供给 Claude Desktop、Cursor 等任意 MCP 客户端。该进程在本机运行，无需服务器与网络连接。</p>
         <div class="code">
           <pre><code><span class="c-dim">$</span> npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径</code></pre>
-          <button class="copy" data-copy="npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径" aria-label="复制">复制</button>
+          <button type="button" class="copy" data-copy="npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径" aria-label="复制">复制</button>
         </div>
         <div class="code code--block">
           <pre><code>{
@@ -541,7 +818,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
     }
   }
 }</code></pre>
-          <button class="copy" data-copy='{
+          <button type="button" class="copy" data-copy='{
   "mcpServers": {
     "dsh-novel-writer": {
       "command": "npx",
@@ -551,66 +828,63 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
   }
 }' aria-label="复制 JSON 配置">复制</button>
         </div>
-        <p class="fine">自 v4.3.0 起，MCP 侧工具参数中的 <code>root</code> 必须位于启动参数 <code>--root</code> 指定的书库根目录之内；<code>novel_import</code> 的 <code>src</code> 默认同样限根内，确需导入外部目录时需显式添加 <code>--allow-external-src</code>。需要按场景缩减上下文工具占位时，可追加 <code>--preset &lt;all|writing|revising|auditing|setup&gt;</code>；需要同时打开可视化面板时追加 <code>--ui</code>（可选 <code>--ui-port &lt;端口&gt;</code>）。</p>
+        <p class="fine">MCP 侧工具参数中的 <code>root</code> 必须位于启动参数 <code>--root</code> 指定的书库根目录之内；<code>novel_import</code> 的 <code>src</code> 默认同样限根内，确需导入外部目录时需显式添加 <code>--allow-external-src</code>。需要按场景缩减上下文占位时可追加 <code>--preset &lt;all|writing|revising|auditing|setup&gt;</code>；同时拉起面板追加 <code>--ui</code>。</p>
       </div>
-    </div>
 
-    <div class="quick reveal">
-      <h3>独立 Web UI 与 Antigravity 侧栏（Claude Desktop / Cursor / Antigravity）</h3>
-      <p>非 DSH 用户也可直接启动重构后的四标签工作台 Web UI（支持 5 套场景预设切换、题材包管理与场景分带基线可视化）：</p>
-      <div class="code">
-        <pre><code><span class="c-dim">$</span> npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径 --ui</code></pre>
-        <button class="copy" data-copy="npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径 --ui" aria-label="复制">复制</button>
+      <div class="panel" id="t4" role="tabpanel">
+        <p class="panel__note">非 DSH 用户也可直接启动重构后的四标签工作台 Web UI（支持 5 套场景预设、题材包工作室与场景分带基线可视化），或安装 Antigravity 侧栏插件：</p>
+        <div class="code">
+          <pre><code><span class="c-dim">$</span> npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径 --ui</code></pre>
+          <button type="button" class="copy" data-copy="npx -y -p dsh-novel-writer dsh-novel-writer-mcp --root /你的小说库路径 --ui" aria-label="复制">复制</button>
+        </div>
+        <div class="code">
+          <pre><code><span class="c-dim">$</span> node mcp/server.mjs --ui --root /你的小说库路径   <span class="c-comment"># 源码启动，可加 --ui-port 3789；或运行 npm run ui</span></code></pre>
+          <button type="button" class="copy" data-copy="node mcp/server.mjs --ui --root /你的小说库路径" aria-label="复制">复制</button>
+        </div>
+        <div class="code">
+          <pre><code><span class="c-dim">$</span> npm run install:antigravity-ui   <span class="c-comment"># 安装 Antigravity 侧边辅栏插件</span></code></pre>
+          <button type="button" class="copy" data-copy="npm run install:antigravity-ui" aria-label="复制">复制</button>
+        </div>
+        <p class="fine">独立 Web UI 仅绑定 <code>127.0.0.1</code> 回环并校验 <code>Host</code> / <code>Origin</code>；不可逆操作均内置面板内显式文字输入确认。</p>
       </div>
-      <div class="code">
-        <pre><code><span class="c-dim">$</span> node mcp/server.mjs --ui --root /你的小说库路径   <span class="c-comment"># 仓库源码启动，可加 --ui-port 3789；或直接运行 npm run ui</span></code></pre>
-        <button class="copy" data-copy="node mcp/server.mjs --ui --root /你的小说库路径" aria-label="复制">复制</button>
-      </div>
-      <div class="code">
-        <pre><code><span class="c-dim">$</span> npm run ui                                         <span class="c-comment"># 仓库内一键拉起独立 Web UI</span></code></pre>
-        <button class="copy" data-copy="npm run ui" aria-label="复制">复制</button>
-      </div>
-      <div class="code">
-        <pre><code><span class="c-dim">$</span> npm run install:antigravity-ui                     <span class="c-comment"># 安装 Antigravity 侧边辅栏插件（等同 node tools/install-antigravity-ui.mjs --apply）</span></code></pre>
-        <button class="copy" data-copy="npm run install:antigravity-ui" aria-label="复制">复制</button>
-      </div>
-      <p class="fine">独立 Web UI 开放完整本地控制面板，面向本机个人使用（仅绑定 <code>127.0.0.1</code> 回环并校验 <code>Host</code> / <code>Origin</code>，请勿暴露给局域网或他人）；其中 18+ 非净化模式与回收站「彻底删除」不可逆销毁均内置面板内显式文字输入确认，不依赖可能被沙箱 webview 拦截的 <code>window.confirm</code>。</p>
     </div>
 
     <div class="quick reveal">
       <h3>快速上手</h3>
       <div class="code">
         <pre><code><span class="c-dim">$</span> mkdir -p novels/我的小说   <span class="c-comment"># 将章节文件放入该目录：第01章.md、第02章.md …</span></code></pre>
-        <button class="copy" data-copy="mkdir -p novels/我的小说" aria-label="复制">复制</button>
+        <button type="button" class="copy" data-copy="mkdir -p novels/我的小说" aria-label="复制">复制</button>
       </div>
       <p>随后在对话中执行以下指令即可生成首份报告：<b>「使用 novel_style_report 为我的小说生成风格画像」</b>。</p>
     </div>
   </div>
 </section>
 
-<!-- ================= 收录情况 ================= -->
-<section class="sec" id="trust">
+<!-- ================= 08 · 收录与 FAQ ================= -->
+<section class="sec sec--deferred" id="trust" aria-labelledby="trustTitle">
   <div class="wrap">
-    <p class="eyebrow reveal">收录情况</p>
-    <h2 class="h2 reveal">发布渠道与目录收录</h2>
+    <div class="sec__head reveal">
+      <span class="kicker">08 · Distribution</span>
+      <h2 class="h2" id="trustTitle">发布渠道与目录收录</h2>
+    </div>
 
     <div class="grid grid--4 reveal">
-      <a class="trust" href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">
+      <a class="trust spotlight" href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">
         <b>npm</b>
         <span class="trust__val">查看 npm 已发布版本</span>
         <em>dsh-novel-writer</em>
       </a>
-      <a class="trust" href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener">
+      <a class="trust spotlight" href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener">
         <b>Glama</b>
         <span class="trust__val">rated B · 22 tools</span>
         <em>MCP 目录收录</em>
       </a>
-      <a class="trust" href="https://registry.modelcontextprotocol.io/?q=dsh-novel-writer" target="_blank" rel="noopener">
+      <a class="trust spotlight" href="https://registry.modelcontextprotocol.io/?q=dsh-novel-writer" target="_blank" rel="noopener">
         <b>MCP Registry</b>
         <span class="trust__val">isLatest</span>
         <em>io.github.siweina/dsh-novel-writer</em>
       </a>
-      <a class="trust" href="https://github.com/punkpeye/awesome-mcp-servers/pull/13994" target="_blank" rel="noopener">
+      <a class="trust spotlight" href="https://github.com/punkpeye/awesome-mcp-servers/pull/13994" target="_blank" rel="noopener">
         <b>awesome-mcp-servers</b>
         <span class="trust__val">has-glama</span>
         <em>收录申请已提交</em>
@@ -619,11 +893,12 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
   </div>
 </section>
 
-<!-- ================= 常见问题 ================= -->
-<section class="sec sec--tint" id="faq">
-  <div class="wrap wrap--narrow">
-    <p class="eyebrow reveal">常见问题</p>
-    <h2 class="h2 reveal">常见问题解答</h2>
+<section class="sec sec--tint sec--deferred" id="faq" aria-labelledby="faqTitle">
+  <div class="wrap--narrow">
+    <div class="sec__head reveal">
+      <span class="kicker">09 · FAQ</span>
+      <h2 class="h2" id="faqTitle">常见问题解答</h2>
+    </div>
 
     <details class="faq reveal">
       <summary>是否调用在线模型，是否产生 token 消耗？</summary>
@@ -642,7 +917,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
 
     <details class="faq reveal">
       <summary>出错时怎么排查？日志里会有我的稿子吗？</summary>
-      <p>不会。插件会把每次工具调用记入<strong>本机</strong>的事件日志（<code>~/.dsh/dsh-novel-writer/logs/events.jsonl</code>，512 KB 轮转、保留 3 份），但日志走的是<strong>字段白名单</strong>：<strong>以元数据为主</strong>（时间、工具名、书名、章号、状态、耗时、计数、路径与错误 code），<strong>自由文本字段（错误消息等）经收敛后至多保留一句（≤160 字）</strong>——所以<strong>本机</strong>日志里可能出现被错误消息回显的输入片段（例如某个工具报错时把你的词条名回显了一遍），但<strong>日志文件不出本机</strong>。需要排障时用 <code>novel_diagnose</code>（或在面板的「诊断报告」页一键复制诊断包）拿到一份中文报告；<strong>任何离开本机的内容</strong>（报告、诊断包、诊断路由）都走<strong>分享层</strong>——连错误消息这类自由文本都会被整体剔除，因此<strong>可以把报告直接贴进 issue</strong>，无需先检查里面有没有稿子；<strong>但不要直接附上本机日志文件</strong>。完整说明见 <a href="tools/novel-diagnose.html">novel_diagnose 技术文档</a>。</p>
+      <p>不会。插件会把每次工具调用记入<strong>本机</strong>的事件日志（<code>~/.dsh/dsh-novel-writer/logs/events.jsonl</code>，512 KB 轮转、保留 3 份），日志走<strong>字段白名单</strong>（时间、工具名、书名、章号、状态、耗时、计数、路径与错误 code；自由文本经收敛至多保留一句 ≤160 字）且<strong>日志文件不出本机</strong>。排障时用 <code>novel_diagnose</code>（或在面板一键复制诊断包）拿到中文报告——任何离开本机的分享层都会彻底剔除自由文本，可直接贴进 issue，但不要直接附上本机日志文件。详见 <a href="tools/novel-diagnose.html">novel_diagnose 技术文档</a>。</p>
     </details>
 
     <details class="faq reveal">
@@ -657,17 +932,70 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
   </div>
 </section>
 
-<!-- ================= 结语 ================= -->
-<section class="end">
-  <div class="wrap end__inner reveal">
-    <h2 class="end__title">下一篇，更贴近你的文风。</h2>
-    <div class="hero__cta">
-      <a class="btn btn--primary" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">前往 GitHub 仓库</a>
-      <a class="btn btn--ghost" href="tools/index.html">技术文档 · 22 个工具</a>
-      <a class="btn btn--ghost" href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">在 npm 上查看</a>
+<!-- ================= 结语 CTA ================= -->
+<section class="sec" aria-labelledby="closingTitle">
+  <div class="wrap">
+    <div class="closing-card spotlight reveal">
+      <span class="kicker">Ready When You Are</span>
+      <h2 class="closing-card__title" id="closingTitle">下一篇，更贴近你的文风。</h2>
+      <p class="closing-card__desc">22 个全本地工具、零 token 消耗、稿件永不离机。翻开技术文档，查看每一条指标公式与契约细节。</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary" href="tools/index.html">
+          <span>浏览技术文档 · 22 个工具</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.5 10h11m0 0-4.2-4.2M15.5 10l-4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <a class="btn btn--secondary" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">前往 GitHub 仓库</a>
+        <button type="button" class="btn btn--ghost" data-theme-toggle>切换深浅主题</button>
+      </div>
     </div>
   </div>
 </section>
+
+<!-- 微软商店风格 · 独立顶层悬停展开浮卡 -->
+<div class="cap-flyout-backdrop" id="capFlyoutBackdrop" aria-hidden="true"></div>
+<div class="cap-flyout spotlight" id="capFlyout" role="dialog" aria-label="能力详情预览" aria-hidden="true">
+  <div class="cap-flyout__head">
+    <span class="cap-flyout__icon" id="flyoutIcon" aria-hidden="true"></span>
+    <div class="cap-flyout__titles">
+      <div class="cap-flyout__title" id="flyoutTitle"></div>
+      <div class="cap-flyout__meta">
+        <span id="flyoutGroup"></span>
+        <span aria-hidden="true">·</span>
+        <span class="cap-flyout__tool" id="flyoutTool"></span>
+      </div>
+    </div>
+    <a class="cap-flyout__cta" id="flyoutCta" href="tools/index.html">打开文档 →</a>
+    <button type="button" class="cap-flyout__close" id="flyoutClose" aria-label="关闭预览">
+      <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+  <p class="cap-flyout__summary" id="flyoutSummary"></p>
+  <div class="cap-flyout__body" id="flyoutBody"></div>
+  <div class="cap-flyout__foot">
+    <span class="cap-flyout__hint"><span class="cap-flyout__hint-dot" aria-hidden="true"></span>点击浮卡任意区域，平滑进入完整技术文档</span>
+    <span id="flyoutTagHint">本地运行 · 0 token</span>
+  </div>
+</div>
+
+<!-- 微软商店风格 · 点击无缝放大转场壳 -->
+<div class="page-morph" id="pageMorph" hidden aria-hidden="true">
+  <div class="page-morph__bar">
+    <span>dsh-novel-writer</span>
+    <span class="page-morph__crumb" id="morphCrumb">技术文档</span>
+  </div>
+  <div class="page-morph__inner">
+    <div class="page-morph__head">
+      <span class="page-morph__icon" id="morphIcon"></span>
+      <div>
+        <div class="page-morph__title" id="morphTitle"></div>
+        <div class="page-morph__sub" id="morphSub">正在打开技术文档…</div>
+      </div>
+    </div>
+    <div class="page-morph__skel"><span></span><span></span><span></span></div>
+  </div>
+</div>
 
 </main>
 
@@ -683,15 +1011,16 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
           </svg>
         </span>
         <p class="foot__desc">面向中文小说作者的本地章节分析工具。22 个工具，约 24MB 中文模型在本机运行，稿件不外传。</p>
-        <p class="foot__badges">
-          <a href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener"><img src="https://img.shields.io/npm/v/dsh-novel-writer.svg?style=flat-square&amp;color=blue" alt="npm 版本" height="18" loading="lazy"></a>
-          <a href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener"><img src="https://glama.ai/mcp/servers/@siweina/dsh-novel-writer/badges/score.svg" alt="Glama 评分" height="18" loading="lazy"></a>
-          <a href="https://github.com/siweina/dsh-novel-writer/blob/main/LICENSE" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat-square" alt="MIT 许可证" height="18" loading="lazy"></a>
-        </p>
+        <div class="foot__pills">
+          <a class="foot__pill" href="https://www.npmjs.com/package/dsh-novel-writer" target="_blank" rel="noopener">npm package</a>
+          <a class="foot__pill" href="https://glama.ai/mcp/servers/siweina/dsh-novel-writer" target="_blank" rel="noopener">Glama · rated B</a>
+          <a class="foot__pill" href="https://github.com/siweina/dsh-novel-writer/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
       </div>
 
       <nav class="foot__col" aria-label="产品">
         <h4>产品</h4>
+        <a href="#workflow">写作闭环</a>
         <a href="#features">能力概览</a>
         <a href="#output">报告示例</a>
         <a href="#vibe">氛围光谱</a>
@@ -700,6 +1029,7 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
 
       <nav class="foot__col" aria-label="文档与源码">
         <h4>文档与源码</h4>
+        <a href="tools/index.html">技术文档总览</a>
         <a href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener">GitHub 仓库</a>
         <a href="https://github.com/siweina/dsh-novel-writer/blob/main/README.en.md" target="_blank" rel="noopener">English README</a>
         <a href="https://github.com/siweina/dsh-novel-writer/blob/main/mcp/README.md" target="_blank" rel="noopener">MCP 使用说明</a>
@@ -723,12 +1053,13 @@ fixAnchors：<span class="c-num">3</span> 条原著锚段
     </div>
 
     <div class="foot__base">
-      <p>© 2026 dsh-novel-writer · MIT License · 本页为个人项目宣传页，与 DeepSeek 官方无隶属关系</p>
-      <p class="foot__note">为 DeepSeek Harness（DSH）开发，亦可作为 MCP 服务器独立使用。</p>
+      <p>© 2026 dsh-novel-writer · MIT License · 个人开源项目，与 DeepSeek 官方无隶属关系</p>
+      <p>当前外观：<strong data-theme-name>浅色模式（宣纸纯白）</strong></p>
     </div>
   </div>
 </footer>
 
+<script src="theme.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
