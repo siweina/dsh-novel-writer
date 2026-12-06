@@ -11,7 +11,7 @@
 | 构建产物 | `lib/client.js` | **自动构建产物，严禁直接手改**；由 `node tools/build-client.mjs` 从 `client/` 确定性装配 |
 | 终端安装器 | `tools/install-desktop.mjs`、`tools/install-antigravity-ui.mjs` | 本地安装脚本（DSH Desktop profile / Antigravity Sidecar UI，默认 dry-run） |
 | 开发与发布脚本 | `tools/build-client.mjs`、`tools/ui-audit.mjs`、`tools/check-release.mjs`、`tools/bump-version.mjs`、`tools/mutation-test.mjs`、`tools/package-release.mjs`、`tools/release-notes.mjs`、`tools/visual/` | 客户端构建与一致性检查、UI 规则审计、发布门禁、版本同步、变异测试、发布打包、Release 摘要、视觉回归 |
-| 文档与测试 | `docs/`、`test/`（50 套测试） | `docs/` 为 GitHub Pages 文档站（不随插件打包）；`test/` 为 `node:test` 全量回归与架构守护测试 |
+| 文档与测试 | `docs/`、`test/`（51 套测试） | `docs/` 为 GitHub Pages 文档站（不随插件打包）；`test/` 由 `test/run-tests.mjs` 递归发现 8 个顶层固定入口 + `test/engines/`（19）、`test/tools/`（15）、`test/storage/`（4）、`test/regressions/`（5）四域 `node:test` 全量回归与架构守护测试 |
 
 ## ② 跨层主干数据流
 
@@ -99,4 +99,4 @@ lib/index.js（22 工具注册 + 审计 + { when } 可见性 + 流兜底）
   - `npm run build:check` — 校验 `lib/client.js` 与 `client/` 源码构建一致性（不写盘）
   - `node tools/ui-audit.mjs lib/client.js` — 前端产物 11 条 UI 规则审计
   - `node tools/check-release.mjs` — 校验版本号一致与发布边界约束
-  - `npm test` / `npm run check` — 运行全部 50 套测试，或串联执行 `build:check && check-release && test`
+  - `npm test` / `npm run check` — 运行全部 51 套测试，或串联执行 `build:check && check-release && test`

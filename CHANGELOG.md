@@ -14,6 +14,7 @@
 
 | 版本 | 日期 | 摘要 |
 | --- | --- | --- |
+| 8.4.0 | 2026-12-06 | 核心分析热路径提速、长篇氛围情绪公式纠偏、测试目录分域收编与文档站焕新（0 新增工具，保持 22 工具与 13 路由零兼容破坏）：`lib/analysis.js`（`scanEmotionHits`/`valenceSeries`/`emotionOf` DUTIR 27k 兜底）与 `lib/vibe.js`（`WEB_NOVEL_SIGNALS` 网文词群扫描）改用模块级预编译 Trie、`Set` 查找与 `dutirMaxLenByChar` 首字长度表（10 万字 `analyzeText` 185ms→131ms、`computeVibe` ~20ms→~6–7ms 约 3× 提速，逐位等价）；修复 `lib/vibe.js` 情绪直给词密度绝对次数 `×0.04` 导致长篇恒饱和 `1.0` 的缺陷，改为千字密度归一化 `emoScaleK = Math.max(2.5, text.length / 1000)`；升级 `test/run-tests.mjs` 递归发现并按域收编 51 套测试（8 顶层入口 + `engines/` 19 + `tools/` 15 + `storage/` 4 + `regressions/` 5，含新增第 51 套 `test/regressions/v840-perf-vibe-test.mjs`）；同步记录宣传主页与 22 工具文档站双主题、微软商店风格悬停浮卡/转场、`Ctrl+K` 搜索与 PJAX 软导航重构 |
 | 8.3.1 | 2026-11-29 | v8.3.0 审计缺陷修复与边界加固版（0 新增工具，保持 22 工具与 13 路由不变）：重构 `measureDialogueRatio` 逐行 `O(N)` 引号配对与 GB/T 15834 跨段对白逻辑；重写 `scanCadenceMonotony` 栈式引号掩码、省略号切句、代理对安全截断与 `verifyFixPlan` 豁免项 `pending` 保真；收敛 `ai_ese`「当…时」与 `SOFTENING_RULES` `skipPhrase` 误报，补全中文小数量词与空标题大纲行过滤；修复 `novel_lexicon`/`novel_settings` 字段更新、`plotKeywords` 分层采样、只读 `semanticStyleDistances` 禁删缓存、`buildAuditBrief` `1..N` 行号硬约束对齐及诊断面板交互竞态；加固 `acquireFileLock` 临时文件原子 `link` 锁、章节尾号分隔符校验、`novel_import` `withFileTx`+`COPYFILE_EXCL`、`/metric-caliber` `POST` 回环隔离、自定义题材包大小写 ID/文件名规范化与 MCP/Web UI 错误兜底；清理 `draftFileFor`、`LOCK_TIMEOUT_MS`、`LIBRARY_DATA_SUBDIRS` 等死代码并新增第 50 套回归测试 `test/v831-audit-fixes-test.mjs` |
 | 8.3.0 | 2026-11-24 | 去 AI 味高价值能力融入既有诊断与改稿链路（0 新增工具，保持 22 工具与 13 路由不变）：套话词表 `ai_ese` 补强（10→14 条，总计 73→77 条，新增翻案腔否定对举、评述对举、欧化前置时间从句、欧化多层「的」嵌套长前置定语并温和扩展前置话题壳，天然享受引号静音、原著高频词自豁免与 `validatePattern` 正则门禁，四链路自动同步生效）；新增纯规则零依赖 `scanCadenceMonotony(text)` 识别连续三句高度同构与单分句顿号密集并列，以保守优先级接入 `novel_fix_plan` `cadence` 检查域并支持稳定 `issueIdentity` 复测核销与按书基线自豁免（不破 `diagnoseChapterSymptoms` 既有 7 键契约）；在 `lib/prompts.js`、`skills/novel-writing/SKILL.md`、`lib/tools/style.js` 补齐「最小改动 + 信息守恒」改稿护栏；扩充 `test/slop-regex-safety-test.mjs` 并新增第 49 套回归测试 `test/v830-anti-ai-tone-test.mjs` |
 | 8.2.0（含 8.1.0） | 2026-11-21 |工程整备 + 深度加固：8.1.0 架构地图 / `client/` 目录整理 / `domain.js` 六模块拆分（72/72 导出零变化）；8.2.0 覆盖宿主/Sidecar 安全与稳定性（Antigravity `global.fetch` 重入栈溢出、`cwd` 钉死覆盖 `lastRoot`、`allowLanState` 与 `Host` 头绕过、MCP 沙箱/悬空链接/嵌套批量、规则包悬空链接与 ReDoS 漏检/误杀）、存储并发与数据安全（`writeSentenceState` 跨进程锁、删书 `manifest.json` 原子顺序与回收站并发防碰撞、`readPlots`/设定损坏防回滚与 `cache.sqlite` 坏库清理）、引擎精度与写作闭环（单线程 WASM ONNX 推理串行队列、引号/情绪/大纲/文化基准/词表/开写包/改稿台/诊断与工具层精度对齐）、前端界面与 React 18 兼容性（无 Hook `PrimitiveBoundary` 原语隔离、`chatWriting` 开关反转、回收站弹窗、题材包导入竞态、`load()`/`flushSave()` `rev` 竞态与发布门禁同步 `antigravity/plugin.json`）；全部 22 工具、13 条 HTTP 路由、12 个 React Hook 与纯文本书库格式零兼容破坏 |
@@ -91,6 +92,26 @@
 | 0.2.0 | 2026-08-16 | 章节库管理：列出作品、查看章节、按章阅读，全程在对话里完成 |
 
 ---
+
+## [8.4.0] - 2026-12-06
+
+**0 新增工具（保持 22 工具与 13 条 HTTP 路由零兼容破坏）**，聚焦中文长篇本地分析引擎热路径提速、氛围光谱长篇情绪密度公式纠偏、测试套件按业务域结构化收编，以及 GitHub Pages 宣传主页与 22 工具技术文档站交互焕新；全部 22 个 MCP/DSH 工具、13 条 HTTP 路由、12 个 React Hook 与纯文本书库格式保持**零兼容破坏**。
+
+### 体验优化
+
+- **核心分析与氛围扫描热路径提速（零口径变化，`lib/analysis.js`、`lib/vibe.js`）**：
+  - `lib/analysis.js` 的 `scanEmotionHits`、`valenceSeries` 与 `emotionOf` DUTIR 27k 兜底匹配，以及 `lib/vibe.js` 的 `WEB_NOVEL_SIGNALS` 网文词群扫描，全面改用模块级预编译前缀树（Trie）、`Set` 常量查找与 `dutirMaxLenByChar` 首字长度表，消除每次调用对 `VALENCE_WORDS` 的重复排序、内层 `subarray().some()` 分配与 20 万字长篇巨型 n-gram `Map` 内存开销。
+  - 实测 10 万字中文语料：`analyzeText` 由 `185ms` 降至 `131ms`，`computeVibe` 由 `~20ms` 降至 `~6–7ms`（约 3× 提速），全部输出数值与旧版**逐位一致**。
+- **宣传主页与 22 工具技术文档站焕新（`docs/`）**：同步记录 GitHub Pages 宣传主页与 22 工具技术文档站重构——全面支持浅/深双主题切换、微软商店风格悬停浮卡与平滑转场动画、`Ctrl+K`（或 `/`）全局模糊搜索 22 个工具，以及文档页间 PJAX 软导航与进度条体验升级。
+
+### 问题修复
+
+- **长篇氛围情绪直给词密度饱和纠偏（`lib/vibe.js`）**：修复情绪直给词密度原先按绝对命中次数 `×0.04` 计算、导致长篇小说（全书累计命中 ≥25 次）恒饱和在 `1.0` 的口径缺陷；改为按千字密度归一化 `emoScaleK = Math.max(2.5, text.length / 1000)`，其中 `emoDensity(count) = Math.min(1, ((count || 0) / emoScaleK) * 0.1)`——≤2,500 字文本与旧口径完全连续一致，长篇文本达到每千字 10 次命中时才饱和至 `1.0`。
+
+### 技术与测试
+
+- **测试目录按业务域收编与递归发现（`test/`）**：升级 `test/run-tests.mjs` 支持递归扫描 `**/*-test.mjs`；保留 8 个顶层固定入口（`architecture-guard` / `client-build` / `client` / `e2e` / `mcp` / `style-rule` / `ui-structure` / `unit`），其余测试套数按业务域归入 `test/engines/`（19 套）、`test/tools/`（15 套）、`test/storage/`（4 套）与 `test/regressions/`（5 套，含新增第 51 套回归测试 `test/regressions/v840-perf-vibe-test.mjs`），全仓共计 **51 套测试**。
+- **架构地图与发布门禁同步**：同步更新 `ARCHITECTURE.md`（50→51 套及四域目录说明）、`docs/tools/novel-style-report.html` 与 `docs/tools/index.html`，并通过 `tools/bump-version.mjs` 与 `tools/check-release.mjs` 校验全仓版本号 `8.4.0` 一致性。
 
 ## [8.3.1] - 2026-11-29
 
