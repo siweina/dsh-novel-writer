@@ -4,7 +4,7 @@
  * 覆盖四层：
  *   ① 解析与归一（批量行、脏数据守卫、自身词剔除）
  *   ② 数据层（书级 + 全局两层合并、书级覆盖、层开关、文件落盘）
- *   ③ 工具 novel_lexicon（add / import / list / update / delete / scan / audit / export / toggle + 输出契约）
+ *   ③ 工具 novel_bible(section=lexicon)（add / import / list / update / delete / scan / audit / export / toggle + 输出契约）
  *   ④ 接线（开写包硬清单注入与开关门禁、场景命中排序、截断说明）
  *
  * 隔离：状态文件走 env 指向的临时目录（与 e2e 同口径），不碰真实 ~/.dsh。
@@ -29,6 +29,7 @@ import {
   writeLexicon
 } from "../../lib/core.js";
 import { buildChapterBrief } from "../../lib/brief.js";
+import { installV9TestAliases } from "./v9-test-adapter.mjs";
 
 const testRoot = join(tmpdir(), "dsh-lexicon-test-" + process.pid + "-" + Date.now().toString(36));
 process.env.DSH_NOVEL_WRITER_STATE = join(testRoot, "state-test.json");
@@ -43,7 +44,7 @@ const ctx = {
   inject: () => {}
 };
 apply(ctx, { root: testRoot });
-const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
 const exec = { agent: { session: { header: { cwd: testRoot } } } };
 const BOOK = "词表书";
 
@@ -114,9 +115,10 @@ test("合并追加：同名覆盖可关（overwrite=false 时进 skipped）", ()
 // ---------------------------------------------------------------------------
 // ③ 工具
 // ---------------------------------------------------------------------------
-test("novel_lexicon 已进 ALL_TOOLS 且在注册表内", () => {
-  assert.ok(ALL_TOOLS.includes("novel_lexicon"));
-  assert.ok(defs.novel_lexicon);
+test("novel_bible(section=lexicon) 已进 ALL_TOOLS 且在注册表内", () => {
+  assert.ok(ALL_TOOLS.includes("novel_bible"));
+  assert.ok(defs.novel_bible);
+  assert.ok(defs.novel_lexicon, "测试侧旧语义别名应分发到 novel_bible");
 });
 
 test("add / import / list：批量登记与两层查询", async () => {
@@ -133,7 +135,7 @@ test("add / import / list：批量登记与两层查询", async () => {
   assert.equal(typeof add.message, "string");
 
   const imp = await defs.novel_lexicon.execute(
-    { action: "import", scope: "global", text: "北境哨塔|专名||哨所\n雾港\n# 注释行\n潮汐税|偏好词|税务|收税,人头税|向海神缴的税", root: testRoot },
+    { action: "import", scope: "global", book: "", text: "北境哨塔|专名||哨所\n雾港\n# 注释行\n潮汐税|偏好词|税务|收税,人头税|向海神缴的税", root: testRoot },
     exec
   );
   assert.equal(imp.added.length, 3);
@@ -252,15 +254,15 @@ test("开写包：开关打开时注入硬清单，关闭时给降级说明且�
 
 test("开写包：词条多于 compact 上限时截断并说明（总量仍如实给出）", async () => {
   const bulk = Array.from({ length: 70 }, (_, i) => "批量词" + String(i).padStart(3, "0") + "|偏好词");
-  await defs.novel_lexicon.execute({ action: "import", scope: "global", text: bulk.join("\n"), root: testRoot }, exec);
+  await defs.novel_lexicon.execute({ action: "import", scope: "global", book: "", text: bulk.join("\n"), root: testRoot }, exec);
   const brief = await buildChapterBrief(testRoot, BOOK, "next", { budget: "compact", featState: { features: { lexiconFirst: true } } }, exec);
   assert.equal(brief.lexicon.shown, 60);
   assert.equal(brief.lexicon.truncated, true);
   assert.ok(brief.lexicon.total > 60);
   assert.ok(brief.degraded.some((d) => d.includes("只注入")), "截断时必须在 degraded 里说明");
   // 清掉批量词，避免污染后续断言
-  await defs.novel_lexicon.execute({ action: "delete", scope: "global", all: true, root: testRoot }, exec);
-  await defs.novel_lexicon.execute({ action: "import", scope: "global", text: "北境哨塔|专名\n雾港\n潮汐税|偏好词|税务|收税,人头税", root: testRoot }, exec);
+  await defs.novel_lexicon.execute({ action: "delete", scope: "global", book: "", all: true, root: testRoot }, exec);
+  await defs.novel_lexicon.execute({ action: "import", scope: "global", book: "", text: "北境哨塔|专名\n雾港\n潮汐税|偏好词|税务|收税,人头税", root: testRoot }, exec);
 });
 
 test("auditLexicon：aliases 算命中，缺省场景顺序稳定", () => {
@@ -275,16 +277,16 @@ test("auditLexicon：aliases 算命中，缺省场景顺序稳定", () => {
 });
 
 test("某层被单独关闭时：该层词条不注入，且开写包给出降级说明", async () => {
-  await defs.novel_lexicon.execute({ action: "toggle", scope: "global", enabled: false, root: testRoot }, exec);
+  await defs.novel_lexicon.execute({ action: "toggle", scope: "global", book: "", enabled: false, root: testRoot }, exec);
   const brief = await buildChapterBrief(testRoot, BOOK, "next", { budget: "compact", featState: { features: { lexiconFirst: true } } }, exec);
   assert.ok(brief.degraded.some((d) => d.includes("有层被关闭")), "层关闭必须在 degraded 里说明");
   const terms = brief.lexicon ? brief.lexicon.groups.flatMap((g) => g.terms.map((x) => x.term)) : [];
   assert.ok(terms.includes("星轨"), "本书层词条仍应注入");
   assert.ok(!terms.includes("北境哨塔"), "全局层词条不应注入");
-  await defs.novel_lexicon.execute({ action: "toggle", scope: "global", enabled: true, root: testRoot }, exec);
+  await defs.novel_lexicon.execute({ action: "toggle", scope: "global", book: "", enabled: true, root: testRoot }, exec);
 });
 
-test("开写包 render：模型可见文本必须含【必用词·优先使用】分区与「勿用」替身词", async () => {
+test("novel_brief render 必须输出【必用词·优先使用】与替身词", async () => {
   // v6.3.0（独立校验 ⚠3.3）：最高危的那条修复（v6.2.0 清单第 1 条——render 从未输出 lexicon
   // 分区，导致 checklist 里的硬指令指向一个不存在的分区、词表根本到不了模型）此前**零测试覆盖**：
   // e2e-test.mjs 与 v6.2.0 逐字节相同，其 render 断言清单只覆盖 new_chapter / style_check /

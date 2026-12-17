@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { installV9TestAliases } from "./v9-test-adapter.mjs";
 
 const LIB = pathToFileURL(join(import.meta.dirname, "..", "..", "lib")).href;
 const base = join(tmpdir(), "nw-chat-" + process.pid + "-" + Date.now().toString(36));
@@ -41,7 +42,7 @@ const ctx = {
   inject: () => {}
 };
 apply(ctx, { root });
-const defs = Object.fromEntries(reg.map((d) => [d.name, d]));
+const defs = installV9TestAliases(Object.fromEntries(reg.map((d) => [d.name, d])));
 const exec = { agent: { session: { header: { cwd: root } } } };
 const setFeatures = (features) => writeFileSync(stateFile, JSON.stringify({ enabled: true, features }), "utf8");
 const sectionText = () => (sections.find((s) => s.name === "novel-writing:chat-writing") ?? { text: () => "<未注册>" }).text();
@@ -58,7 +59,7 @@ test("默认关闭：开写包与系统提示两侧都不出现", async () => {
   assert.equal(sectionText(), "", "关闭时系统提示 section 必须为空串");
 });
 
-test("打开后：给出镜像路径 + 程序阈值 + 硬约束，render 里也有", async () => {
+test("打开后：给出镜像路径 + 程序阈值 + 硬约束", async () => {
   setFeatures({ chatWriting: true });
   const brief = await defs.novel_chapter_brief.execute({ book: BOOK, chapter: "next", root }, exec);
   const cw = brief.chatWriting ?? {};
@@ -68,18 +69,23 @@ test("打开后：给出镜像路径 + 程序阈值 + 硬约束，render 里也�
   assert.ok(!String(cw.draftFile).startsWith(bookDir), "镜像不得落在正文目录");
   assert.equal(cw.threshold, THRESHOLD, "开写包要给出程序的字数阈值");
   assert.ok((brief.plan.checklist ?? []).some((l) => l.includes("实时聊天写作")), "清单要有硬约束");
+});
+
+test("novel_brief render 含实时聊天写作镜像信息（不访问已退役 skeletons）", async () => {
+  setFeatures({ chatWriting: true });
+  const brief = await defs.novel_chapter_brief.execute({ book: BOOK, chapter: "next", root }, exec);
   const rendered = defs.novel_chapter_brief.output.render({}, brief).map((x) => x.text).join("\n");
   assert.ok(rendered.includes("【实时聊天写作"), "render 要有该分区");
-  assert.ok(rendered.includes(cw.draftFile), "render 要带镜像路径");
+  assert.ok(rendered.includes(brief.chatWriting.draftFile), "render 要带镜像路径");
 });
 
 // ---------- ③ 工具面：只有 commit ----------
-test("工具面只有 commit：open / read / clear 一律拒绝，且没有 index 参数", async () => {
-  const def = defs.novel_draft;
-  assert.deepEqual(def.parameters.properties.action.enum, ["commit"], "只暴露 commit");
+test("工具面只有 draft 提交：mode 仅 chapter/draft，且没有 index 参数", async () => {
+  const def = defs.novel_write;
+  assert.deepEqual(def.parameters.properties.mode.enum, ["chapter", "draft"], "只暴露两种写入模式");
   assert.ok(!("index" in def.parameters.properties), "不该有 index（只追加、不覆盖）");
   for (const bad of ["open", "read", "clear", "append"]) {
-    await assert.rejects(() => def.execute({ action: bad, book: BOOK, text: "x", root }, exec), /只支持 action=commit/, "必须拒绝 " + bad);
+    await assert.rejects(() => def.execute({ mode: bad, book: BOOK, text: "x", root }, exec), /mode/, "必须拒绝 " + bad);
   }
   await assert.rejects(() => commit("第09章", "   "), /text/, "空正文必须拒绝");
 });
@@ -151,7 +157,8 @@ test("镜像在独立目录，且不进入章节扫描", async () => {
 
 // ---------- 非法章名 ----------
 test("非法/超长章名：哈希兜底、不越界、路径不超限", async () => {
-  for (const evil of ["..", "../../etc/passwd", "a/b/c", "..\\..\\win", "***", "   ", "第01章/../../x", "a".repeat(300)]) {
+  await assert.rejects(() => commit("   ", "x"), /chapter/, "空白章标识必须显式拒绝");
+  for (const evil of ["..", "../../etc/passwd", "a/b/c", "..\\..\\win", "***", "第01章/../../x", "a".repeat(300)]) {
     const r = await commit(evil, "x");
     assert.ok(r.draftFile.startsWith(core.draftRootDir(root)), "必须在镜像根下：" + evil.slice(0, 16));
     assert.ok(!r.draftFile.includes(".."), "路径不得含 ..：" + evil.slice(0, 16));
@@ -250,7 +257,7 @@ test("系统提示：按 nextAction 执行、不读不改镜像、提问时机�
   setFeatures({ chatWriting: true });
   const text = sectionText();
   assert.equal(text, CHAT_WRITING_PROMPT);
-  for (const kw of ["novel_draft", "commit", "nextAction", "ask_user_question", "不要读它", "由插件程序按字数阈值决定"]) {
+  for (const kw of ["novel_write", "draft", "nextAction", "ask_user_question", "不要读它", "由插件程序按字数阈值决定"]) {
     assert.ok(text.includes(kw), "纪律文本应包含：" + kw);
   }
   assert.ok(CHAT_MODE_CHECKLIST.includes("阈值"));
@@ -258,10 +265,10 @@ test("系统提示：按 nextAction 执行、不读不改镜像、提问时机�
 });
 
 // ---------- 清单 ----------
-test("novel_draft 进 ALL_TOOLS 且在注册表里", () => {
-  assert.ok(core.ALL_TOOLS.includes("novel_draft"));
-  assert.ok(defs.novel_draft);
-  assert.equal(core.TOOL_LABELS.novel_draft, "草稿镜像");
+test("novel_write 进 ALL_TOOLS 且在注册表里", () => {
+  assert.ok(core.ALL_TOOLS.includes("novel_write"));
+  assert.ok(defs.novel_write);
+  assert.equal(core.TOOL_LABELS.novel_write, "正文写入");
 });
 
 // ---------- v7.3.0 补：合并时补上的三处（对方实现里漏的） ----------

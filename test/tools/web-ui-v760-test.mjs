@@ -6,7 +6,7 @@
  *   2. /api/dsh-novel-writer/baseline（sceneBaselines 3+3+3 严格只读估算、缺失书籍返回 null）
  *   3. /api/dsh-novel-writer/reveal（packs-dir 白名单校验，不触发真实系统文件管理器弹窗）
  *   4. lib/web-ui.js 独立 Web UI 服务器（startWebUiServer、全静态与 API 路由 200/404、伪造 Host 403、react-shim.js vm 挂载与状态更新/清理、close）
- *   5. mcp/server.mjs --ui --ui-port 0（stdout 100% 纯净 JSON-RPC、22 个工具、stderr 含 Web UI URL、exit 0）
+ *   5. mcp/server.mjs --ui --ui-port 0（stdout 100% 纯净 JSON-RPC、9 个工具、stderr 含 Web UI URL、exit 0）
  *   6. Antigravity Sidecar 插件与安装器（plugin.json、sidecar.json、node --check main.mjs、dry-run 与 --apply 仅写临时 GEMINI_CONFIG_DIR）
  *   7. 隔离守卫：~/.dsh/dsh-novel-writer/ 与 ~/.gemini/config/ 真实目录哈希全程一致
  *
@@ -96,13 +96,9 @@ try {
   writeFileSync(STATE_FILE, JSON.stringify({
     enabled: true,
     autoAnalyze: true,
-    systemPromptMode: "off",
-    promptScene: "general",
-    leanWorkflow: false,
     tools: {},
     features: {
       semanticStyle: false,
-      semanticImplicit: false,
       semanticEmbedding: false,
       semanticSearch: false,
       chatWriting: false
@@ -739,7 +735,7 @@ test("4. startWebUiServer：全路由 200/404、Host 校验 403、react-shim.js 
 // 5. MCP --ui --ui-port 0 stdout 纯净度与 stderr URL
 // ===========================================================================
 
-test("5. mcp/server.mjs --ui --ui-port 0：stdout 纯 JSON-RPC、22 个工具、stderr 含 URL", async () => {
+test("5. mcp/server.mjs --ui --ui-port 0：stdout 纯 JSON-RPC、9 个工具、stderr 含 URL", async () => {
   const root = join(TMP_BASE, "root-mcp-ui");
   mkdirSync(root, { recursive: true });
 
@@ -786,7 +782,7 @@ test("5. mcp/server.mjs --ui --ui-port 0：stdout 纯 JSON-RPC、22 个工具、
   const toolsFrame = frames.find((f) => f.id === 2);
   assert.ok(toolsFrame?.result && Array.isArray(toolsFrame.result.tools));
   assert.equal(toolsFrame.result.tools.length, ALL_TOOLS.length);
-  assert.equal(toolsFrame.result.tools.length, 22);
+  assert.equal(toolsFrame.result.tools.length, 9);
 
   const pingFrame = frames.find((f) => f.id === 3);
   assert.deepEqual(pingFrame?.result, {});

@@ -61,7 +61,7 @@ for (const name of ['package.json', 'server.json', 'package-lock.json', 'antigra
 // lib/manifest.js 的声明式清单，确保运行入口与清单单一事实源永不漂移。
 const { ALL_TOOLS: MANIFEST_TOOLS } = await import(new URL('../lib/manifest.js', import.meta.url).href);
 const { ALL_TOOLS } = await import(new URL('../lib/core.js', import.meta.url).href);
-assert.equal(ALL_TOOLS.length, 22, `ALL_TOOLS 数量（lib/core.js 声明 ${ALL_TOOLS.length} 个；用户可见文案写的是 22 个）`);
+assert.equal(ALL_TOOLS.length, 9, `ALL_TOOLS 数量（lib/core.js 声明 ${ALL_TOOLS.length} 个；用户可见文案写的是 9 个）`);
 assert.deepEqual([...ALL_TOOLS], [...MANIFEST_TOOLS], 'lib/core.js 的 ALL_TOOLS 与 lib/manifest.js 的声明式清单不一致');
 
 const pkg = JSON.parse(read('package.json'));
@@ -75,7 +75,7 @@ assert.ok(
   String(server.description ?? '').length <= 100,
   `server.json 的 description 必须 ≤ 100 字符（MCP Registry 的 server.schema.json 限制），实测 ${String(server.description ?? '').length} 字符`
 );
-assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/);
 assert.equal(lock.version, pkg.version, 'lockfile version');
 assert.equal(lock.packages[''].version, pkg.version, 'lockfile root version');
 assert.equal(server.version, pkg.version, 'MCP server version');
@@ -107,7 +107,7 @@ const dockerfile = read('Dockerfile');
 // ⚠️ **只看非注释行**：本文件头部的说明注释里就写着旧版本号（"此前这里是 …=6.3.x"），
 // 第一版守卫没排除注释，于是被自己的说明误伤（check-release 恒红）——这里按行过滤掉 `#` 开头。
 const dockerCode = dockerfile.split('\n').filter(line => !/^\s*#/.test(line)).join('\n');
-const pinned = [...dockerCode.matchAll(/(?:dsh-novel-writer@|DSH_NOVEL_WRITER_VERSION=)(\d+\.\d+\.\d+)/g)].map(m => m[1]);
+const pinned = [...dockerCode.matchAll(/(?:dsh-novel-writer@|DSH_NOVEL_WRITER_VERSION=)(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)/g)].map(m => m[1]);
 for (const v of pinned) {
   assert.equal(v, pkg.version,
     `Dockerfile 写死了 dsh-novel-writer@${v}，而当前版本是 ${pkg.version} —— ` +

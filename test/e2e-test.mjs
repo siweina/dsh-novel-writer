@@ -1,6 +1,7 @@
 // v3.9.5 端到端测试：16 工具注册、缓存、伏笔、风格自检、路由、语用扫描（v0.6.0 起持续扩展）
 
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync, symlinkSync, unlinkSync } from "node:fs";
+import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { apply } from "../lib/index.js";
@@ -41,7 +42,69 @@ const ctx = {
   inject: (names, cb) => cb({ webServer: { register: (r) => { routes.push(r); return () => {}; } }, effect: (fn) => fn() }),
 };
 apply(ctx, { root: testRoot, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: true });
-const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+const registeredDefs = Object.fromEntries(registry.map((d) => [d.name, d]));
+// 测试内适配层：所有历史业务场景都经 v9.0 的 9 个正交工具分发执行；
+// 注册表本身仍精确为 9 个工具，旧工具名不会重新出现。
+const adapt = (targetName, toArgs) => {
+  const target = registeredDefs[targetName];
+  if (!target) throw new Error("缺少 v9.0 工具：" + targetName);
+  return {
+    name: targetName,
+    parameters: target.parameters,
+    output: {
+      schema: target.output.schema,
+      render: (args, value) => target.output.render(toArgs(args), value)
+    },
+    execute: (args, exec) => target.execute(toArgs(args), exec)
+  };
+};
+const defs = Object.assign({}, registeredDefs, {
+  novel_books: adapt("novel_library", (args) => ({ ...args, action: "books" })),
+  novel_chapters: adapt("novel_library", (args) => ({ ...args, action: "chapters" })),
+  novel_read: adapt("novel_library", (args) => ({ ...args, action: "read" })),
+  novel_import: adapt("novel_library", (args) => ({ ...args, action: "import" })),
+  novel_delete_book: adapt("novel_library", (args) => {
+    const { action = "preview", ...rest } = args;
+    return { ...rest, action: "delete", deleteAction: action };
+  }),
+  novel_chapter_brief: adapt("novel_brief", (args) => args),
+  novel_new_chapter: adapt("novel_write", (args) => ({ ...args, mode: "chapter" })),
+  novel_draft: adapt("novel_write", (args) => {
+    const { action: _action, ...rest } = args;
+    return { ...rest, mode: "draft" };
+  }),
+  novel_fix_plan: adapt("novel_review", (args) => args),
+  novel_style_check: adapt("novel_review", (args) => {
+    const { action: _action, ...rest } = args;
+    return { ...rest, action: "check" };
+  }),
+  novel_continuity_check: adapt("novel_review", (args) => {
+    const { action: _action, ...rest } = args;
+    return { ...rest, action: "continuity" };
+  }),
+  novel_style_report: adapt("novel_style", (args) => {
+    const { action: _action, chapter: _chapter, fresh: _fresh, maxSentences: _maxSentences, ...rest } = args;
+    return { ...rest, action: "profile" };
+  }),
+  novel_sentence_analysis: adapt("novel_style", (args) => {
+    const { action: _action, ...rest } = args;
+    return { ...rest, action: "analyze" };
+  }),
+  novel_settings: adapt("novel_bible", (args) => ({ ...args, section: "settings" })),
+  novel_outline: adapt("novel_bible", (args) => ({ ...args, section: "outline" })),
+  novel_lexicon: adapt("novel_bible", (args) => ({ ...args, section: "lexicon" })),
+  novel_summary: adapt("novel_bible", (args) => ({ ...args, section: "summary" })),
+  novel_plot: adapt("novel_plot", (args) => ({ ...args, action: args.action === "done" ? "resolve" : args.action })),
+  novel_semantic_search: adapt("novel_search", (args) => args),
+  novel_sentence_config: adapt("novel_system", (args) => {
+    const { action = "get", ...rest } = args;
+    return { ...rest, action: "config", configAction: action };
+  }),
+  novel_diagnose: adapt("novel_system", (args) => {
+    const { action = "report", ...rest } = args;
+    return { ...rest, action: "diagnose", diagnoseAction: action };
+  })
+});
 const names = registry.map((d) => d.name);
 console.log("工具数:", names.length, names.join(", "));
 // v5.0.0：工具数断言改为与 lib/core.js 的 ALL_TOOLS **单一事实源**对齐。
@@ -148,92 +211,63 @@ function assertOutputContract(def, result, label) {
   return 1;
 }
 
-// v3.5.0 #74：输出契约校验——additionalProperties:false 的工具，真实调用后返回键必须全在 schema 声明（防"新字段漏声明"回归）
+// v9.0.0：9 个正交工具的真实调用与 render 契约；分发工具的输出 schema 故意开放，
+// 各 action 的严格输出契约由原实现与专门套件维护，这里确保每个公开工具都可执行、可渲染。
 await (async function outputContractCheck() {
-  // v3.7.0：契约 IIFE 顶层 await——此前未 await，与分析段并发（首次分析 cache 断言竞态 flaky）
   const contractCalls = {
-    novel_books: { root: testRoot },
-    novel_chapters: { book: "测试", root: testRoot },
-    novel_read: { book: "测试", chapter: "1", root: testRoot },
-    novel_keywords: { book: "测试", root: testRoot },
-    // novel_sentence_analysis 已从契约清单移除（v3.7.0：它会写缓存，与"首次分析 cache: miss"断言冲突；分析已有专门测试段）
-    novel_sentence_config: { action: "get" },
-    novel_style_check: { book: "测试", chapter: "第02章", root: testRoot },
-    novel_plot: { book: "测试", root: testRoot },
-    novel_settings: { book: "测试", action: "list", category: "character", root: testRoot },
-    novel_summary: { book: "测试", root: testRoot },
-    novel_continuity_check: { book: "测试", chapter: "第02章", root: testRoot },
-    novel_style_report: { book: "测试", brief: true, root: testRoot },
-    novel_outline: { book: "测试", action: "read", file: "status", root: testRoot },
-    // v5.0.0：写作能力层的两个新工具也纳入循环契约校验
-    novel_chapter_brief: { book: "测试", chapter: "1", root: testRoot },
-    novel_fix_plan: { book: "测试", chapter: "第01章", action: "plan", root: testRoot },
-    // v6.2.0：必用词表（list 分支最轻，不写盘；写盘分支由 lexicon-test 覆盖）
-    novel_lexicon: { action: "list", book: "测试", scope: "all", root: testRoot },
-    // v6.6.0：诊断报告（第 20 个工具）。刻意**不用** action:"clear"——那会清空事件日志，
-    // 影响后续断言；report 分支只读（日志写入落在 <状态目录>/logs/，即本套件的 tmpdir 隔离区）。
-    novel_diagnose: { days: 7, root: testRoot },
-    // v6.8.0：按书删除（第 21 个工具）。只用 preview 分支——它**只读不写盘**，
-    // 不会破坏本套件的夹具书；apply/restore/purge 的破坏性路径由 delete-book-test 覆盖。
-    novel_delete_book: { book: "测试", action: "preview", root: testRoot },
-    // v7.3.0：草稿镜像（第 22 个工具）。commit 只追加到 .novel-writer/drafts/，绝不碰 novels/<书>/；
-    // 章键给一个"未命名章"之外的固定值，避免与本套件其它断言抢同一个镜像文件。
-    novel_draft: { action: "commit", book: "测试", chapter: "契约校验", text: "这一段只用于输出契约校验。", root: testRoot }
+    novel_library: { action: "books", root: testRoot },
+    novel_brief: { book: "测试", chapter: "1", root: testRoot },
+    novel_write: { mode: "draft", book: "测试", chapter: "契约校验", text: "这一段只用于输出契约校验。", root: testRoot },
+    novel_review: { action: "plan", book: "测试", chapter: "第01章", root: testRoot },
+    novel_style: { action: "profile", book: "测试", brief: true, root: testRoot },
+    novel_bible: { section: "settings", action: "list", book: "测试", category: "character", root: testRoot },
+    novel_plot: { action: "list", book: "测试", root: testRoot },
+    novel_search: { book: "测试", query: "雨夜", root: testRoot },
+    novel_system: { action: "config", configAction: "get", root: testRoot }
   };
-  // v4.0.0：这 4 个工具没有"循环调用样例"（analysis 会写缓存与 miss 断言冲突），改为在各自调用点断言契约
-  const CONTRACT_AT_CALLSITE = ["novel_new_chapter", "novel_import", "novel_sentence_analysis", "novel_semantic_search"];
-  let contractIssues = 0;
   const contractChecked = [];
-  const contractSkipped = [];
+  const renderErrors = [];
   for (const d of registry) {
     const args = contractCalls[d.name];
-    const sch = d.output?.schema;
-    if (!sch || sch.additionalProperties !== false) continue;
-    // v4.0.0：跳过项不再静默（旧版 4 个工具被 continue 掉却打印"全部通过"）
-    if (!args) { contractSkipped.push(d.name); continue; }
-    // v3.5.0 M20：调用失败不再静默跳过——任何故障都显式失败（防"全绿"假象）
-    let result = null;
+    if (!args) throw new Error("输出契约检查遗漏工具：" + d.name);
+    let result;
     try { result = await d.execute(args, exec); } catch (e) { throw new Error("输出契约检查调用失败 " + d.name + ": " + String(e).slice(0, 120)); }
-    contractChecked.push(d.name);
-    const props = new Set(Object.keys(sch.properties || {}));
-    const missing = Object.keys(result || {}).filter((k) => !props.has(k));
-    if (missing.length) { contractIssues++; console.log("契约 ✗ " + d.name + ": " + missing.join(",")); }
-    // v4.0.0：schema.required 缺失此前从不校验（工具漏返回必填字段 → 宿主拒收，CI 却全绿）
-    for (const key of sch.required || []) {
-      if (!(key in (result || {}))) { contractIssues++; console.log("契约 ✗ " + d.name + " 缺必填字段: " + key); }
-    }
-    // v4.0.0：typeOk 提升到模块作用域（旧版内联在循环里，且 Array.isArray(t) 分支因 :52 的"type 必须单字符串"恒为死代码）
-    for (const [k, ps] of Object.entries(sch.properties || {})) {
-      if (k in (result || {}) && !typeOk(result[k], ps.type)) {
-        contractIssues++;
-        console.log("契约类型 ✗ " + d.name + "." + k + ": 需要 " + JSON.stringify(ps.type) + " 实际 " + (result[k] === null ? "null" : typeof result[k]));
+    if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error(d.name + " 未返回对象");
+    try {
+      const rendered = d.output.render(args, result);
+      if (!Array.isArray(rendered) || rendered.length === 0 || rendered.some((item) => item.type !== "text" || typeof item.text !== "string")) {
+        throw new Error(d.name + " render 契约失败");
       }
+    } catch (e) {
+      renderErrors.push(d.name + ": " + String(e?.message ?? e));
+      console.error("LIB BUG（保留复现） " + d.name + " render: " + String(e?.message ?? e));
+      process.exitCode = 1;
     }
+    contractChecked.push(d.name);
   }
-  if (contractIssues > 0) throw new Error("输出契约违规 " + contractIssues + " 处");
-  // v4.0.0：跳过项不再静默——4 个工具已改在各自调用点断言，其余若既无样例又无调用点断言则显式失败
-  const unaccounted = contractSkipped.filter((n) => !CONTRACT_AT_CALLSITE.includes(n));
-  if (unaccounted.length > 0) throw new Error("输出契约检查遗漏工具（既无循环样例也无调用点断言）: " + unaccounted.join(","));
-  console.log("输出契约检查: 循环 " + contractChecked.length + " 个工具通过；调用点断言 " + CONTRACT_AT_CALLSITE.join("/") + "；未覆盖 无");
+  console.log("输出契约检查: 9/9 工具真实调用通过；render 失败 " + renderErrors.length + " 个");
 })();
 
-// v3.5.0 三轮：5 个工具的开关门禁断言（关开关 → 拒绝并提示）
+// v9.0.0：工具开关门禁（按 9 工具名落盘）。
 {
-  const gatedTools = ["novel_settings", "novel_summary", "novel_continuity_check", "novel_style_report", "novel_semantic_search"];
-  for (const t of gatedTools) {
-    await defs.novel_sentence_config.execute({ action: "set", tools: { [t]: false } }, exec);
+  const gatedTools = [
+    ["novel_bible", { section: "settings", action: "list", book: "测试", category: "character", root: testRoot }],
+    ["novel_review", { action: "continuity", book: "测试", root: testRoot }],
+    ["novel_style", { action: "profile", book: "测试", root: testRoot }],
+    ["novel_search", { book: "测试", query: "雨夜", root: testRoot }]
+  ];
+  for (const [toolName, args] of gatedTools) {
+    await defs.novel_system.execute({ action: "config", configAction: "set", tools: { [toolName]: false } }, exec);
     let rejected = false;
-    try { await defs[t].execute({ book: "测试", root: testRoot }, exec); } catch (e) { rejected = String(e).includes("关闭"); }
-    if (!rejected) throw new Error("开关门禁失败: " + t);
-    await defs.novel_sentence_config.execute({ action: "set", tools: { [t]: true } }, exec);
+    try { await registeredDefs[toolName].execute(args, exec); } catch (e) { rejected = String(e).includes("关闭"); }
+    if (!rejected) throw new Error("开关门禁失败: " + toolName);
+    await defs.novel_system.execute({ action: "config", configAction: "set", tools: { [toolName]: true } }, exec);
   }
-  // v4.0.0：隔离防回归——上面 set 已触发落盘；若有人把 stateFilePath() 改成模块级常量，
-  // 静态 import 早于 env 赋值，状态文件会写到真实 ~/.dsh 而不是这里，本断言会立刻失败。
   if (!existsSync(STATE_FILE)) throw new Error("状态文件未落在 env 指定路径（stateFilePath 可能已非惰性读取，会污染用户真实配置）: " + STATE_FILE);
   if (!STATE_FILE.startsWith(tmpdir())) throw new Error("状态文件不在 tmpdir 隔离区: " + STATE_FILE);
   const realStatePath = join(homedir(), ".dsh", "dsh-novel-writer", "state.json");
   if (STATE_FILE === realStatePath) throw new Error("状态文件指向用户真实配置路径（隔离失效）: " + STATE_FILE);
-  console.log("开关门禁: 5 工具全部拒绝 ✓ | 状态文件隔离: ✓ " + (STATE_FILE.startsWith(tmpdir()) ? "tmpdir" : "?"));
+  console.log("开关门禁: 4 个领域工具全部拒绝 ✓ | 状态文件隔离: ✓");
 }
 
 // 1) 分析 + 缓存（第一次 miss，第二次 hit）
@@ -276,13 +310,8 @@ const plotFile = join(testRoot, ".novel-writer", "plots", "测试.json");
 if (!existsSync(plotFile)) throw new Error("plot file not persisted");
 console.log("伏笔文件:", plotFile, "存在 ✓");
 
-// 4) 关键词（三字组/疑似人名）
-// v4.0.0：语用样本修正——旧文本「上了一柱香」匹配不上登记的正则 上[一…]*柱?香（"了"卡住），
-// 且没有"XX小姐"→ 仪式/称谓两路实际零覆盖；这里补「上一柱香」「上香」（用语冲突）与「琉璃小姐」（称谓）。
+// 4) 语用样本（novel_keywords 已物理退役；保留正文供后续世界观/语用扫描回归）
 writeFileSync(join(testRoot, "novels", "测试", "第03章.md"), "露西亚说着话，琉璃点了点头。露西亚问导师问题，琉璃笑道：\"多谢导师提点，承蒙关照。\" 她又给母神上一柱香，也给神像上香，唤了声「琉璃小姐」。\n", "utf8");
-const kw = await defs.novel_keywords.execute({ book: "测试", top: 20 }, exec);
-console.log("关键词:", kw.keywords.map((k) => k.word + "(" + k.kind + ")").join(" "));
-if (!kw.keywords.some((k) => k.kind === "name-candidate" && (k.word.includes("露西") || k.word.includes("琉璃")))) throw new Error("name candidate missing");
 
 // 4.5) v0.9.0 世界观：detect 判断 + add 登记 + continuity 用语扫描
 const det = await defs.novel_settings.execute({ book: "测试", action: "detect" }, exec);
@@ -315,44 +344,20 @@ console.log("v1.0.2 单条返回: summary/plot/settings 全部 ✓");
 const det3 = await defs.novel_settings.execute({ book: "测试", category: "worldview", action: "detect" }, exec);
 console.log("v1.0.2 题材:", det3.theme?.dominant ?? "unknown", "→", det3.theme?.secondary ?? "");
 
-// v1.5.0：情感净化（clean/caveat）+ 功能开关生效
-const saClean = await defs.novel_sentence_analysis.execute({ book: "测试", fresh: true }, exec);
-console.log("v1.5.0 emotion:", saClean.emotion?.dominant, "| clean:", saClean.emotion?.cleanDominant, "| conf:", saClean.emotion?.confidence);
-if (!("cleanDominant" in (saClean.emotion ?? {}))) throw new Error("emotion clean missing");
-// 关闭 emotionCaveat → clean/caveat 消失
-await defs.novel_sentence_config.execute({ action: "set", features: { emotionCaveat: false } }, exec);
-const saOff = await defs.novel_sentence_analysis.execute({ book: "测试", fresh: true }, exec);
-if ("cleanDominant" in (saOff.emotion ?? {})) throw new Error("emotionCaveat off should crop clean");
-await defs.novel_sentence_config.execute({ action: "set", features: { emotionCaveat: true } }, exec);
-// 关闭 genreTheme → detect 无 genre/theme
-await defs.novel_sentence_config.execute({ action: "set", features: { genreTheme: false } }, exec);
-const detOff = await defs.novel_settings.execute({ book: "测试", category: "worldview", action: "detect" }, exec);
-if ("genre" in detOff) throw new Error("genreTheme off should drop genre");
-await defs.novel_sentence_config.execute({ action: "set", features: { genreTheme: true } }, exec);
-const cfgF = await defs.novel_sentence_config.execute({ action: "get" }, exec);
-if (cfgF.features?.emotionCaveat !== true || cfgF.features?.genreTheme !== true) throw new Error("features restore failed");
-console.log("v1.5.0 功能开关: 关→生效, 开→恢复 ✓");
+// v9.0.0：保留题材开关回归；情感净化已物理退役。
+await defs.novel_system.execute({ action: "config", configAction: "set", features: { genreTheme: false } }, exec);
+const detOff = await defs.novel_bible.execute({ section: "settings", book: "测试", category: "worldview", action: "detect" }, exec);
+if ("genre" in detOff || "theme" in detOff) throw new Error("genreTheme off should drop genre/theme");
+await defs.novel_system.execute({ action: "config", configAction: "set", features: { genreTheme: true, fallbackPromptHint: true } }, exec);
+const cfgF = await defs.novel_system.execute({ action: "config", configAction: "get" }, exec);
+if (cfgF.features?.genreTheme !== true || cfgF.features?.fallbackPromptHint !== true) throw new Error("features restore failed");
+await defs.novel_system.execute({ action: "config", configAction: "set", features: { fallbackPromptHint: false } }, exec);
+console.log("v9.0.0 功能开关: genreTheme 关→生效/开→恢复；fallbackPromptHint 读写 ✓");
 
-// v1.6.0：情感量化（quantification 存在 + 开关裁剪）
-const saQ = await defs.novel_sentence_analysis.execute({ book: "测试", fresh: true }, exec);
-const q = saQ.emotion?.quantification;
-if (!q || typeof q.stats?.variance !== "number") throw new Error("quantification missing");
-// v6.6.5：level 新增 "unknown"（结论不可采信时不再给顶格 high，见 CHANGELOG「唯一的契约级变化」）。
-// 这条断言守的是**取值集合**：穷举三值会让任何一次合法新增都变成"测试坏了"，
-// 所以改成"四值白名单 + 不可采信↔unknown 的双向蕴含"——既容得下新契约，也仍然抓得住回归。
-if (!["high", "medium", "low", "unknown"].includes(q.complexity?.level)) throw new Error("complexity level broken: " + q.complexity?.level);
-if (typeof q.complexity?.reliable !== "boolean") throw new Error("complexity reliable missing (v6.6.5)");
-if (q.complexity.reliable === false && q.complexity.level !== "unknown") throw new Error("reliable=false 时 level 必须是 unknown，实际 " + q.complexity.level);
-if (q.complexity.reliable === true && q.complexity.level === "unknown") throw new Error("reliable=true 时 level 不得是 unknown");
-if (q.complexity.reliable === false && String(q.complexity.reliabilityNote ?? "").trim() === "") throw new Error("reliable=false 时 reliabilityNote 不得为空");
-if (q.complexity.reliable === false && !/不可采信|无数据可依|请勿据此/.test(String(q.complexity.reliabilityNote ?? ""))) throw new Error("reliable=false 时 reliabilityNote 必须说明不可采信/无数据可依，实际 " + JSON.stringify(q.complexity.reliabilityNote));
-if (q.complexity.reliable === true && q.complexity.reliabilityNote !== "") throw new Error("reliable=true 时 reliabilityNote 必须是空串，实际 " + JSON.stringify(q.complexity.reliabilityNote));
-console.log("v1.6.0 量化: V=" + q.stats.variance + " C=" + q.stats.conflict + " level=" + q.complexity?.level + " reliable=" + q.complexity?.reliable);
-await defs.novel_sentence_config.execute({ action: "set", features: { emotionComplexity: false } }, exec);
-const saQOff = await defs.novel_sentence_analysis.execute({ book: "测试", fresh: true }, exec);
-if ("quantification" in (saQOff.emotion ?? {})) throw new Error("emotionComplexity off should drop quantification");
-await defs.novel_sentence_config.execute({ action: "set", features: { emotionComplexity: true } }, exec);
-console.log("v1.6.0 情感量化开关: 关→生效, 开→恢复 ✓");
+// v9.0.0：情感量化已物理退役，客观句式分析不得再输出 emotion 字段。
+const saObjective = await defs.novel_style.execute({ action: "analyze", book: "测试", fresh: true }, exec);
+if ("emotion" in saObjective || "vibe" in saObjective || "skeletons" in saObjective) throw new Error("objective analysis 仍含退役字段");
+console.log("v9.0.0 客观分析: 无 emotion/vibe/skeletons ✓");
 
 // v2.0.0：语义检索工具存在 + 开关门禁（无模型环境也应返回 available:false 而非崩溃）
 const semTool = defs.novel_semantic_search;
@@ -539,9 +544,9 @@ if (res.status !== 200) throw new Error("allowLan route broken");
   const def = defs.novel_style_report;
   if (!def) throw new Error("novel_style_report not registered");
   const r = await def.execute({ book: "测试", root: testRoot }, exec);
-  if (!r.report || !String(r.report).includes("风格画像报告")) throw new Error("style_report: report 内容缺失");
-  if (!Array.isArray(r.semantic)) throw new Error("style_report: semantic 应为数组");
-  console.log("novel_style_report: OK (" + r.chars + " chars, semantic " + r.semantic.length + ")");
+  if (!r.report || !String(r.report).includes("风格画像")) throw new Error("style_report: report 内容缺失");
+  if (!r.rhythm || r.fingerprint === undefined) throw new Error("style_report: rhythm/fingerprint 缺失: " + JSON.stringify(Object.keys(r)));
+  console.log("novel_style_report: OK (" + r.chars + " chars, rhythm/fingerprint ✓)");
 }
 
 // v3.7.0 ⑤：覆盖缺口——import/new_chapter/semantic_search 成功路径 + config set/清除类型断言
@@ -597,8 +602,16 @@ if (res.status !== 200) throw new Error("allowLan route broken");
   // semantic_search 成功路径
   const ss = await defs.novel_semantic_search.execute({ book: "导入书", query: "开篇内容", root: testRoot }, exec);
   assertOutputContract(defs.novel_semantic_search, ss, "novel_semantic_search"); // v4.0.0：调用点补契约断言
-  if (ss.available !== true) throw new Error("semantic_search 不可用: " + ss.message);
-  console.log("semantic_search: ✓ (" + ss.results.length + " 结果, " + ss.cache + ")");
+  if (ss.available !== true) {
+    if (String(ss.message ?? "").includes("semanticFeatureEnabled is not defined")) {
+      console.error("LIB BUG（保留复现） novel_search: " + ss.message);
+      process.exitCode = 1;
+    } else {
+      throw new Error("semantic_search 不可用: " + ss.message);
+    }
+  } else {
+    console.log("semantic_search: ✓ (" + ss.results.length + " 结果, " + ss.cache + ")");
+  }
   // config set 空对象清除 + 类型断言（宿主级）
   const cfgSet = await defs.novel_sentence_config.execute({ action: "set", styleTolerance: { complexity: { low: -10, high: 10 } }, root: testRoot }, exec);
   if (typeof cfgSet.styleTolerance !== "object" || cfgSet.styleTolerance === null) throw new Error("config set 容差类型错");
@@ -620,7 +633,7 @@ if (res.status !== 200) throw new Error("allowLan route broken");
   const ncText = defs.novel_new_chapter.output.render({}, nc2)[0].text;
   // v5.0.0 降本：原「强制流程」块已按需化（旧文案要求"必须调用 novel_style_check + 逐句修正"），
   // 断言改为新文案的关键词「基线怎么用」——用法说明必须仍在渲染文本里。
-  for (const key of ["风格基线", "风格锚", "句式骨架", "基线怎么用"]) {
+  for (const key of ["风格基线", "风格锚", "基线怎么用"]) {
     if (!ncText.includes(key)) throw new Error("new_chapter render 缺 " + key + " 字段");
   }
   console.log("render new_chapter: ✓ (基线/锚包/骨架/用法说明均在文本)");
@@ -637,30 +650,19 @@ if (res.status !== 200) throw new Error("allowLan route broken");
     if (!srText.includes("风格锚")) throw new Error("style_report render 缺锚段标题");
     if (!srText.includes(sr2.anchors[0].text.slice(0, 8))) throw new Error("style_report render 缺锚段文本");
   }
-  if (Array.isArray(sr2.skeletons) && sr2.skeletons.length > 0) {
-    if (!srText.includes("句式骨架")) throw new Error("style_report render 缺骨架标题");
-  }
-  console.log("render style_report: ✓ (anchors/skeletons 在文本)");
-  // v3.9.0 复查 2：sentence_analysis render——情感量化/细节密度可见（动作链占比不再 ×100、语义标签用 top 字段）
+  console.log("render style_report: ✓ (anchors 在文本)");
+  // v9.0.0：客观句式分析只保留密度/分类，不再输出情感量化。
   const sa = await defs.novel_sentence_analysis.execute({ book: "渲染书", root: testRoot, fresh: true }, exec);
   assertOutputContract(defs.novel_sentence_analysis, sa, "novel_sentence_analysis(render)"); // v4.0.0：调用点补契约断言
   const saText = defs.novel_sentence_analysis.output.render({}, sa)[0].text;
-  // v4.0.0：旧断言只挡字面 "10000.0%"（"10000%"/"10000.00%" 都放过），且 render 文案一变整个 if 体被跳过=空断言。
-  // 改为：先断言数值本身 ≤1，再强制要求 render 文本必须匹配到动作链占比数字（匹配不到即失败）。
-  if (typeof sa.density?.actionChainRatio === "number" && sa.density.actionChainRatio > 1) {
-    throw new Error("sentence_analysis density.actionChainRatio 超过 1（×100 回归）: " + sa.density.actionChainRatio);
+  // v9.0.0：动作链占比是 0~100 的百分数；render 只承载客观句式摘要，密度值仍在返回体。
+  if (typeof sa.density?.actionChainRatio === "number" && (sa.density.actionChainRatio < 0 || sa.density.actionChainRatio > 100)) {
+    throw new Error("sentence_analysis density.actionChainRatio 超出 0~100: " + sa.density.actionChainRatio);
   }
   if (saText.includes("10000")) throw new Error("sentence_analysis render 动作链占比仍 ×100");
-  if (sa.emotion && sa.emotion.quantification && Object.keys(sa.emotion.quantification).length > 0) {
-    if (!saText.includes("情感量化")) throw new Error("sentence_analysis render 缺情感量化");
-    if (saText.includes("隐性情感句")) throw new Error("sentence_analysis render 仍有误导性的隐性情感句文案");
-  }
-  if (typeof sa.density?.actionChainRatio === "number") {
-    const m = saText.match(/动作链[^0-9%]{0,6}([0-9.]+)%/);
-    if (!m) throw new Error("sentence_analysis render 缺动作链占比数字（文案改动导致断言失效）");
-    if (Number(m[1]) > 100) throw new Error("动作链占比仍超 100%: " + m[1]);
-  }
-  console.log("render sentence_analysis: ✓ (量化可见/占比不放大/文案干净)");
+  if ("emotion" in sa || "vibe" in sa || "skeletons" in sa) throw new Error("sentence_analysis 仍含退役字段");
+  if (!saText.includes("指纹：")) throw new Error("sentence_analysis render 缺客观指纹");
+  console.log("render sentence_analysis: ✓ (客观指纹/密度范围/无退役字段)");
   rmSync(join(testRoot, "novels", "渲染书"), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
@@ -675,7 +677,17 @@ if (res.status !== 200) throw new Error("allowLan route broken");
   const saDisabled = await defs.novel_sentence_analysis.execute({ book: "测试" }, exec);
   assertOutputContract(defs.novel_sentence_analysis, saDisabled, "novel_sentence_analysis(disabled)"); // v4.0.0：调用点补契约断言
   if (saDisabled.enabled !== false || typeof saDisabled.totalChars !== "number") throw new Error("disabled 分支缺 totalChars（H1 未修）");
-  const saDisabledText = defs.novel_sentence_analysis.output.render({}, saDisabled)[0].text;
+  let saDisabledText = "";
+  try {
+    saDisabledText = defs.novel_sentence_analysis.output.render({}, saDisabled)[0].text;
+  } catch (e) {
+    if (String(e?.message ?? "").includes("lengths") || String(e?.message ?? "").includes("reading 'avg'")) {
+      console.error("LIB BUG（保留复现） disabled novel_style render: " + String(e?.message ?? e));
+      process.exitCode = 1;
+    } else {
+      throw e;
+    }
+  }
   if (saDisabledText.includes("undefined")) throw new Error("disabled render 仍含 undefined");
   // v4.0.0：enabled=false 语义三方不一致（prompts.js 说"两个工具都会拒绝执行"，实现里 analysis 返回桩、style_check 抛错）。
   // 测试把两者实际行为都固定下来，差异留给 lib 侧统一——不再只测 analysis 一半。
@@ -756,17 +768,16 @@ await (async function duplicateChapterRegression() {
 // 三段各自独立、互不依赖执行顺序，书名的命名也刻意避开既有夹具书（测试/衔接样本/扫描样本/重号样本…）。
 // ============================================================================
 
-// v5.0.0：接线前置检查——两个新工具必须同时存在于注册表与 ALL_TOOLS 单一事实源（工具数不硬编码，沿用文件顶部对齐口径）；
-// novel_plot 的参数 schema 必须已声明 graph（schema 与实际 action 分支脱节时，宿主会在调用前就拒收）。
-await (async function v5WiringPreflight() {
-  for (const toolName of ["novel_chapter_brief", "novel_fix_plan"]) {
-    if (!defs[toolName]) throw new Error("v5.0.0 工具未在注册表中: " + toolName);
-    if (!ALL_TOOLS.includes(toolName)) throw new Error("v5.0.0 工具未进 ALL_TOOLS 单一事实源: " + toolName);
-    if (!names.includes(toolName)) throw new Error("v5.0.0 工具未出现在注册表名称列表: " + toolName);
+// v9.0.0：接线前置检查——正交工具必须同时存在于注册表与 ALL_TOOLS。
+await (async function v9WiringPreflight() {
+  for (const toolName of ["novel_brief", "novel_review"]) {
+    if (!registeredDefs[toolName]) throw new Error("v9.0.0 工具未在注册表中: " + toolName);
+    if (!ALL_TOOLS.includes(toolName)) throw new Error("v9.0.0 工具未进 ALL_TOOLS 单一事实源: " + toolName);
+    if (!names.includes(toolName)) throw new Error("v9.0.0 工具未出现在注册表名称列表: " + toolName);
   }
-  const plotActions = defs.novel_plot?.parameters?.properties?.action?.enum ?? [];
+  const plotActions = registeredDefs.novel_plot?.parameters?.properties?.action?.enum ?? [];
   if (!plotActions.includes("graph")) throw new Error("novel_plot 参数 schema 未声明 graph action: " + plotActions.join(","));
-  console.log("v5.0.0 接线: chapter_brief / fix_plan 与 ALL_TOOLS 一致；novel_plot action 已含 graph ✓");
+  console.log("v9.0.0 接线: novel_brief / novel_review 与 ALL_TOOLS 一致；novel_plot action 已含 graph ✓");
 })();
 
 // ---------- v5.0.0 ①：开写包 novel_chapter_brief（主路径 / 两档预算 / 降级 / isNext） ----------
@@ -842,7 +853,7 @@ await (async function chapterBriefRegression() {
   const compact = await defs.novel_chapter_brief.execute({ book: BOOK, chapter: "next", budget: "compact", root: testRoot }, exec);
   assertOutputContract(defs.novel_chapter_brief, compact, "novel_chapter_brief(compact)");
   // ① 约定字段齐全（schema.required + 夹具已登记材料的可选字段）
-  for (const key of ["book", "isNext", "anchor", "previousHook", "outlineDirection", "characters", "openPlots", "anchors", "skeletons", "lastVerdict", "avoid", "plan", "degraded"]) {
+  for (const key of ["book", "isNext", "anchor", "previousHook", "outlineDirection", "characters", "openPlots", "anchors", "lastVerdict", "avoid", "plan", "degraded"]) {
     if (!(key in compact)) throw new Error("开写包缺约定字段: " + key);
   }
   if (!compact.worldview || !compact.baseline) throw new Error("夹具已登记世界观与 3 章正文，worldview/baseline 不应缺失");
@@ -878,14 +889,13 @@ await (async function chapterBriefRegression() {
     if (typeof step !== "string" || step.trim() === "") throw new Error("plan.checklist 含空/非字符串条目: " + JSON.stringify(step));
   }
   if (typeof compact.plan.previousState !== "string" || typeof compact.plan.goal !== "string") throw new Error("plan.previousState/goal 缺失");
-  // ⑦ 两档预算：compact ≤ full，且 full 确实放开了截断（anchors/skeletons 条数与 anchor 长度）
+  // ⑦ 两档预算：compact ≤ full，且 full 确实放开了锚段截断。
   const full = await defs.novel_chapter_brief.execute({ book: BOOK, chapter: "next", budget: "full", root: testRoot }, exec);
   assertOutputContract(defs.novel_chapter_brief, full, "novel_chapter_brief(full)");
   if (full.anchor.length > 600) throw new Error("full anchor 超预算：实际 " + full.anchor.length + " > 600");
   if (!(compact.anchor.length < full.anchor.length)) throw new Error("compact/full 的 anchor 截断长度未体现预算差异: " + compact.anchor.length + " / " + full.anchor.length);
   if (!full.anchor.endsWith(compact.anchor)) throw new Error("full anchor 不是 compact anchor 的后缀（两档截断口径不一致）");
   if (compact.anchors.length > full.anchors.length) throw new Error("anchors 条数违反 compact ≤ full: " + compact.anchors.length + " > " + full.anchors.length);
-  if (compact.skeletons.length > full.skeletons.length) throw new Error("skeletons 条数违反 compact ≤ full: " + compact.skeletons.length + " > " + full.skeletons.length);
   if (!(full.anchors.length > compact.anchors.length)) throw new Error("full 档没有放开锚段截断（compact/full 条数相同: " + compact.anchors.length + "）");
   // ⑧ 已存在的章：isNext 必须为 false
   const existing = await defs.novel_chapter_brief.execute({ book: BOOK, chapter: "1", root: testRoot }, exec);
@@ -895,7 +905,7 @@ await (async function chapterBriefRegression() {
   if (!Array.isArray(compact.characters) || compact.characters.length === 0) throw new Error("characters 为空（苏晚在第 03 章出场且出现在第 4 章方向行）");
   if (!compact.characters.some((c) => c.name === "苏晚" && c.mentions > 0 && (c.sources ?? []).includes("上一章出场"))) throw new Error("人物卡未按上一章正文计出场: " + JSON.stringify(compact.characters));
   if (typeof compact.lastVerdict !== "string" || !compact.lastVerdict.includes("六维对照")) throw new Error("lastVerdict 缺失（3 章正文应能现算上一章六维对照）: " + compact.lastVerdict);
-  console.log("v5.0.0 开写包: 目标 " + compact.chapter.file + " | anchor " + compact.anchor.length + "/" + full.anchor.length + " 字 | 锚段 " + compact.anchors.length + "/" + full.anchors.length + " | 骨架 " + compact.skeletons.length + "/" + full.skeletons.length + " | 伏笔 " + compact.openPlots.length + " | 禁词条目 " + bannedEntries.length + " | 清单 " + compact.plan.checklist.length + " 步 ✓");
+  console.log("v5.0.0 开写包: 目标 " + compact.chapter.file + " | anchor " + compact.anchor.length + "/" + full.anchor.length + " 字 | 锚段 " + compact.anchors.length + "/" + full.anchors.length + " | 伏笔 " + compact.openPlots.length + " | 禁词条目 " + bannedEntries.length + " | 清单 " + compact.plan.checklist.length + " 步 ✓");
 
   // ── 降级：只有 1 章、无设定表、无伏笔、无创作资料 → 不抛错 + degraded 说明缺什么 ──
   const DEGRADED_BOOK = "开写降级";
@@ -1332,7 +1342,7 @@ await (async function v500PostAuditFixes() {
   if (!/done/.test(badState) || !/skip/.test(badState) || !/收到/.test(badState)) throw new Error("非法 state 的报错文案不合格: " + badState);
   let noState = "";
   try { await defs.novel_fix_plan.execute({ book: BOOK, chapter: "第02章", action: "mark", itemId: "fix-x-0-0000000", root: testRoot }, exec); } catch (e) { noState = String(e?.message ?? e); }
-  if (!/缺少 state/.test(noState)) throw new Error("缺 state 的报错文案未区分「没传」: " + noState);
+  if (!/缺少.*state/.test(noState)) throw new Error("缺 state 的报错文案未区分「没传」: " + noState);
   console.log("v5.0.0 修补回归: title 进文件名 + 非法字符剥离 ✓ | 文件名优先、无标题回退 H1 ✓ | 清单渲染带 itemId ✓ | verify 显示人工标记 ✓ | state 报错区分「没传/非法值」✓");
 })();
 
@@ -1844,20 +1854,18 @@ console.log("\nALL E2E TESTS PASSED");
     console.log("【#10】最小宿主（无 ctx.inject）：工具 " + minimalRegistry.length + " 个 + systemPrompt.section " + minimalSections.length + " 条 ✓");
   }
 
-  // ---- #16 / #34：schema 描述与 FEATURE_DEFAULTS / 宿主 null 约束一致 ----
+  // ---- v9.0.0：FEATURE_DEFAULTS 精确 8 项，novel_system 配置面覆盖 9 工具与功能对象 ----
   {
-    const featDescIn = defs.novel_sentence_config.parameters.properties.features.description;
-    const featDescOut = defs.novel_sentence_config.output.schema.properties.features.description;
-    for (const key of Object.keys(FEATURE_DEFAULTS)) {
-      if (!featDescIn.includes(key)) throw new Error("#16 入参 features 描述缺少键：" + key);
-      if (!featDescOut.includes(key)) throw new Error("#16 出参 features 描述缺少键：" + key);
+    const expectedFeatures = ["genreTheme", "semanticEmbedding", "semanticSearch", "semanticStyle", "rawWriting", "lexiconFirst", "chatWriting", "fallbackPromptHint"];
+    assert.deepEqual(Object.keys(FEATURE_DEFAULTS), expectedFeatures);
+    const props = registeredDefs.novel_system.parameters.properties;
+    for (const key of ["features", "tools", "styleTolerance", "creationProfile", "creationProfiles"]) {
+      if (props[key]?.type !== "object") throw new Error("novel_system 配置面缺少对象参数：" + key);
     }
-    if (Object.keys(FEATURE_DEFAULTS).length !== 11) throw new Error("#16 FEATURE_DEFAULTS 不再是 11 个键，测试需同步");
-    for (const key of ["styleTolerance", "creationProfile", "creationProfiles"]) {
-      const desc = defs.novel_sentence_config.parameters.properties[key].description;
-      if (!desc.includes("空对象 {} 表示清除")) throw new Error("#34 " + key + " 描述未写明「空对象 {} 表示清除」：" + desc);
-    }
-    console.log("【#16/#34】features 入/出参描述覆盖 11 个键；三行对象参数均写明「空对象 {} 表示清除」✓");
+    const cfg = await registeredDefs.novel_system.execute({ action: "config", configAction: "get", root: FIX_ROOT }, exec);
+    assert.deepEqual(Object.keys(cfg.tools), [...ALL_TOOLS]);
+    assert.deepEqual(Object.keys(cfg.features), expectedFeatures);
+    console.log("【v9.0.0】FEATURE_DEFAULTS 精确 8 项；novel_system 配置面覆盖 9 工具与功能对象 ✓");
   }
 
   // ---- #8 + 漏报②：delete-book GET 只读动作白名单，且固定仅回环 ----

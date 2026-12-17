@@ -37,6 +37,7 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
+import { installV9TestAliases } from "../tools/v9-test-adapter.mjs";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 真实用户目录 SHA-256 快照与临时隔离夹具（零顶层 lib/* 导入）
@@ -106,7 +107,6 @@ let manifestMod;
 let packsMod;
 let styleMetricsMod;
 let diagnoseMod;
-let vibeMod;
 let explicitMod;
 let fixplanMod;
 let auditMod;
@@ -118,6 +118,7 @@ let storyToolsMod;
 let continuityToolsMod;
 let systemToolsMod;
 let sharedToolsMod;
+let pluginMod;
 
 function restoreEnvAndCleanup() {
   if (PREV_STATE_ENV === undefined) delete process.env.DSH_NOVEL_WRITER_STATE;
@@ -150,7 +151,6 @@ test.before(async () => {
   packsMod = await import("../../lib/packs.js");
   styleMetricsMod = await import("../../lib/style-metrics.js");
   diagnoseMod = await import("../../lib/chapter-diagnose.js");
-  vibeMod = await import("../../lib/vibe.js");
   explicitMod = await import("../../lib/explicit.js");
   fixplanMod = await import("../../lib/fixplan.js");
   auditMod = await import("../../lib/audit.js");
@@ -162,6 +162,7 @@ test.before(async () => {
   continuityToolsMod = await import("../../lib/tools/continuity.js");
   systemToolsMod = await import("../../lib/tools/system.js");
   sharedToolsMod = await import("../../lib/tools/shared.js");
+  pluginMod = await import("../../lib/index.js");
 });
 
 test.after(() => {
@@ -188,17 +189,14 @@ function createToolsForRoot(root) {
       register(def) {
         tools.set(def.name, def);
       }
-    }
+    },
+    systemPrompt: { section() {} },
+    inject() {}
   };
   const config = { root };
-  libraryToolsMod.registerNovelImport(ctx, config);
-  libraryToolsMod.registerNovelDeleteBook(ctx, config);
-  writingToolsMod.registerNovelLexicon(ctx, config);
-  writingToolsMod.registerNovelOutline(ctx, config);
-  storyToolsMod.registerNovelSettings(ctx, config);
-  storyToolsMod.registerNovelSummary(ctx, config);
-  storyToolsMod.registerNovelPlot(ctx, config);
-  continuityToolsMod.registerNovelContinuityCheck(ctx, config);
+  pluginMod.apply(ctx, config);
+  const defs = installV9TestAliases(Object.fromEntries(tools));
+  for (const [name, def] of Object.entries(defs)) tools.set(name, def);
   const exec = { agent: { session: { header: { cwd: root } } } };
   return { tools, exec, config };
 }
@@ -393,6 +391,7 @@ test("Group 1.2 (#4/#5/#12/#16/#17/#21/#22/#37): dead exports absent and intenti
   assert.equal("LIBRARY_DATA_SUBDIRS" in stateMod, false);
   assert.equal("LIBRARY_DATA_SUBDIRS" in coreMod, false);
   assert.equal(typeof manifestMod.ALL_TOOLS?.length, "number");
+  assert.equal(manifestMod.ALL_TOOLS.length, 9);
 
   // #12: writing.js 不导出 isLeanWorkflow
   assert.equal("isLeanWorkflow" in writingToolsMod, false);
@@ -401,7 +400,7 @@ test("Group 1.2 (#4/#5/#12/#16/#17/#21/#22/#37): dead exports absent and intenti
   for (const dead of ["collectStyleCandidates", "cultureSourceLabel", "bannedWordsCheckNote", "buildAuditChecklist"]) {
     assert.equal(dead in continuityToolsMod, false, `continuity.js must not export ${dead}`);
   }
-  assert.deepEqual(Object.keys(continuityToolsMod), ["registerNovelContinuityCheck"]);
+  assert.deepEqual(Object.keys(continuityToolsMod).sort(), ["renderContinuityCheck", "runContinuityCheck"]);
 
   // #17: story.js 不导出 dropNullDeep，同时保留 assertRitualPatternsValid
   assert.equal("dropNullDeep" in storyToolsMod, false);
@@ -1016,7 +1015,7 @@ test("Group 3.7 (#35/#36/#38): MCP relative src resolves under --root, POST metr
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
-        params: { name: "novel_import", arguments: { src: "incoming", mode: "scan" } }
+        params: { name: "novel_library", arguments: { action: "import", src: "incoming", mode: "scan" } }
       }) + "\n"
     );
   });
@@ -1206,55 +1205,26 @@ test("Group 4.2 (#25–#28): scanCadenceMonotony handles ……/；, mid-para un
   );
 });
 
-test("Group 4.3 (#29): semanticStyleDistances deletes corrupt SQLite analysis_cache row when !readOnly and keeps DB untouched when readOnly", async () => {
-  const root = makeCaseDir("vibe-sqlite-corrupt");
-  const book = "缓存损坏书";
-  const text = "测试正文片段。";
-  const chunks = [{ text }];
-  const embGood = createMockEmbedding(4);
-  const fp = embGood.fingerprint(chunks);
-  const cacheKey = "styleproto:" + book;
+test("Group 4.3 (#29, v9): SQLite analysis_cache 损坏载荷 fail-closed，旧口径行可由 rebuild 清理", async () => {
+  const root = makeCaseDir("sqlite-analysis-corrupt");
+  const cacheKey = "book_full:缓存损坏书";
+  dbMod.writeAnalysisCache(root, {
+    cache_key: cacheKey,
+    kind: "book_full",
+    book: "缓存损坏书",
+    fingerprint: "fp-bad",
+    caliber: "v7.1.0",
+    payload_json: "{broken"
+  });
 
-  const seedCorrupt = () => {
-    dbMod.writeAnalysisCache(root, {
-      cache_key: cacheKey,
-      kind: "styleproto",
-      book,
-      fingerprint: fp,
-      caliber: "v7.1.0",
-      payload: {
-        model: "mock-v831-model",
-        dim: 2,
-        fp,
-        bookVecs: [[1, 0]]
-      }
-    });
-  };
+  assert.equal(dbMod.readAnalysisCache(root, cacheKey, { readOnly: true }), null, "损坏 JSON 载荷必须 fail-closed 返回 null");
+  const inspected = dbMod.inspectCaliberCache(root, "v9.0.0");
+  assert.equal(inspected.total, 1, "损坏载荷行仍应被口径检查统计到");
+  assert.equal(inspected.stale, 1, "旧口径行必须标记为 stale");
 
-  // 1) readOnly=true 时必须保留原损坏行、绝不删改 DB
-  seedCorrupt();
-  const roOut = await vibeMod.semanticStyleDistances(text, embGood, { root, book, readOnly: true });
-  assert.equal(roOut.reason, "ok");
-  const afterRo = dbMod.readAnalysisCache(root, cacheKey, { readOnly: true });
-  assert.equal(afterRo?.payload?.dim, 2, "readOnly=true must leave corrupt SQLite row untouched");
-
-  // 2) !readOnly 时先删除损坏行（即使段落嵌入失败未能重写，损坏行也已被清除）
-  const embFailChunks = createMockEmbedding(4, { failChunks: true });
-  const rwFailOut = await vibeMod.semanticStyleDistances(text, embFailChunks, { root, book, readOnly: false });
-  assert.equal(rwFailOut.reason, "chunk-embed-failed");
-  assert.equal(
-    dbMod.readAnalysisCache(root, cacheKey, { readOnly: true }),
-    null,
-    "!readOnly must delete corrupt analysis_cache row"
-  );
-
-  // 3) !readOnly 且嵌入成功时：删旧损坏行并写回合法 dim=4 缓存
-  seedCorrupt();
-  const rwOkOut = await vibeMod.semanticStyleDistances(text, embGood, { root, book, readOnly: false });
-  assert.equal(rwOkOut.reason, "ok");
-  const afterRw = dbMod.readAnalysisCache(root, cacheKey, { readOnly: true });
-  assert.equal(afterRw?.payload?.dim, 4);
-  assert.equal(afterRw?.payload?.bookVecs?.[0]?.length, 4);
+  const rebuilt = dbMod.rebuildCaliberCache(root, "v9.0.0");
+  assert.equal(rebuilt.deleted, 1, "rebuild 应清理旧口径分析缓存行");
+  assert.equal(dbMod.readAnalysisCache(root, cacheKey, { readOnly: true }), null);
 });
 
 test("Group 4.4 (#30): explicit.js skipPhrase matches '他略过了这一段。' and ignores normal verbs", () => {

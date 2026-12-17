@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir -p dist/dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}
           # 白名单避免把依赖、缓存、站点或开发凭证装进插件 ZIP。
-          cp -r lib mcp skills tools test package.json package-lock.json cordis.patch.yml README.md README.en.md CHANGELOG.md LICENSE server.json smithery.yaml Dockerfile glama.json dist/dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}/
+          cp -r lib mcp skills antigravity tools test package.json package-lock.json cordis.patch.yml README.md README.en.md CHANGELOG.md LICENSE server.json smithery.yaml Dockerfile glama.json dist/dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}/
           cd dist
           zip -qr ../dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}.zip dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}
       - name: Prepare npm tarball
@@ -115,10 +115,15 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ steps.ver.outputs.VERSION }}"
+          if [[ "$VERSION" == *-* ]]; then
+            NPM_TAG="next"
+          else
+            NPM_TAG="latest"
+          fi
           if npm view "dsh-novel-writer@$VERSION" version >/dev/null 2>&1; then
             echo "::notice::npm 上已存在 dsh-novel-writer@$VERSION（重跑同一 tag 时会遇到），跳过发布；Release 与 MCP 元数据照常继续。"
           else
-            npm publish "./dist/dsh-novel-writer-$VERSION.tgz" --access public --registry https://registry.npmjs.org/
+            npm publish "./dist/dsh-novel-writer-$VERSION.tgz" --access public --tag "$NPM_TAG" --registry https://registry.npmjs.org/
           fi
       - name: Extract release notes
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -127,6 +132,7 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(steps.ver.outputs.VERSION, '-') }}
           files: |
             dsh-novel-writer-v${{ steps.ver.outputs.VERSION }}.zip
             dist/*.tgz
@@ -134,7 +140,7 @@ jobs:
 
   mcp-registry:
     needs: package
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
     uses: ./.github/workflows/publish-mcp.yml
     permissions:
       contents: read

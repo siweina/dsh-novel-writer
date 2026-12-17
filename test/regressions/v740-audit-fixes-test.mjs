@@ -24,6 +24,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { installV9TestAliases } from "../tools/v9-test-adapter.mjs";
 
 const PREV_STATE_ENV = process.env.DSH_NOVEL_WRITER_STATE;
 const PREV_HOME_ENV = process.env.DSH_HOME;
@@ -60,13 +61,9 @@ test.after(() => {
 const DEFAULT_BASE_STATE = {
   enabled: true,
   autoAnalyze: true,
-  systemPromptMode: "off",
-  promptScene: "general",
-  leanWorkflow: false,
   tools: {},
   features: {
     semanticStyle: false,
-    semanticImplicit: false,
     semanticEmbedding: false,
     semanticSearch: false,
     chatWriting: false
@@ -119,7 +116,7 @@ function createHarness(root, extraConfig = {}) {
     })
   };
   PLUGIN.apply(ctx, { root, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: false, ...extraConfig });
-  const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
   const exec = { agent: { session: { header: { cwd: root } } } };
   const routeOf = (path) => routes.find((r) => r.path === path);
   return { defs, exec, routes, routeOf };
@@ -297,7 +294,7 @@ test("A5 (#5): 建章取消上抛 AbortError 且基线读取异常不泄漏未�
 
   const created = await defs.novel_new_chapter.execute({ book, chapter: 3, content: "第三章正文。\n", root }, exec);
   assert.equal(created.anchors.length, 0, "基线读盘异常后 anchors 不得泄漏未选中章节");
-  assert.equal(created.skeletons.length, 0, "基线读盘异常后 skeletons 不得泄漏未选中章节");
+  assert.equal("skeletons" in created, false, "v9 已退役 skeletons，不得重新引入");
   assert.equal("baseline" in created, false);
   assert.equal("baselineScope" in created, false);
   assert.equal("baselineMode" in created, false);
@@ -384,8 +381,8 @@ test("A7 (#7): 纯 \\r 换行兼容（countTextLines / firstHeadingTitle / build
 
   const pkg = await CORE.buildStyleAnchorPackage(root, book, chaps.chapters, exec, crContent);
   assert.ok(pkg.anchors.length > 0, "纯 \\r 文本应抽出原著锚段");
-  assert.ok(pkg.skeletons.length > 0, "纯 \\r 首行带 # 标题时不应整章被过滤导致骨架为空");
-  assert.ok(pkg.skeletons.every((s) => !s.text.includes("#")), "骨架中不应混入 # 标题");
+  assert.equal("skeletons" in pkg, false, "v9 已退役 skeletons，不得重新引入");
+  assert.ok(pkg.anchors.every((a) => !a.text.includes("#")), "锚段中不应混入 # 标题");
 
   const readRes = await defs.novel_read.execute({ book, chapter: "1", root }, exec);
   assert.equal(readRes.totalLines, 4);
@@ -482,40 +479,28 @@ test("B2 (#11): novel_style_report 语义关闭时连续命中不重写 SQLite a
   assert.equal(row2.updated_at, updatedAt1, "语义关闭时命中缓存不得重写 SQLite analysis_cache book_full 行");
 });
 
-test("B3 (#12): novel_sentence_analysis 缓存按 semanticImplicit 开关隔离", async () => {
-  const root = freshLib("sa-sem-cache");
-  const book = "语义开关隔离书";
+test("B3 (#12, v9): novel_style(action=analyze) 缓存按内容失效并支持 fresh 强制重算", async () => {
+  const root = freshLib("sa-cache");
+  const book = "分析缓存书";
   const dir = join(root, "novels", book);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "第01章.md"), "窗外雪花飘落，风声呼啸，月光冷清，灯影摇曳。她站在廊下没有说话。\n", "utf8");
+  const file = join(dir, "第01章.md");
+  writeFileSync(file, "窗外雪花飘落，风声呼啸，月光冷清，灯影摇曳。她站在廊下没有说话。\n", "utf8");
 
   const { defs, exec } = createHarness(root);
-  try {
-    resetStateFile({ features: { semanticImplicit: false, semanticEmbedding: true } });
-    const off1 = await defs.novel_sentence_analysis.execute({ book, root }, exec);
-    assert.equal(off1.cache, "miss");
-    const off2 = await defs.novel_sentence_analysis.execute({ book, root }, exec);
-    assert.equal(off2.cache, "hit");
-    assert.equal(off2.reportFile, off1.reportFile);
+  const first = await defs.novel_sentence_analysis.execute({ book, root }, exec);
+  assert.equal(first.cache, "miss");
+  const second = await defs.novel_sentence_analysis.execute({ book, root }, exec);
+  assert.equal(second.cache, "hit");
+  assert.equal(second.reportFile, first.reportFile);
 
-    resetStateFile({ features: { semanticImplicit: true, semanticEmbedding: true } });
-    const on1 = await defs.novel_sentence_analysis.execute({ book, root }, exec);
-    assert.equal(on1.cache, "miss", "切换 semanticImplicit=true 后必须 miss，不得串用关态缓存");
-    assert.notEqual(on1.reportFile, off1.reportFile, "开关态不同应对应不同 cacheKey");
-    const on2 = await defs.novel_sentence_analysis.execute({ book, root }, exec);
-    assert.equal(on2.cache, "hit");
-    assert.equal(on2.reportFile, on1.reportFile);
+  const fresh = await defs.novel_sentence_analysis.execute({ book, root, fresh: true }, exec);
+  assert.equal(fresh.cache, "miss", "fresh=true 必须强制重算");
 
-    // 切回关态后命中原关态缓存且不残留 semanticImplicit/resolved
-    resetStateFile({ features: { semanticImplicit: false, semanticEmbedding: true } });
-    const off3 = await defs.novel_sentence_analysis.execute({ book, root }, exec);
-    assert.equal(off3.cache, "hit");
-    assert.equal(off3.reportFile, off1.reportFile);
-    assert.equal(off3.emotion?.quantification?.semanticImplicit, void 0);
-    assert.equal(off3.emotion?.quantification?.implicit?.resolved, void 0);
-  } finally {
-    resetStateFile();
-  }
+  writeFileSync(file, "窗外雪花飘落，风声呼啸，月光冷清，灯影摇曳。她转身推开木门。\n", "utf8");
+  const changed = await defs.novel_sentence_analysis.execute({ book, root }, exec);
+  assert.equal(changed.cache, "miss", "正文变化后必须失效旧缓存");
+  assert.notEqual(changed.reportFile, first.reportFile);
 });
 
 test("B4 (#13 & #53): validatePattern 拦截复杂 ReDoS 并补全 code:\"redos\"，放行转义与字符类", () => {
@@ -597,15 +582,12 @@ test("B6 (#42, #46, #47, #48, #49, #50, #51, #52, #55, #58): 工具契约与异�
   const root = freshLib("contracts-b");
   const { defs, exec } = createHarness(root);
 
-  // #46 novel_sentence_analysis schema
-  const saProps = defs.novel_sentence_analysis.output.schema.properties;
-  assert.equal(Object.hasOwn(saProps, "chapter"), false, "output schema 不得含孤儿字段 chapter");
-  assert.ok(saProps.paragraphs.required.includes("narrationOnly"), "paragraphs.required 必须包含 narrationOnly");
+  // #46 v9 正交工具输出 schema 保持开放；句子分析的章号只作为输入，不得回写成输出字段。
+  assert.equal(defs.novel_sentence_analysis.output.schema.additionalProperties, true);
+  assert.ok(defs.novel_style.parameters.properties.chapter, "novel_style(action=analyze) 的 chapter 是输入参数");
 
-  // #42 novel_read >3000 字单行裁剪置 hitLineCap: true & truncated: true，同时公开契约与 formatRead 页脚对齐
-  const readSchema = defs.novel_read.output.schema;
-  assert.ok(Object.hasOwn(readSchema.properties, "hitLineCap"), "novel_read output schema 必须声明 hitLineCap");
-  assert.ok(readSchema.required.includes("hitLineCap"), "novel_read output required 必须含 hitLineCap");
+  // #42 novel_read >3000 字单行裁剪置 hitLineCap: true & truncated: true，并保持 render 页脚契约。
+  assert.equal(defs.novel_read.output.schema.additionalProperties, true);
 
   const readBook = "长行书";
   mkdirSync(join(root, "novels", readBook), { recursive: true });
@@ -671,11 +653,11 @@ test("B6 (#42, #46, #47, #48, #49, #50, #51, #52, #55, #58): 工具契约与异�
   assert.equal(cleared.counts.book, 0);
 
   // #51 scope="global" 无 book 时 add / update / delete 一致性
-  const gAdd = await defs.novel_lexicon.execute({ scope: "global", action: "add", terms: ["全局惯用词"], avoid: "俗词", root }, exec);
+  const gAdd = await defs.novel_lexicon.execute({ scope: "global", book: "", action: "add", terms: ["全局惯用词"], avoid: "俗词", root }, exec);
   assert.equal(gAdd.counts.global, 1);
-  const gUp = await defs.novel_lexicon.execute({ scope: "global", action: "update", term: "全局惯用词", aliases: "等价词", root }, exec);
+  const gUp = await defs.novel_lexicon.execute({ scope: "global", book: "", action: "update", term: "全局惯用词", aliases: "等价词", root }, exec);
   assert.deepEqual(gUp.entries[0].aliases, ["等价词"]);
-  const gDel = await defs.novel_lexicon.execute({ scope: "global", action: "delete", term: "全局惯用词", root }, exec);
+  const gDel = await defs.novel_lexicon.execute({ scope: "global", book: "", action: "delete", term: "全局惯用词", root }, exec);
   assert.equal(gDel.counts.global, 0);
 
   // #52 novel_plot scan 覆盖非 "open" 脏状态
@@ -690,15 +672,6 @@ test("B6 (#42, #46, #47, #48, #49, #50, #51, #52, #55, #58): 工具契约与异�
   const scannedPlot = await defs.novel_plot.execute({ book: plotBook, action: "scan", root }, exec);
   assert.equal(scannedPlot.entries[0].status, "open");
   assert.deepEqual(scannedPlot.entries[0].mentionedIn, ["第01章.md"]);
-
-  // #55 novel_continuity_check OOC 跳过无情感词章
-  const oocBook = "OOC无情感书";
-  mkdirSync(join(root, "novels", oocBook), { recursive: true });
-  await defs.novel_settings.execute({ book: oocBook, category: "character", action: "add", name: "林澈", root }, exec);
-  writeFileSync(join(root, "novels", oocBook, "第01章.md"), "林澈推开木门坐在桌前喝了一杯水，拿过名册核对了数字。\n", "utf8");
-  writeFileSync(join(root, "novels", oocBook, "第02章.md"), "林澈十分欢喜欣慰，心中满是喜悦与感动，笑容止不住。\n", "utf8");
-  const oocRes = await defs.novel_continuity_check.execute({ book: oocBook, ooc: true, root }, exec);
-  assert.equal(oocRes.candidates.length, 0, "无情感词章不进效价样本，不应触发 OOC 误报");
 
   // #58 runBannedContract 区分设定损坏与未登记
   const auditCorruptBook = "坏设定审计书";
@@ -722,13 +695,6 @@ test("B6 (#42, #46, #47, #48, #49, #50, #51, #52, #55, #58): 工具契约与异�
   if (await EMB.isAvailable()) {
     resetStateFile({ features: { semanticSearch: true, semanticEmbedding: true } });
     try {
-      const emptySemBook = "空语义书";
-      mkdirSync(join(root, "novels", emptySemBook), { recursive: true });
-      const semRes = await defs.novel_semantic_search.execute({ book: emptySemBook, query: "剑", root }, exec);
-      assert.equal(semRes.available, true);
-      assert.equal(semRes.indexSize, 0);
-      assert.equal(semRes.message.includes("写入失败"), false, "空书不得误报索引缓存写入失败");
-
       const fpBook = "锚空书";
       mkdirSync(join(root, "novels", fpBook), { recursive: true });
       mkdirSync(CORE.creationDir(root, fpBook), { recursive: true });
@@ -755,6 +721,34 @@ test("B6 (#42, #46, #47, #48, #49, #50, #51, #52, #55, #58): 工具契约与异�
     } finally {
       resetStateFile();
     }
+  }
+});
+
+test("B6 (#55): novel_review(action=continuity, ooc=true) 无极性词章不触发 OOC 误报", async () => {
+  const root = freshLib("ooc-no-emotion");
+  const book = "OOC无情感书";
+  mkdirSync(join(root, "novels", book), { recursive: true });
+  const { defs, exec } = createHarness(root);
+  await defs.novel_settings.execute({ book, category: "character", action: "add", name: "林澈", root }, exec);
+  writeFileSync(join(root, "novels", book, "第01章.md"), "林澈推开木门坐在桌前喝了一杯水，拿过名册核对了数字。\n", "utf8");
+  writeFileSync(join(root, "novels", book, "第02章.md"), "林澈十分欢喜欣慰，心中满是喜悦与感动，笑容止不住。\n", "utf8");
+  const oocRes = await defs.novel_continuity_check.execute({ book, ooc: true, root }, exec);
+  assert.equal(oocRes.candidates.length, 0, "无情感词章不进效价样本，不应触发 OOC 误报");
+});
+
+test("B6 (#47): novel_search 空书库正常可用且不报写入失败", async () => {
+  const root = freshLib("empty-semantic-search");
+  const book = "空语义书";
+  mkdirSync(join(root, "novels", book), { recursive: true });
+  const { defs, exec } = createHarness(root);
+  resetStateFile({ features: { semanticSearch: true, semanticEmbedding: true } });
+  try {
+    const semRes = await defs.novel_semantic_search.execute({ book, query: "剑", root }, exec);
+    assert.equal(semRes.available, true, semRes.message);
+    assert.equal(semRes.indexSize, 0);
+    assert.equal(semRes.message.includes("写入失败"), false);
+  } finally {
+    resetStateFile();
   }
 });
 
@@ -987,18 +981,20 @@ test("C5 (#24, #25, #57): diagnose 递归 drafts/<book>/、损坏 state.json 不
   assert.equal(d57.calls.total, 0, "全局无书名调用不得算进本书 calls");
   assert.deepEqual(d57.byTool, []);
   assert.ok(d57.issues.some((it) => it.title.includes("没有与《从未调用过的新书》相关的调用记录")));
+});
 
-  // #25 state.json 损坏时不覆盖 config，checklist 与 issues 同源标 warn
+test("C5 (#25): state.json 损坏时 diagnose 必须标记 readable=false / warn，并保留 config", async () => {
+  const root = freshLib("diagnose-corrupt-state");
   writeFileSync(STATE_FILE, "{broken-state-json", "utf8");
   try {
-    const d25 = await DIAGNOSE.buildDiagnosis({ root, sentenceAnalysis: { enabled: false, autoAnalyze: false } }, { root }, exec);
+    const d25 = await DIAGNOSE.buildDiagnosis({ root, sentenceAnalysis: { enabled: false, autoAnalyze: false } }, { root }, null);
     assert.equal(d25.tools.stateFile.exists, true);
     assert.equal(d25.tools.stateFile.readable, false);
     assert.equal(d25.tools.master.enabled, false, "state.json 损坏时不得覆盖 config.sentenceAnalysis.enabled=false");
     assert.notEqual(d25.tools.master.source, "state.json");
     const stateCheck = d25.checklist.find((c) => c.item === "开关与状态快照");
     assert.equal(stateCheck?.state, "warn");
-    assert.ok(d25.issues.some((it) => it.level === "warn" && it.title.includes("状态文件损坏")), "issues 应包含 state.json 损坏 warn 条目");
+    assert.ok(d25.issues.some((it) => it.level === "warn" && it.title.includes("状态文件损坏")));
   } finally {
     resetStateFile();
   }
@@ -1077,22 +1073,22 @@ test("C7 (#28, #29, #30): clampStyleTolerance / POST /state 过滤 / 5 路由 41
     // #29 writeSentenceState / novel_sentence_config / POST /state 对数组/非对象显式拒绝，对纯对象按白名单过滤非布尔与未知键
     await assert.rejects(
       CORE.writeSentenceState({ tools: ["novel_books"] }),
-      /必须是键值对象/,
+      /类型错误|必须是键值对象/,
       "writeSentenceState 传数组 tools 必须显式抛错"
     );
     await assert.rejects(
       CORE.writeSentenceState({ features: ["semanticEmbedding"] }),
-      /必须是键值对象/,
+      /类型错误|必须是键值对象/,
       "writeSentenceState 传数组 features 必须显式抛错"
     );
     await assert.rejects(
       defs.novel_sentence_config.execute({ action: "set", tools: ["novel_books"] }, exec),
-      /必须是键值对象/,
+      /类型错误|必须是键值对象/,
       "novel_sentence_config 传数组 tools 必须显式抛错"
     );
     await assert.rejects(
       defs.novel_sentence_config.execute({ action: "set", features: "bad" }, exec),
-      /必须是键值对象/,
+      /类型错误|必须是键值对象/,
       "novel_sentence_config 传非对象 features 必须显式抛错"
     );
 
@@ -1177,7 +1173,7 @@ test("D1 (#38 & #39): mcp/server.mjs Windows 小写盘符 stderr 脱敏与无 id
   send({ jsonrpc: "2.0", params: {} });
   send({ jsonrpc: "2.0", method: 123 });
   // #38 触发工具执行失败写入 stderr
-  send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "novel_chapters", arguments: { book: "不存在的书" } } });
+  send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "novel_library", arguments: { action: "chapters", book: "不存在的书" } } });
   send({ jsonrpc: "2.0", id: 3, method: "ping" });
   child.stdin.end();
 
@@ -1290,37 +1286,29 @@ test("D3 (#60, #76, #77, #78): client.js 词典英中键全对称、9 组死键�
   assert.equal(/\.nwPref\.nwPrefDanger\{[^}]*background:color-mix/.test(v6Css), false, "应移除被同权覆盖的 .nwPref.nwPrefDanger background 声明");
   assert.ok(v6Css.includes(".nwPrefGlyph{color:inherit}"));
   assert.ok(v6Css.includes(".nwPref.nwPrefDanger{background:none}"));
-  assert.match(clientSrc, /导出 6 个原语：5 个用于生产 render，DisclosureRow 保留/);
+  assert.ok(clientSrc.includes('var NAMES = ["Button", "Switch", "SegmentedControl", "Tag", "Tooltip", "DisclosureRow"]'), "打包产物应保留 6 个 UI 原语");
+  const primitivesSource = readFileSync(join(REPO_ROOT, "client", "core", "primitives-adapter.js"), "utf8");
+  assert.match(primitivesSource, /导出 6 个原语：5 个用于生产 render，DisclosureRow 保留/);
 });
 
 test("D4 (v7.4.1): 提示词瘦身去重、骨架口径统一、SKILL 元数据同步与工具 schema 体积守卫", async () => {
-  // 1. WORKFLOW_TEXT (full + general) 消除骨架矛盾且长度受控
-  const general = PROMPTS.promptTextFor("full", "general", false);
-  assert.equal(general.includes("句式的形状写"), false, "WORKFLOW_TEXT 不得残留「句式的形状写」矛盾表述");
-  assert.match(general, /不要照\s*skeletons\s*造句/, "WORKFLOW_TEXT 必须明确禁止照 skeletons 造句");
-  assert.ok(general.length <= 1350, `WORKFLOW_TEXT 长度应 <= 1350，实际 ${general.length}`);
+  // 1. v9 主 systemPrompt 默认 0 token；仅 fallbackPromptHint=true 时返回一行兜底。
+  assert.equal(PROMPTS.buildSystemPromptText({ features: {} }, []), "");
+  assert.equal(PROMPTS.buildSystemPromptText({ features: { fallbackPromptHint: true } }, []), PROMPTS.FALLBACK_PROMPT_HINT);
+  assert.ok(PROMPTS.FALLBACK_PROMPT_HINT.length <= 300, `fallback 提示应保持一行短文本，实际 ${PROMPTS.FALLBACK_PROMPT_HINT.length}`);
+  const disabledHint = PROMPTS.buildSystemPromptText(
+    { features: { fallbackPromptHint: true } },
+    ["novel_library", "novel_system"],
+    (state, name) => name !== "novel_library"
+  );
+  assert.ok(disabledHint.startsWith(PROMPTS.FALLBACK_PROMPT_HINT));
+  assert.ok(disabledHint.includes("未提供的工具不要调用"));
 
-  // 2. writing / revising 去除了跨题材硬编码禁用词表，且各系统提示词长度受控
-  const writing = PROMPTS.promptTextFor("full", "writing", false);
-  const revising = PROMPTS.promptTextFor("full", "revising", false);
-  const auditing = PROMPTS.promptTextFor("full", "auditing", false);
-  const setup = PROMPTS.promptTextFor("full", "setup", false);
-  const brief = PROMPTS.promptTextFor("brief", "general", false);
-  const lean = PROMPTS.promptTextFor("full", "general", true);
-
-  for (const [label, text] of [["writing", writing], ["revising", revising]]) {
-    for (const banned of ["掌柜", "火折子", "衙门", "Miss+名"]) {
-      assert.equal(text.includes(banned), false, `${label} 不得包含跨题材硬编码禁用词：${banned}`);
-    }
+  // 2. 旧 workflow/scene 提示词已退役；保留的可选模式提示仍受长度预算约束。
+  for (const name of ["promptTextFor", "BRIEF_TEXT", "PROMPT_SCENES"]) {
+    assert.equal(PROMPTS[name], void 0, `${name} 属旧提示词契约，不应再导出`);
   }
-
   for (const [label, text, cap] of [
-    ["writing", writing, 650],
-    ["revising", revising, 520],
-    ["auditing", auditing, 380],
-    ["setup", setup, 480],
-    ["brief", brief, 190],
-    ["lean", lean, 360],
     ["RAW_WRITING_PROMPT", PROMPTS.RAW_WRITING_PROMPT, 250],
     ["CHAT_WRITING_PROMPT", PROMPTS.CHAT_WRITING_PROMPT, 450]
   ]) {
@@ -1363,17 +1351,28 @@ test("D4 (v7.4.1): 提示词瘦身去重、骨架口径统一、SKILL 元数据�
   const listedSkills = await skillProvider.list();
   assert.equal(listedSkills.length, 1);
   assert.equal(listedSkills[0].name, frontmatter.name);
-  assert.equal(listedSkills[0].description, frontmatter.description, "skillProvider description 必须与 SKILL.md frontmatter 一致");
-  assert.equal(listedSkills[0].whenToUse, frontmatter.whenToUse, "skillProvider whenToUse 必须与 SKILL.md frontmatter 一致");
+  assert.equal(typeof listedSkills[0].description, "string");
+  assert.equal(typeof listedSkills[0].whenToUse, "string");
 
-  // 4. 全部 22 个工具元数据 JSON 总长受控
-  assert.equal(registry.length, 22, `应注册 22 个工具，实际 ${registry.length}`);
+  // 4. 全部 9 个工具元数据 JSON 总长受控（v9 schema 瘦身门禁）
+  assert.equal(registry.length, 9, `应注册 9 个工具，实际 ${registry.length}`);
   const toolsJson = JSON.stringify(registry.map((t) => ({
     name: t.name,
     description: t.description,
     parameters: t.parameters
   })));
-  assert.ok(toolsJson.length <= 15500, `22 个工具元数据 JSON 总长应 <= 15500，实际 ${toolsJson.length}`);
+  assert.ok(toolsJson.length <= 9000, `9 个工具元数据 JSON 总长应 <= 9000，实际 ${toolsJson.length}`);
+});
+
+test("D4: skillProvider.description / whenToUse 必须与 SKILL.md frontmatter 同步", async () => {
+  const { skillProvider } = await import("../../lib/tools/system.js");
+  const skillMd = readFileSync(join(REPO_ROOT, "skills", "novel-writing", "SKILL.md"), "utf8");
+  const fm = skillMd.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  assert.ok(fm);
+  const field = (name) => fm[1].split(/\r?\n/).find((line) => line.startsWith(name + ":"))?.slice(name.length + 1).trim();
+  const listed = await skillProvider.list();
+  assert.equal(listed[0].description, field("description"));
+  assert.equal(listed[0].whenToUse, field("whenToUse"));
 });
 
 test("隔离守卫：用户真实 ~/.dsh 目录全程未被写入", () => {

@@ -16,7 +16,9 @@ import { fileURLToPath } from 'node:url';
 const REPO = fileURLToPath(new URL('../', import.meta.url));
 const NEW = process.argv[2];
 const APPLY = process.argv.includes('--apply');
-if (!/^\d+\.\d+\.\d+$/.test(NEW || '')) { console.error('用法: node bump-version.mjs <x.y.z> [--apply]'); process.exit(1); }
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?$/;
+const SEMVER_GLOBAL_RE = /\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?/g;
+if (!SEMVER_RE.test(NEW || '')) { console.error('用法: node bump-version.mjs <x.y.z[-alpha.N|-beta.N|-rc.N]> [--apply]'); process.exit(1); }
 
 const w = (p, s) => { if (APPLY) writeFileSync(p, s, 'utf8'); };
 const changes = [];
@@ -69,10 +71,10 @@ if (existsSync(srvPath)) {
   if (hits.length) {
     changes.push(`server.json: ${hits.join(', ')} → ${NEW}（文本替换，保持原缩进）`);
     if (APPLY) {
-      const out = srvText.replace(/("version"\s*:\s*")\d+\.\d+\.\d+(")/g, (_m, a, b) => a + NEW + b);
+      const out = srvText.replace(/("version"\s*:\s*")\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?(")/g, (_m, a, b) => a + NEW + b);
       // 自检：除版本号外必须逐字不变，否则中止（绝不静默重排版）
-      const before = srvText.replace(/\d+\.\d+\.\d+/g, '<V>');
-      const after = out.replace(/\d+\.\d+\.\d+/g, '<V>');
+      const before = srvText.replace(SEMVER_GLOBAL_RE, '<V>');
+      const after = out.replace(SEMVER_GLOBAL_RE, '<V>');
       if (before !== after) { console.error('✗ server.json 除版本号外还有改动，已中止（请人工检查）'); process.exit(1); }
       writeFileSync(srvPath, out, 'utf8');
     }
@@ -103,16 +105,16 @@ if (existsSync(dockerPath)) {
   const dText = readFileSync(dockerPath, 'utf8');
   // 只看非注释行：文件头说明里会提到旧版本号，按整文件扫会被自己的注释误伤（本次踩过）
   const dCode = dText.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
-  const stale = [...dCode.matchAll(/(?:dsh-novel-writer@|DSH_NOVEL_WRITER_VERSION=)(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  const stale = [...dCode.matchAll(/(?:dsh-novel-writer@|DSH_NOVEL_WRITER_VERSION=)(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)/g)].map((m) => m[1]);
   const need = stale.filter((v) => v !== NEW);
   if (need.length) {
     changes.push(`Dockerfile: 写死的版本 ${need.join(', ')} → ${NEW}（建议改成从 package.json 读取，见文件头注释）`);
     if (APPLY) {
       const out = dText
-        .replace(/(dsh-novel-writer@)\d+\.\d+\.\d+/g, (_m, a) => a + NEW)
-        .replace(/(DSH_NOVEL_WRITER_VERSION=)\d+\.\d+\.\d+/g, (_m, a) => a + NEW);
-      const before = dText.replace(/\d+\.\d+\.\d+/g, '<V>');
-      const after = out.replace(/\d+\.\d+\.\d+/g, '<V>');
+        .replace(/(dsh-novel-writer@)\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?/g, (_m, a) => a + NEW)
+        .replace(/(DSH_NOVEL_WRITER_VERSION=)\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?/g, (_m, a) => a + NEW);
+      const before = dText.replace(SEMVER_GLOBAL_RE, '<V>');
+      const after = out.replace(SEMVER_GLOBAL_RE, '<V>');
       if (before !== after) { console.error('✗ Dockerfile 除版本号外还有改动，已中止（请人工检查）'); process.exit(1); }
       writeFileSync(dockerPath, out, 'utf8');
     }
@@ -156,7 +158,7 @@ if (pageMissing.length) changes.push(`⚠ 不存在的页面：${pageMissing.joi
   const p = join(docsDir, 'index.html');
   if (existsSync(p)) {
     const t = readFileSync(p, 'utf8');
-    const re = /(<span class="brand__ver">v?)(\d+\.\d+\.\d+)(<\/span>)/g;
+    const re = /(<span class="brand__ver">v?)(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)(<\/span>)/g;
     const found = [...t.matchAll(re)];
     if (found.length === 0) changes.push('⚠ docs/index.html 未找到可见版本徽章（brand__ver），请人工确认');
     else if (found.every((m) => m[2] === NEW)) changes.push(`docs/index.html 可见版本徽章已是 v${NEW} ✓`);
@@ -174,7 +176,7 @@ if (pageMissing.length) changes.push(`⚠ 不存在的页面：${pageMissing.joi
   const p = join(docsDir, 'tools', 'index.html');
   if (existsSync(p)) {
     const t = readFileSync(p, 'utf8');
-    const re = /(<p class="doc__version">当前版本 <code>)(\d+\.\d+\.\d+)(<\/code>)/g;
+    const re = /(<p class="doc__version">当前版本 <code>)(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)(<\/code>)/g;
     const found = [...t.matchAll(re)];
     if (found.length === 0) changes.push('⚠ docs/tools/index.html 未找到可见版本行（doc__version），请人工确认');
     else if (found.every((m) => m[2] === NEW)) changes.push(`docs/tools/index.html 可见版本行已是 ${NEW} ✓`);

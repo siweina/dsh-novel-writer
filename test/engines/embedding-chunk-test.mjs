@@ -96,7 +96,7 @@ function textHash(text) {
   return createHash("sha1").update(String(text)).digest("hex").slice(0, 16);
 }
 /** 旧索引条目：共享同一个哨兵向量 → 复用与否可用引用相等区分 */
-const SENTINEL_VEC = Object.freeze(Array.from({ length: 128 }, (_, i) => (i === 0 ? 1 : 0)));
+const SENTINEL_VEC = Object.freeze(Array.from({ length: 512 }, (_, i) => (i === 0 ? 1 : 0)));
 function oldIndexFrom(chunks) {
   return chunks.map((c) => ({ id: c.id, text: c.text, th: textHash(c.text), vec: SENTINEL_VEC }));
 }

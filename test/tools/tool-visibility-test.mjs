@@ -3,22 +3,22 @@
  *
  * 覆盖分组：
  *   A. 宿主 register(def, { when }) 可见性测试（同时覆盖可写与只读冻结 tools.register）
- *      1. ALL_TOOLS（22 个，含 novel_outline）注册均收到 options.when；非 ALL_TOOLS 合成探针保持 1 参调用且不被注入 when
- *      2. 无 state.json 时 22 个 when() 全返回 true
- *      3. writeSentenceState 关闭 3 个工具后零等待立即返回 false，其余 19 个返回 true
+ *      1. ALL_TOOLS（9 个正交工具）注册均收到 options.when；非 ALL_TOOLS 合成探针保持 1 参调用且不被注入 when
+ *      2. 无 state.json 时 9 个 when() 全返回 true
+ *      3. writeSentenceState 关闭 3 个工具后零等待立即返回 false，其余 6 个返回 true
  *      4. writeSentenceState 重开后零等待全部返回 true
- *      5. 防死锁：磁盘手写 novel_sentence_config:false 后配合 resetToolVisibilityCache() 仍恒为 true
+ *      5. 防死锁：磁盘手写 novel_system:false 后配合 resetToolVisibilityCache() 仍恒为 true
  *      6. state.enabled === false 隔离：所有工具 when() 仍全返回 true（总开关不误隐藏工具）
- *      7. Fail-open：损坏 JSON + resetToolVisibilityCache() 后 22 个 when() 全返回 true 且不抛异常
+ *      7. Fail-open：损坏 JSON + resetToolVisibilityCache() 后 9 个 when() 全返回 true 且不抛异常
  *      8. 路径切换隔离：切换 DSH_NOVEL_WRITER_STATE（文件 A → 文件 B）不调 resetToolVisibilityCache、不等待 300ms 即刻生效
- *      9. 系统提示词防悬空：有关闭工具且非 off 档时追加固定提示；全开或 off 档零注入
+ *      9. 系统提示词瘦身：默认 0 token；仅 fallbackPromptHint=true 时返回一行兜底，有关闭工具时追加防悬空提示
  *   B. MCP stdio 集成测试（真实 mcp/server.mjs 子进程 + 临时书库 + 临时 DSH_NOVEL_WRITER_STATE）
- *      1. 启动前禁用 3 工具 + 手写 novel_sentence_config:false → tools/list 返回 19 个工具，stdout 无非 JSON / 游离帧
- *      2. 同会话 tools/call novel_sentence_config set 重开 novel_plot → 紧接着 tools/list 立即返回 20 个工具
- *      3. 同会话直接调用被 state.json 禁用的 novel_import → 返回清晰 isError:true 文案（非协议错）
- *      4. --preset writing → tools/list 精确匹配 MCP_TOOL_PRESETS.writing；调用预设外 novel_delete_book 返回 isError:true 且提及 --preset writing
- *      5. --preset writing + state.json 禁用 novel_lexicon → tools/list 返回交集
- *      6. 未知预设 --preset nope → stderr 告警且回退 all（22 工具），关闭 stdin 后 exit 0
+ *      1. 启动前禁用 3 工具 + 手写 novel_system:false → tools/list 返回 6 个工具，stdout 无非 JSON / 游离帧
+ *      2. 同会话 tools/call novel_system config set 重开 novel_plot → 紧接着 tools/list 立即返回 7 个工具
+ *      3. 同会话直接调用被 state.json 禁用的 novel_library → 返回清晰 isError:true 文案（非协议错）
+ *      4. --preset writing → tools/list 精确匹配 MCP_TOOL_PRESETS.writing；调用预设外 novel_review 返回 isError:true 且提及 --preset writing
+ *      5. --preset writing + state.json 禁用 novel_bible → tools/list 返回交集
+ *      6. 未知预设 --preset nope → stderr 告警且回退 all（9 工具），关闭 stdin 后 exit 0
  *      7. 环境变量 DSH_NOVEL_WRITER_PRESET=revising → tools/list 精确匹配 MCP_TOOL_PRESETS.revising
  *
  * 隔离：
@@ -102,7 +102,7 @@ const PROMPTS = await import("../../lib/prompts.js");
 
 const { ALL_TOOLS, ALWAYS_VISIBLE_TOOLS, isToolVisibleSync, resetToolVisibilityCache, writeSentenceState } = CORE;
 const { apply } = PLUGIN;
-const { promptTextFor } = PROMPTS;
+const { buildSystemPromptText, FALLBACK_PROMPT_HINT } = PROMPTS;
 
 // 从 mcp/server.mjs 单一事实源提取 MCP_TOOL_PRESETS
 function loadServerPresets() {
@@ -295,9 +295,9 @@ try {
     ["只读冻结 tools.register", frozenCalls, frozenByName]
   ];
 
-  await check("A1: 22 个 ALL_TOOLS（含 novel_outline）均收到 options.when；非 ALL_TOOLS 合成探针保持 1 参调用", () => {
-    assert.equal(ALL_TOOLS.length, 22);
-    assert.ok(ALL_TOOLS.includes("novel_outline"), "ALL_TOOLS 必须包含 novel_outline");
+  await check("A1: 9 个 ALL_TOOLS 均收到 options.when；非 ALL_TOOLS 合成探针保持 1 参调用", () => {
+    assert.equal(ALL_TOOLS.length, 9);
+    assert.ok(ALL_TOOLS.includes("novel_system"), "ALL_TOOLS 必须包含 novel_system");
     assert.equal(writableCtx.tools.register, originalRegister, "apply 结束后必须还原可写 tools.register");
     assert.equal(Object.isFrozen(frozenCtx.tools), true, "只读冻结 tools 对象保持冻结");
 
@@ -310,8 +310,8 @@ try {
         assert.equal(rec.argc, 2, `${label} ${name} 应以 2 参 register(def, { when }) 调用`);
         assert.ok(rec.options && typeof rec.options.when === "function", `${label} ${name} 必须收到 options.when 函数`);
       }
-      const outlineRec = byName.get("novel_outline");
-      assert.equal(typeof outlineRec?.options?.when, "function", `${label} novel_outline 必须收到 options.when`);
+      const systemRec = byName.get("novel_system");
+      assert.equal(typeof systemRec?.options?.when, "function", `${label} novel_system 必须收到 options.when`);
     }
 
     assert.equal(typeof capturedAuditedRegister, "function", "应捕获审计包装 auditedRegister");
@@ -339,7 +339,7 @@ try {
     assert.deepEqual(probeCalls[1].options, { keep: true }, "非 ALL_TOOLS 探针原有 options 不得被注入 when");
   });
 
-  await check("A2: 无 state.json 时全部 22 个 when() 返回 true", () => {
+  await check("A2: 无 state.json 时全部 9 个 when() 返回 true", () => {
     assert.equal(existsSync(STATE_A), false, "测试前不应存在 state.json");
     resetToolVisibilityCache();
     for (const [label, , byName] of harnesses) {
@@ -349,9 +349,9 @@ try {
     }
   });
 
-  await check("A3: writeSentenceState 关闭 3 个工具后零等待立即返回 false，其余 19 个返回 true", async () => {
-    const offTools = ["novel_plot", "novel_import", "novel_outline"];
-    await writeSentenceState({ tools: { novel_plot: false, novel_import: false, novel_outline: false } });
+  await check("A3: writeSentenceState 关闭 3 个工具后零等待立即返回 false，其余 6 个返回 true", async () => {
+    const offTools = ["novel_plot", "novel_library", "novel_review"];
+    await writeSentenceState({ tools: { novel_plot: false, novel_library: false, novel_review: false } });
     // 零等待（不 sleep），直接校验
     for (const [label, , byName] of harnesses) {
       let falseCount = 0;
@@ -367,12 +367,12 @@ try {
         }
       }
       assert.equal(falseCount, 3);
-      assert.equal(trueCount, 19);
+      assert.equal(trueCount, 6);
     }
   });
 
   await check("A4: writeSentenceState 重开 3 个工具后零等待全部返回 true", async () => {
-    await writeSentenceState({ tools: { novel_plot: true, novel_import: true, novel_outline: true } });
+    await writeSentenceState({ tools: { novel_plot: true, novel_library: true, novel_review: true } });
     // 零等待（不 sleep），直接校验
     for (const [label, , byName] of harnesses) {
       for (const name of ALL_TOOLS) {
@@ -381,13 +381,13 @@ try {
     }
   });
 
-  await check("A5: 防死锁：磁盘手写 novel_sentence_config:false + novel_plot:false 后 novel_sentence_config 恒返回 true", () => {
-    assert.ok(ALWAYS_VISIBLE_TOOLS.includes("novel_sentence_config"), "ALWAYS_VISIBLE_TOOLS 必须包含 novel_sentence_config");
-    writeFileSync(STATE_A, JSON.stringify({ tools: { novel_sentence_config: false, novel_plot: false } }), "utf8");
+  await check("A5: 防死锁：磁盘手写 novel_system:false + novel_plot:false 后 novel_system 恒返回 true", () => {
+    assert.ok(ALWAYS_VISIBLE_TOOLS.includes("novel_system"), "ALWAYS_VISIBLE_TOOLS 必须包含 novel_system");
+    writeFileSync(STATE_A, JSON.stringify({ tools: { novel_system: false, novel_plot: false } }), "utf8");
     resetToolVisibilityCache();
-    assert.equal(isToolVisibleSync("novel_sentence_config"), true);
+    assert.equal(isToolVisibleSync("novel_system"), true);
     for (const [label, , byName] of harnesses) {
-      assert.equal(byName.get("novel_sentence_config").options.when(), true, `${label} novel_sentence_config 必须防死锁恒返回 true`);
+      assert.equal(byName.get("novel_system").options.when(), true, `${label} novel_system 必须防死锁恒返回 true`);
       assert.equal(byName.get("novel_plot").options.when(), false, `${label} novel_plot 应返回 false`);
       for (const name of ALL_TOOLS) {
         if (name !== "novel_plot") {
@@ -400,7 +400,7 @@ try {
   await check("A6: state.enabled === false 隔离：所有工具（含非句式与句式工具）when() 仍全部返回 true", async () => {
     rmSync(STATE_A, { force: true });
     await writeSentenceState({ enabled: false, tools: {} });
-    const spotlight = ["novel_books", "novel_read", "novel_plot", "novel_chapter_brief", "novel_sentence_config"];
+    const spotlight = ["novel_library", "novel_brief", "novel_plot", "novel_system"];
     for (const [label, , byName] of harnesses) {
       for (const name of spotlight) {
         assert.equal(byName.get(name).options.when(), true, `${label} enabled=false 时 ${name}.when() 仍必须为 true`);
@@ -411,7 +411,7 @@ try {
     }
   });
 
-  await check("A7: Fail-open：state.json 损坏 JSON + resetToolVisibilityCache() 后全部 22 个 when() 返回 true 且不抛异常", () => {
+  await check("A7: Fail-open：state.json 损坏 JSON + resetToolVisibilityCache() 后全部 9 个 when() 返回 true 且不抛异常", () => {
     writeFileSync(STATE_A, "{not valid json", "utf8");
     resetToolVisibilityCache();
     for (const [label, , byName] of harnesses) {
@@ -432,66 +432,51 @@ try {
     // 预热 A 缓存并核对 A 状态
     for (const [label, , byName] of harnesses) {
       assert.equal(byName.get("novel_plot").options.when(), false, `${label} 文件 A 中 novel_plot 应为 false`);
-      assert.equal(byName.get("novel_import").options.when(), true, `${label} 文件 A 中 novel_import 应为 true`);
+      assert.equal(byName.get("novel_library").options.when(), true, `${label} 文件 A 中 novel_library 应为 true`);
     }
 
-    // 写入文件 B（开 novel_plot，关 novel_import）
-    writeFileSync(STATE_B, JSON.stringify({ tools: { novel_plot: true, novel_import: false } }), "utf8");
+    // 写入文件 B（开 novel_plot，关 novel_library）
+    writeFileSync(STATE_B, JSON.stringify({ tools: { novel_plot: true, novel_library: false } }), "utf8");
     // 切换环境变量到文件 B，刻意不调用 resetToolVisibilityCache()、不等待 300ms
     process.env.DSH_NOVEL_WRITER_STATE = STATE_B;
 
     for (const [label, , byName] of harnesses) {
       assert.equal(byName.get("novel_plot").options.when(), true, `${label} 切到文件 B 后 novel_plot 应即刻为 true`);
-      assert.equal(byName.get("novel_import").options.when(), false, `${label} 切到文件 B 后 novel_import 应即刻为 false`);
+      assert.equal(byName.get("novel_library").options.when(), false, `${label} 切到文件 B 后 novel_library 应即刻为 false`);
       for (const name of ALL_TOOLS) {
-        if (name !== "novel_import") {
+        if (name !== "novel_library") {
           assert.equal(byName.get(name).options.when(), true, `${label} 文件 B 中 ${name} 应为 true`);
         }
       }
     }
   });
 
-  await check("A9: 系统提示词防悬空：有关闭工具且非 off 档时追加固定提示；全开或 off 档零注入", async () => {
+  await check("A9: 系统提示词瘦身：默认 0 token，fallback 仅一行且关闭工具时追加防悬空提示", async () => {
     const section = promptSections.find((s) => s.name === "novel-writing");
     assert.ok(section && typeof section.text === "function", "必须注册 novel-writing 动态 systemPrompt section");
 
     process.env.DSH_NOVEL_WRITER_STATE = STATE_A;
     rmSync(STATE_A, { force: true });
 
-    // ① 全开时与 promptTextFor(...) 逐字一致（不附带任何关闭提示）
-    await writeSentenceState({ enabled: true, systemPromptMode: "brief", promptScene: "general", leanWorkflow: false, tools: {} });
-    assert.equal(section.text(), promptTextFor("brief", "general", false), "全开 brief 档不应注入额外提示");
-    await writeSentenceState({ systemPromptMode: "full", promptScene: "writing", leanWorkflow: false });
-    assert.equal(section.text(), promptTextFor("full", "writing", false), "全开 full+writing 档不应注入额外提示");
-    await writeSentenceState({ leanWorkflow: true });
-    assert.equal(section.text(), promptTextFor("full", "writing", true), "全开 leanWorkflow 不应注入额外提示");
+    await writeSentenceState({ enabled: true, features: { fallbackPromptHint: false }, tools: {} });
+    assert.equal(section.text(), "", "默认 fallbackPromptHint=false 时必须返回空串");
 
-    // ② 关掉任意非豁免工具后（brief / full / lean）均追加防悬空固定提示
-    await writeSentenceState({ systemPromptMode: "brief", leanWorkflow: false, tools: { novel_chapter_brief: false } });
-    const briefClosed = section.text();
-    assert.ok(briefClosed.startsWith(promptTextFor("brief", "general", false)), "关闭工具后仍保留原 brief 文本");
-    assert.ok(briefClosed.includes("未提供的工具不要调用") && briefClosed.includes("novel_sentence_config"), "brief 档应追加防悬空提示：" + briefClosed);
+    await writeSentenceState({ features: { fallbackPromptHint: true }, tools: {} });
+    assert.equal(section.text(), FALLBACK_PROMPT_HINT, "全开时只返回一行兜底提示");
 
-    await writeSentenceState({ systemPromptMode: "full", promptScene: "writing", leanWorkflow: false });
-    const writingClosed = section.text();
-    assert.ok(writingClosed.startsWith(promptTextFor("full", "writing", false)));
-    assert.ok(writingClosed.includes("未提供的工具不要调用") && writingClosed.includes("novel_sentence_config"));
+    await writeSentenceState({ features: { fallbackPromptHint: true }, tools: { novel_library: false } });
+    const closed = section.text();
+    assert.ok(closed.startsWith(FALLBACK_PROMPT_HINT), "关闭工具后仍保留一行兜底提示");
+    assert.ok(closed.includes("未提供的工具不要调用") && closed.includes("novel_system"), "fallback 开启时应追加防悬空提示：" + closed);
 
-    await writeSentenceState({ leanWorkflow: true });
-    const leanClosed = section.text();
-    assert.ok(leanClosed.startsWith(promptTextFor("full", "writing", true)));
-    assert.ok(leanClosed.includes("未提供的工具不要调用"));
+    await writeSentenceState({ features: { fallbackPromptHint: false }, tools: { novel_library: false } });
+    assert.equal(section.text(), "", "fallback 关闭时即使有工具关闭也必须保持 0 token");
 
-    // ③ off 档：即使有关闭工具也绝不能复活空 section
-    await writeSentenceState({ systemPromptMode: "off", leanWorkflow: false });
-    assert.equal(section.text(), "", "off 档即使关闭了工具也必须返回空串");
+    await writeSentenceState({ enabled: false, features: { fallbackPromptHint: true }, tools: { novel_library: true } });
+    assert.equal(section.text(), FALLBACK_PROMPT_HINT, "仅总开关关闭不应改变 fallback 提示");
 
-    // ④ enabled=false（仅总开关关闭，tools 全开）或磁盘手写 novel_sentence_config:false 均不误触发
-    await writeSentenceState({ enabled: false, systemPromptMode: "brief", promptScene: "general", leanWorkflow: false, tools: { novel_chapter_brief: true } });
-    assert.equal(section.text(), promptTextFor("brief", "general", false), "仅总开关关闭不应触发工具关闭提示");
-
-    writeFileSync(STATE_A, JSON.stringify({ systemPromptMode: "brief", tools: { novel_sentence_config: false } }), "utf8");
-    assert.equal(section.text(), promptTextFor("brief", "general", false), "仅手写防死锁工具 novel_sentence_config:false 不应触发关闭提示");
+    writeFileSync(STATE_A, JSON.stringify({ features: { fallbackPromptHint: true }, tools: { novel_system: false } }), "utf8");
+    assert.equal(section.text(), FALLBACK_PROMPT_HINT, "novel_system 恒可见，不应触发工具关闭提示");
   });
 
   // =========================================================================
@@ -504,9 +489,9 @@ try {
   writeFileSync(stateMcp1, JSON.stringify({
     tools: {
       novel_plot: false,
-      novel_import: false,
-      novel_delete_book: false,
-      novel_sentence_config: false
+      novel_library: false,
+      novel_review: false,
+      novel_system: false
     }
   }), "utf8");
 
@@ -516,46 +501,46 @@ try {
     assert.equal(init1.result?.protocolVersion, "2025-11-25");
     s1.notify("notifications/initialized");
 
-    await check("B1: 启动前禁用 3 工具并手写 novel_sentence_config:false → tools/list 返回 19 工具且 stdout 纯净", async () => {
+    await check("B1: 启动前禁用 3 工具并手写 novel_system:false → tools/list 返回 6 工具且 stdout 纯净", async () => {
       const list1 = await s1.request("tools/list");
       const names1 = (list1.result?.tools ?? []).map((t) => t.name);
-      assert.equal(names1.length, 19, `应返回 19 个工具，实测 ${names1.length}`);
+      assert.equal(names1.length, 6, `应返回 6 个工具，实测 ${names1.length}`);
       assert.equal(names1.includes("novel_plot"), false);
-      assert.equal(names1.includes("novel_import"), false);
-      assert.equal(names1.includes("novel_delete_book"), false);
-      assert.equal(names1.includes("novel_sentence_config"), true, "novel_sentence_config 必须防死锁保持可见");
+      assert.equal(names1.includes("novel_library"), false);
+      assert.equal(names1.includes("novel_review"), false);
+      assert.equal(names1.includes("novel_system"), true, "novel_system 必须防死锁保持可见");
       assert.equal(s1.badLines.length, 0, `stdout 不得有非 JSON 行：${s1.badLines.join(" | ")}`);
       assert.equal(s1.stray.length, 0, `不得有未请求的游离通知帧：${JSON.stringify(s1.stray)}`);
     });
 
-    await check("B2: 同会话 novel_sentence_config set 重开 novel_plot → 紧接着 tools/list 立即返回 20 个工具", async () => {
+    await check("B2: 同会话 novel_system config set 重开 novel_plot → 紧接着 tools/list 立即返回 7 个工具", async () => {
       const setRes = await s1.request("tools/call", {
-        name: "novel_sentence_config",
-        arguments: { action: "set", tools: { novel_plot: true } }
+        name: "novel_system",
+        arguments: { action: "config", configAction: "set", tools: { novel_plot: true } }
       });
       assert.equal(setRes.error, void 0, `set 不得返回协议错：${JSON.stringify(setRes.error)}`);
       assert.notEqual(setRes.result?.isError, true, `set 不得失败：${toolText(setRes)}`);
 
       const list2 = await s1.request("tools/list");
       const names2 = (list2.result?.tools ?? []).map((t) => t.name);
-      assert.equal(names2.length, 20, `重开 novel_plot 后应立即返回 20 个工具，实测 ${names2.length}`);
+      assert.equal(names2.length, 7, `重开 novel_plot 后应立即返回 7 个工具，实测 ${names2.length}`);
       assert.equal(names2.includes("novel_plot"), true, "tools/list 必须立即包含重开的 novel_plot");
-      assert.equal(names2.includes("novel_import"), false);
-      assert.equal(names2.includes("novel_delete_book"), false);
-      assert.equal(names2.includes("novel_sentence_config"), true);
+      assert.equal(names2.includes("novel_library"), false);
+      assert.equal(names2.includes("novel_review"), false);
+      assert.equal(names2.includes("novel_system"), true);
       assert.equal(s1.badLines.length, 0);
       assert.equal(s1.stray.length, 0);
     });
 
-    await check("B3: 直接调用被 state.json 禁用的 novel_import → 返回清晰 isError:true 文案（非协议错）", async () => {
+    await check("B3: 直接调用被 state.json 禁用的 novel_library → 返回清晰 isError:true 文案（非协议错）", async () => {
       const impRes = await s1.request("tools/call", {
-        name: "novel_import",
-        arguments: { src: join(LIB_ROOT, "novels", "测试书") }
+        name: "novel_library",
+        arguments: { action: "books" }
       });
       assert.equal(impRes.error, void 0, "禁用工具应走工具执行错误 isError:true 而非协议错");
-      assert.equal(impRes.result?.isError, true, "被禁用的 novel_import 必须返回 isError: true");
+      assert.equal(impRes.result?.isError, true, "被禁用的 novel_library 必须返回 isError:true");
       const text = toolText(impRes);
-      assert.ok(text.includes("novel_import"), `错误文案应点名 novel_import：${text}`);
+      assert.ok(text.includes("novel_library"), `错误文案应点名 novel_library：${text}`);
       assert.ok(text.includes("关闭"), `错误文案应说明已关闭：${text}`);
       assert.equal(s1.badLines.length, 0);
       assert.equal(s1.stray.length, 0);
@@ -569,7 +554,7 @@ try {
     });
   }
 
-  await check("B4: --preset writing → tools/list 精确匹配 MCP_TOOL_PRESETS.writing；调用预设外 novel_delete_book 返回 isError:true", async () => {
+  await check("B4: --preset writing → tools/list 精确匹配 MCP_TOOL_PRESETS.writing；调用预设外 novel_review 返回 isError:true", async () => {
     const stateB4 = join(TMP_DIR, "mcp-b4", "state.json");
     mkdirSync(dirname(stateB4), { recursive: true });
     const s4 = startServer({ args: ["--preset", "writing"], stateFile: stateB4 });
@@ -582,14 +567,14 @@ try {
       assert.deepEqual(sorted(names), sorted(MCP_TOOL_PRESETS.writing));
 
       const outRes = await s4.request("tools/call", {
-        name: "novel_delete_book",
-        arguments: { action: "list" }
+        name: "novel_review",
+        arguments: { action: "plan", book: "测试书", chapter: "1" }
       });
       assert.equal(outRes.error, void 0, "预设外调用应返回 isError:true 结果而非协议错");
       assert.equal(outRes.result?.isError, true);
       const text = toolText(outRes);
       assert.ok(text.includes("--preset writing"), `预设外拒接文案应提及 --preset writing：${text}`);
-      assert.ok(text.includes("novel_delete_book"), `预设外拒接文案应提及工具名：${text}`);
+      assert.ok(text.includes("novel_review"), `预设外拒接文案应提及工具名：${text}`);
     } finally {
       const exit4 = await s4.stop();
       assert.equal(exit4.code, 0, `s4 exit=${exit4.code}`);
@@ -598,18 +583,18 @@ try {
     }
   });
 
-  await check("B5: --preset writing 且 state.json 关闭 novel_lexicon → tools/list 返回预设与开关的交集", async () => {
+  await check("B5: --preset writing 且 state.json 关闭 novel_bible → tools/list 返回预设与开关的交集", async () => {
     const stateB5 = join(TMP_DIR, "mcp-b5", "state.json");
     mkdirSync(dirname(stateB5), { recursive: true });
-    writeFileSync(stateB5, JSON.stringify({ tools: { novel_lexicon: false } }), "utf8");
+    writeFileSync(stateB5, JSON.stringify({ tools: { novel_bible: false } }), "utf8");
     const s5 = startServer({ args: ["--preset", "writing"], stateFile: stateB5 });
     try {
       await s5.request("initialize", { protocolVersion: "2025-11-25", capabilities: {} });
       s5.notify("notifications/initialized");
       const listRes = await s5.request("tools/list");
       const names = (listRes.result?.tools ?? []).map((t) => t.name);
-      const expected = MCP_TOOL_PRESETS.writing.filter((n) => n !== "novel_lexicon");
-      assert.equal(names.includes("novel_lexicon"), false, "交集清单不得包含被 state.json 禁用的 novel_lexicon");
+      const expected = MCP_TOOL_PRESETS.writing.filter((n) => n !== "novel_bible");
+      assert.equal(names.includes("novel_bible"), false, "交集清单不得包含被 state.json 禁用的 novel_bible");
       assert.equal(names.length, expected.length);
       assert.deepEqual(sorted(names), sorted(expected));
     } finally {
@@ -620,7 +605,7 @@ try {
     }
   });
 
-  await check("B6: 未知预设 --preset nope → stderr 出现告警且回退 all（22 工具），关闭 stdin 后 exit 0", async () => {
+  await check("B6: 未知预设 --preset nope → stderr 出现告警且回退 all（9 工具），关闭 stdin 后 exit 0", async () => {
     const stateB6 = join(TMP_DIR, "mcp-b6", "state.json");
     mkdirSync(dirname(stateB6), { recursive: true });
     const s6 = startServer({ args: ["--preset", "nope"], stateFile: stateB6 });
@@ -630,7 +615,7 @@ try {
       s6.notify("notifications/initialized");
       const listRes = await s6.request("tools/list");
       const names = (listRes.result?.tools ?? []).map((t) => t.name);
-      assert.equal(names.length, 22);
+      assert.equal(names.length, 9);
       assert.deepEqual(sorted(names), sorted(ALL_TOOLS));
     } finally {
       exit6 = await s6.stop();

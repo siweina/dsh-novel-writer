@@ -844,56 +844,8 @@ const cardRender = runRender(reactStub.createElement(slotRegistered.component, {
 if (cardRender.components < 1 || cardRender.nodes < 3) fail("设置卡片组件体未执行（components=" + cardRender.components + " nodes=" + cardRender.nodes + "）");
 console.log("设置卡片渲染: 组件数 " + cardRender.components + " | vnode 节点 " + cardRender.nodes + " ✓");
 
-// ---------------------------------------------------------------------------
-// v7：非完整档不渲染场景行；完整档可点且仍提交原 promptScene。
-// 这是 IA 规格替代 v5.1.1 的“非 full 场景恒可点”，不是删除行为覆盖。
-const segButtonsOf = (stats) => (stats.buttons || []).filter((b) => {
-  const cls = String(b.props.className || "");
-  if (cls.includes("nwHomeTab")) return false;
-  return cls.includes("nwSegBtn") || b.props.role === "tab";
-});
-const SCENE_LABELS = ["通用", "写新章", "改稿", "审计", "建资料"];
-const MODE_LABELS = ["关闭", "精简", "完整"];
-for (const mode of ["off", "brief"]) {
-  controller.set({ view: "main", homeTab: "ai", loading: false, systemPromptMode: mode, promptScene: "general" }, { silent: true });
-  const rendered = renderLog[renderLog.length - 1].stats;
-  const btns = segButtonsOf(rendered);
-  if (btns.length !== 3) fail("非完整档只应显示 3 个档位按钮：" + mode + " / " + btns.length);
-  if (rendered.text.includes("提示词场景")) fail("非完整档不应渲染场景行：" + mode);
-  for (const b of btns) if (b.props.disabled === true) fail("非加载态档位按钮不可禁用");
-}
-controller.set({ view: "main", homeTab: "ai", systemPromptMode: "full", promptScene: "general", loading: false }, { silent: true });
-const fullRender = renderLog[renderLog.length - 1].stats;
-const fullBtns = segButtonsOf(fullRender);
-if (fullBtns.length !== 8) fail("完整档应显示 3+5 个分段按钮");
-const sceneBtns = fullBtns.filter((b) => SCENE_LABELS.includes(vnodeText(b).trim()));
-if (sceneBtns.length !== 5) fail("完整档缺少场景按钮");
-for (const b of fullBtns) {
-  if (b.props.disabled === true) fail("完整档非加载态分段按钮不应禁用");
-  if (typeof b.props.onClick !== "function") fail("完整档分段按钮缺少回调");
-}
-const probe = [];
-const probeRender = runRender(reactStub.createElement(panelRender.element.type, {
-  controller,
-  toggle: (patch) => probe.push(patch),
-  onOpenPanel: () => {}
-}));
-const probeSegs = segButtonsOf(probeRender);
-const writingBtn = probeSegs.find((b) => vnodeText(b).trim() === "写新章");
-if (!writingBtn) fail("探针渲染后找不到「写新章」按钮（找到：" + probeSegs.map((b) => vnodeText(b).trim()).join("/") + "）");
-writingBtn.props.onClick();
-if (probe.length !== 1 || probe[0].promptScene !== "writing") {
-  fail("点击场景按钮未提交 promptScene=writing（实际 " + JSON.stringify(probe) + "）");
-}
-// 选中态：回退实现用 nwSegBtnOn 类；官方控件用 aria-selected
-const currentBtn = probeSegs.find((b) => (String(b.props.className || "").includes("nwSegBtnOn") || b.props["aria-selected"] === "true") && SCENE_LABELS.includes(vnodeText(b).trim()));
-if (currentBtn && vnodeText(currentBtn).trim() !== "通用") fail("当前场景高亮错位：" + vnodeText(currentBtn).trim());
-controller.set({ loading: true }, { silent: true });
-for (const b of segButtonsOf(renderLog[renderLog.length - 1].stats)) {
-  if (!b.props.disabled) fail("加载态分段按钮必须禁用");
-}
-controller.set({ loading: false }, { silent: true });
-console.log("v7 提示词场景：off/brief 隐藏 | full 8 个可用按钮 | 写新章提交原 promptScene | loading 禁用 ✓");
+// v9.0.0：systemPromptMode / promptScene / leanWorkflow 已物理退役；
+// 主 systemPrompt 默认 0 token，仅 fallbackPromptHint 控制一行兜底提示（下方功能页断言覆盖）。
 
 // 主页 IA 与共享外壳：v7.6.0 4 标签工作区分组，真实入口保留，纯 UI 折叠不增加 controller 写状态。
 const navEntriesOf = (stats) => stats.buttons.filter((b) => String(b.props.className || "").split(/\s+/).includes("nwNavEntry"));
@@ -975,20 +927,18 @@ const unknownStorageRender = runRender(reactStub.createElement(panelRender.eleme
 if (unknownStorageRender.buttons.filter((b) => String(b.props.className || "").includes("nwStorageBtn")).some((b) => !b.props.disabled)) fail("路径未知时存储操作必须禁用");
 console.log("v7 存储位置：打开/复制调用既有 controller | 两条路径映射正确 | 未知路径禁用 ✓");
 
-// v7-A + v7.6.0：5 工作流分类（21 工具 + 5 组全部 = 26 开关）、场景预设、工具搜索、批量开关、loading 与导航行为。
+// v9.0.0：UI 仅展示 8 个可切换工具；novel_system 恒可见，不进入开关分组。
 const aTools = {
-  library: ["novel_books", "novel_chapters", "novel_read", "novel_import"],
-  writing: ["novel_chapter_brief", "novel_new_chapter", "novel_draft", "novel_outline"],
-  style: ["novel_sentence_analysis", "novel_style_check", "novel_style_report", "novel_fix_plan", "novel_keywords"],
-  story: ["novel_settings", "novel_lexicon", "novel_plot", "novel_summary", "novel_continuity_check", "novel_semantic_search"],
-  system: ["novel_diagnose", "novel_delete_book"]
+  library: ["novel_library"],
+  writing: ["novel_brief", "novel_write"],
+  style: ["novel_review", "novel_style"],
+  story: ["novel_bible", "novel_plot", "novel_search"]
 };
 const aGroupLabels = {
-  library: "书库与阅读",
-  writing: "创作与起草",
-  style: "文风与改稿",
-  story: "设定与连贯",
-  system: "诊断与维护"
+  library: "书库与章节",
+  writing: "开写与正文",
+  style: "质检与文风",
+  story: "资料、结构与检索"
 };
 const aPatches = [], aActions = [];
 let aSnapshot = Object.assign({}, controller.getSnapshot(), {
@@ -1012,21 +962,21 @@ const aSwitches = (stats) => stats.buttons.filter((b) => b.props.role === "switc
 const aSwitch = (stats, label) => aSwitches(stats).find((b) => b.props["aria-label"] === label);
 const aChecked = (button) => String(button.props["aria-checked"]) === "true";
 let aStats = aRender();
-// v7.3.1 修（#81）+ v7.6.0：21 个工具 + 5 个工作流分类全部开关 = 26 个开关
-if (aSwitches(aStats).length !== 26) fail("工具页应有 21 个工具开关 + 5 个全部开关，实际 " + aSwitches(aStats).length);
-// v7.3.1 修（#81）：首页「工具开关」计数分母必须同步变成 21，且与工具页行数同源（TOOL_GROUPS 现算）。
+// v9.0.0：8 个可切换工具 + 4 个分组全部开关 = 12 个开关。
+if (aSwitches(aStats).length !== 12) fail("工具页应有 8 个工具开关 + 4 个全部开关，实际 " + aSwitches(aStats).length);
+// 首页「工具开关」计数分母与工具页行数同源。
 {
   const aHome = aRender({ view: "main", homeTab: "ai", tools: {} });
   const toolsNav = aHome.buttons.find((b) => String(b.props.className || "").includes("nwNavEntry") && vnodeText(b).startsWith("工具开关"));
   const toolsCount = toolsNav ? String((vnodeText(toolsNav).match(/(\d+)\/(\d+)/) || [])[0]) : "";
-  if (toolsCount !== "21/21") fail("首页「工具开关」计数应为 21/21（分母 = 21 行），实际 " + JSON.stringify(toolsCount));
-  console.log("v7.3.1 #81：工具页工具行 " + (aSwitches(aStats).length - 5) + " 行（另含 5 个分类全部开关）；首页工具计数 " + toolsCount + " ✓");
+  if (toolsCount !== "8/8") fail("首页「工具开关」计数应为 8/8（分母 = 8 行），实际 " + JSON.stringify(toolsCount));
+  console.log("v9.0.0：工具页工具行 " + (aSwitches(aStats).length - 4) + " 行（另含 4 个分类全部开关）；首页工具计数 " + toolsCount + " ✓");
   aStats = aRender({ view: "tools", tools: {} });
 }
 if (aSwitches(aStats).some((b) => !aChecked(b))) fail("未配置的工具必须默认开启");
 if (aStats.classes.has("nwToolRowOn") || aStats.classes.has("nwToolGroupBadge") || aStats.classes.has("nwPlotBox")) fail("工具页仍有蓝底、关闭徽章或行内路径");
 if (!aStats.classes.has("nwGCard") || !aStats.classes.has("nwPref") || !aStats.classes.has("nwStorage")) fail("工具页未复用统一卡片、偏好行或存储折叠区");
-if (/tool\.novel_|novel_diagnose/.test(aStats.text) || !aStats.text.includes("生成可安全分享的插件诊断报告")) fail("诊断工具缺少人话文案");
+if (/tool\.novel_|novel_(diagnose|settings|style_report)/.test(aStats.text) || !aStats.text.includes("系统与诊断始终可用")) fail("工具页缺少人话文案或恒可见提示");
 if (aStats.buttons.filter((b) => String(b.props.className || "").includes("nwStorageBtn")).length !== 12) fail("工具页存储路径未按实际路径去重");
 for (const [group, names] of Object.entries(aTools)) {
   for (const mode of ["on", "off", "partial"]) {
@@ -1039,9 +989,9 @@ for (const [group, names] of Object.entries(aTools)) {
     if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify(expected)) fail("批量开关范围/目标改变：" + group + "/" + mode);
   }
 }
-aStats = aRender({ tools: { novel_diagnose: false } });
-aSwitch(aStats, "诊断报告").props.onClick();
-if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify({ tools: { novel_diagnose: true } })) fail("单工具开关未提交原 tools patch");
+aStats = aRender({ tools: { novel_style: false } });
+aSwitch(aStats, "文风画像").props.onClick();
+if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify({ tools: { novel_style: true } })) fail("单工具开关未提交原 tools patch");
 const aFold = aStats.buttons.find((b) => String(b.props.className || "").includes("nwToolGroupHeadBtn"));
 if (aFold.props["aria-expanded"] !== true) fail("分类折叠按钮缺少展开状态");
 aFold.props.onClick();
@@ -1053,13 +1003,13 @@ if (aActions.at(-1)[1].library !== false || aActions.at(-1)[1].writing !== true)
   const writePresetBtn = presetBtns(aStats).find((b) => vnodeText(b).trim() === "写新章");
   if (!writePresetBtn) fail("工具页缺少「写新章」预设按钮");
   writePresetBtn.props.onClick();
-  const writingTools = new Set(["novel_books", "novel_chapters", "novel_read", "novel_chapter_brief", "novel_new_chapter", "novel_draft", "novel_style_check", "novel_lexicon"]);
+  const writingTools = new Set(["novel_library", "novel_brief", "novel_write", "novel_bible", "novel_plot", "novel_search"]);
   const lastPresetPatch = aPatches.at(-1) && aPatches.at(-1).tools;
-  if (!lastPresetPatch || Object.keys(lastPresetPatch).length !== 21) fail("「写新章」预设应提交全部 21 个工具的开关状态");
+  if (!lastPresetPatch || Object.keys(lastPresetPatch).length !== 8) fail("「写新章」预设应提交全部 8 个可切换工具的开关状态");
   const enabledInPreset = Object.keys(lastPresetPatch).filter((k) => lastPresetPatch[k] === true);
   const disabledInPreset = Object.keys(lastPresetPatch).filter((k) => lastPresetPatch[k] === false);
-  if (enabledInPreset.length !== 8 || disabledInPreset.length !== 13 || enabledInPreset.some((k) => !writingTools.has(k))) {
-    fail("「写新章」预设应开启 8 个写作工具并关闭其余 13 个，实际开启：" + JSON.stringify(enabledInPreset));
+  if (enabledInPreset.length !== 6 || disabledInPreset.length !== 2 || enabledInPreset.some((k) => !writingTools.has(k))) {
+    fail("「写新章」预设应开启 6 个写作工具并关闭其余 2 个，实际开启：" + JSON.stringify(enabledInPreset));
   }
   const presetOnStats = aRender({ tools: lastPresetPatch, toolQuery: "" });
   const activePresets = presetBtns(presetOnStats).filter((b) => String(b.props.className || "").split(/\s+/).includes("nwPresetBtnOn"));
@@ -1070,15 +1020,15 @@ if (aActions.at(-1)[1].library !== false || aActions.at(-1)[1].writing !== true)
   if (!allPresetBtn) fail("工具页缺少「全部开启」预设按钮");
   allPresetBtn.props.onClick();
   const allOnPatch = aPatches.at(-1) && aPatches.at(-1).tools;
-  if (!allOnPatch || Object.keys(allOnPatch).length !== 21 || Object.values(allOnPatch).some((v) => v !== true)) {
-    fail("「全部开启」预设应将全部 21 个工具设为 true");
+  if (!allOnPatch || Object.keys(allOnPatch).length !== 8 || Object.values(allOnPatch).some((v) => v !== true)) {
+    fail("「全部开启」预设应将全部 8 个可切换工具设为 true");
   }
 
-  const searchDiag = aRender({ tools: {}, toolQuery: "诊断" });
-  if (!aSwitch(searchDiag, "诊断报告") || !aSwitch(searchDiag, "诊断与维护 · 全部") || aSwitches(searchDiag).length !== 2) {
-    fail("搜索「诊断」应仅展示诊断与维护组及诊断报告开关，实际开关数：" + aSwitches(searchDiag).length);
+  const searchStyle = aRender({ tools: {}, toolQuery: "文风" });
+  if (!aSwitch(searchStyle, "文风画像") || !aSwitch(searchStyle, "质检与文风 · 全部") || aSwitches(searchStyle).length !== 2) {
+    fail("搜索「文风」应仅展示文风与改稿组及文风画像开关，实际开关数：" + aSwitches(searchStyle).length);
   }
-  if (searchDiag.text.includes("书库与阅读") || searchDiag.text.includes("创作与起草")) {
+  if (searchStyle.text.includes("书库与章节") || searchStyle.text.includes("创作与起草")) {
     fail("搜索无匹配工具的分类必须隐藏");
   }
   const searchEmpty = aRender({ toolQuery: "不存在的神秘工具名xyz" });
@@ -1091,18 +1041,23 @@ if (aActions.at(-1)[1].library !== false || aActions.at(-1)[1].writing !== true)
 aStats = aRender({ loading: true });
 if (aSwitches(aStats).some((b) => !b.props.disabled)) fail("loading 时工具和全部开关必须禁用");
 aStats = aRender({ view: "features", loading: false, features: { semanticEmbedding: false } });
-// v7.3.0：功能页开关 6 → 7（新增「实时聊天写作」）
-if (aSwitches(aStats).length !== 7 || aStats.classes.has("nwSwitchWrap")) fail("功能页开关数或多余状态徽章错误");
+// v9.0.0：FEATURE_DEFAULTS 冻结为 8 项。
+if (aSwitches(aStats).length !== 8 || aStats.classes.has("nwSwitchWrap")) fail("功能页开关数或多余状态徽章错误");
 const aModelLink = aStats.buttons.find((b) => vnodeText(b) === "模型设置 ›");
 if (!aModelLink) fail("功能页缺少行尾模型设置按钮");
 aModelLink.props.onClick({ stopPropagation() {} });
 if (aActions.at(-1)[1] !== "model") fail("模型设置未打开 model 视图");
 aSwitch(aStats, "语义增强").props.onClick();
 if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify({ features: { semanticEmbedding: true } })) fail("功能开关未提交原 features patch");
+aStats = aRender({ view: "features", loading: false, features: { fallbackPromptHint: false } });
+const fallbackSwitch = aSwitch(aStats, "一行兜底提示");
+if (!fallbackSwitch || aChecked(fallbackSwitch)) fail("fallbackPromptHint 默认应关闭");
+fallbackSwitch.props.onClick();
+if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify({ features: { fallbackPromptHint: true } })) fail("fallbackPromptHint 开关 patch 改变");
 aStats = aRender({ loading: true });
 if (aSwitches(aStats).some((b) => !b.props.disabled)) fail("loading 时功能开关必须禁用");
 aStats = aRender({ view: "model", loading: false, features: { semanticEmbedding: false, semanticStyle: false }, embeddingStatus: { modelPresent: true, loaded: true } });
-if (aSwitches(aStats).length !== 3 || !aStats.classes.has("nwStorage") || !aStats.text.includes("可用 · 模型已加载")) fail("模型页缺少状态卡、三个子功能或存储折叠区");
+if (aSwitches(aStats).length !== 2 || !aStats.classes.has("nwStorage") || !aStats.text.includes("可用 · 模型已加载")) fail("模型页缺少状态卡、两个子功能或存储折叠区");
 if (aSwitches(aStats).some((b) => b.props.disabled)) fail("模型总开关关闭不应改变原子开关可编辑行为");
 aSwitch(aStats, "语义风格对比").props.onClick();
 if (JSON.stringify(aPatches.at(-1)) !== JSON.stringify({ features: { semanticStyle: true } })) fail("模型子功能开关 patch 改变");
@@ -1233,7 +1188,7 @@ console.log("v7-A：工具默认值/三组全开全关混合态/单工具 patch/
     }
   } finally {
     globalThis.fetch = savedFetch80;
-    controller.set({ enabled: true, autoAnalyze: true, systemPromptMode: "brief", promptScene: "general", leanWorkflow: false, tools: {}, features: {}, hostOk: true, saveFailed: false, revealMsg: "", revealErr: false, chatThreshold: null, chatThresholdDraft: null }, { silent: true });
+    controller.set({ enabled: true, autoAnalyze: true, tools: {}, features: {}, hostOk: true, saveFailed: false, revealMsg: "", revealErr: false, chatThreshold: null, chatThresholdDraft: null }, { silent: true });
   }
 }
 
@@ -1254,9 +1209,6 @@ console.log("v7-A：工具默认值/三组全开全关混合态/单工具 patch/
           ok: true,
           enabled: typeof body.enabled === "boolean" ? body.enabled : true,
           autoAnalyze: true,
-          systemPromptMode: "brief",
-          promptScene: "general",
-          leanWorkflow: false,
           chatThreshold: 400,
           tools: Object.assign({}, controller.getSnapshot().tools || {}, body.tools || {}),
           features: {}
@@ -1266,35 +1218,35 @@ console.log("v7-A：工具默认值/三组全开全关混合态/单工具 patch/
     return Promise.resolve({
       ok: true,
       status: 200,
-      json: () => Promise.resolve({ ok: true, enabled: true, autoAnalyze: true, systemPromptMode: "brief", promptScene: "general", leanWorkflow: false, chatThreshold: 400, tools: {}, features: {} })
+      json: () => Promise.resolve({ ok: true, enabled: true, autoAnalyze: true, chatThreshold: 400, tools: {}, features: {} })
     });
   };
   try {
     const realToggleDb = panelRender.element.props.toggle;
-    controller.set({ enabled: true, loading: false, saveFailed: false, hostOk: true, tools: { novel_plot: true, novel_import: true, novel_read: true, novel_outline: true }, features: {} }, { silent: true });
+    controller.set({ enabled: true, loading: false, saveFailed: false, hostOk: true, tools: { novel_plot: true, novel_bible: true, novel_search: true, novel_brief: true }, features: {} }, { silent: true });
 
     // ① 连续快速点 4 次纯 tools 开关：乐观状态立即生效，防抖窗口内合并成 1 次 POST /state（同键取末值）
     const p1 = realToggleDb({ tools: { novel_plot: false } });
-    const p2 = realToggleDb({ tools: { novel_import: false } });
-    const p3 = realToggleDb({ tools: { novel_read: false } });
+    const p2 = realToggleDb({ tools: { novel_bible: false } });
+    const p3 = realToggleDb({ tools: { novel_search: false } });
     const p4 = realToggleDb({ tools: { novel_plot: true } });
     const midTools = controller.getSnapshot().tools;
-    if (midTools.novel_plot !== true || midTools.novel_import !== false || midTools.novel_read !== false) {
+    if (midTools.novel_plot !== true || midTools.novel_bible !== false || midTools.novel_search !== false) {
       fail("v7.4.2 乐观更新必须立即生效，实际 tools=" + JSON.stringify(midTools));
     }
     if (postCalls.length !== 0) fail("v7.4.2 纯 tools 连点应在防抖窗口内暂缓发送，实际立刻发出了 " + postCalls.length + " 次");
     await Promise.all([p1, p2, p3, p4]);
     if (postCalls.length !== 1) fail("v7.4.2 连续 4 次纯 tools 切换应合并为 1 次 POST /state，实际 " + postCalls.length + " 次");
-    if (JSON.stringify(postCalls[0].tools) !== JSON.stringify({ novel_plot: true, novel_import: false, novel_read: false })) {
+    if (JSON.stringify(postCalls[0].tools) !== JSON.stringify({ novel_plot: true, novel_bible: false, novel_search: false })) {
       fail("v7.4.2 合并载荷不符预期：" + JSON.stringify(postCalls[0]));
     }
 
     // ② 防抖窗口内遇到非 tools patch：立刻打包发出，不拆请求、不丢排队中的 tools
     postCalls.length = 0;
-    const q1 = realToggleDb({ tools: { novel_outline: false } });
+    const q1 = realToggleDb({ tools: { novel_brief: false } });
     const q2 = realToggleDb({ enabled: false });
     await Promise.all([q1, q2]);
-    if (postCalls.length !== 1 || postCalls[0].enabled !== false || postCalls[0].tools?.novel_outline !== false) {
+    if (postCalls.length !== 1 || postCalls[0].enabled !== false || postCalls[0].tools?.novel_brief !== false) {
       fail("v7.4.2 非 tools 修改应立即把排队 tools 一并合并提交，实际：" + JSON.stringify(postCalls));
     }
 
@@ -1316,17 +1268,17 @@ console.log("v7-A：工具默认值/三组全开全关混合态/单工具 patch/
     const { controller: uCtrl, toggle: uToggle } = unmountMain.opts.inject();
     for (let i = 0; i < 50 && uCtrl.getSnapshot().loading !== false; i += 1) await new Promise((r) => setImmediate(r));
     postCalls.length = 0;
-    const pu = uToggle({ tools: { novel_settings: false } });
+    const pu = uToggle({ tools: { novel_library: false } });
     if (postCalls.length !== 0) fail("v7.4.2 卸载前应在防抖期暂存，实际提前发了请求");
     for (const c of unmountCleanups) c();
     await pu;
-    if (postCalls.length !== 1 || postCalls[0].tools?.novel_settings !== false) {
+    if (postCalls.length !== 1 || postCalls[0].tools?.novel_library !== false) {
       fail("v7.4.2 ctx.effect 清理应立即 flush 排队中的 tools 修改，实际：" + JSON.stringify(postCalls));
     }
     console.log("v7.4.2：纯 tools 开关 350ms 防抖合并 / 混入非 tools 即刻打包 / 卸载自动 flush ✓");
   } finally {
     globalThis.fetch = savedFetchDb;
-    controller.set({ enabled: true, autoAnalyze: true, systemPromptMode: "brief", promptScene: "general", leanWorkflow: false, tools: {}, features: {}, hostOk: true, saveFailed: false, revealMsg: "", revealErr: false, chatThreshold: null, chatThresholdDraft: null }, { silent: true });
+    controller.set({ enabled: true, autoAnalyze: true, tools: {}, features: {}, hostOk: true, saveFailed: false, revealMsg: "", revealErr: false, chatThreshold: null, chatThresholdDraft: null }, { silent: true });
   }
 }
 

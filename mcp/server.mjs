@@ -2,7 +2,7 @@
 /**
  * dsh-novel-writer — stdio MCP 服务器
  *
- * 让 Claude Desktop / Cursor / 任何 MCP 客户端直接使用插件的 novel_* 工具（当前 22 个）。
+ * 让 Claude Desktop / Cursor / 任何 MCP 客户端直接使用插件的 novel_* 工具（当前 9 个）。
  * 实现方式：不复制任何业务逻辑——用 stub ctx 启动插件（lib/index.js 的 apply()），
  * 捕获它注册的 { name, description, parameters, execute, output } 工具定义，
  * 再把 MCP 的 tools/list / tools/call 映射到这些定义上。
@@ -17,7 +17,7 @@
  *   --root 缺省时读环境变量 DSH_NOVEL_WRITER_ROOT，再缺省用 process.cwd()。
  *   --preset 缺省时读环境变量 DSH_NOVEL_WRITER_PRESET，再缺省用 all；控制暴露的工具预设子集。
  *   --ui / DSH_NOVEL_WRITER_UI=1：同时启动独立 Web UI（URL 只写 stderr，绝不污染 stdout）；可用 --ui-port / DSH_NOVEL_WRITER_UI_PORT 指定端口（默认 0 自动分配）。
- *   v4.3.0：工具参数里的 root 必须落在 --root 之内；novel_import 的 src 同样默认限根内，
+ *   v4.3.0：工具参数里的 root 必须落在 --root 之内；novel_library(action="import") 的 src 同样默认限根内，
  *           确需导入外部目录时加 --allow-external-src。
  *   --ignore-plugin-load-error：插件 apply() 失败时不再直接 exit(1)，改为照常应答 initialize，
  *           此后每个请求回 -32603 说明原因（便于客户端看到 JSON-RPC 错误帧而不是"管道被关闭"）。
@@ -241,33 +241,48 @@ function resolveLibraryRoot(argv) {
 }
 
 // ---------------------------------------------------------------------------
-// 工具预设过滤（与 PROMPT_SCENES 对齐）：--preset > DSH_NOVEL_WRITER_PRESET > all
-// 每个预设均保留基础读写（novel_books/novel_chapters/novel_read）及防死锁的 novel_sentence_config。
+// 工具预设过滤：--preset > DSH_NOVEL_WRITER_PRESET > all
+// 每个预设均保留 novel_library 与防死锁的 novel_system。
 // ---------------------------------------------------------------------------
 const MCP_TOOL_PRESETS = Object.freeze({
   all: null,
   writing: Object.freeze([
-    "novel_books", "novel_chapters", "novel_read",
-    "novel_chapter_brief", "novel_new_chapter", "novel_draft",
-    "novel_style_check", "novel_lexicon", "novel_sentence_config"
+    "novel_library", "novel_brief", "novel_write", "novel_bible", "novel_plot", "novel_search", "novel_system"
   ]),
   revising: Object.freeze([
-    "novel_books", "novel_chapters", "novel_read",
-    "novel_fix_plan", "novel_style_check", "novel_continuity_check",
-    "novel_lexicon", "novel_sentence_config"
+    "novel_library", "novel_review", "novel_style", "novel_bible", "novel_search", "novel_system"
   ]),
   auditing: Object.freeze([
-    "novel_books", "novel_chapters", "novel_read",
-    "novel_style_report", "novel_style_check", "novel_sentence_analysis",
-    "novel_continuity_check", "novel_plot", "novel_semantic_search",
-    "novel_sentence_config"
+    "novel_library", "novel_review", "novel_style", "novel_plot", "novel_bible", "novel_search", "novel_system"
   ]),
   setup: Object.freeze([
-    "novel_books", "novel_chapters", "novel_read",
-    "novel_import", "novel_outline", "novel_settings",
-    "novel_plot", "novel_summary", "novel_lexicon",
-    "novel_sentence_config"
+    "novel_library", "novel_bible", "novel_plot", "novel_style", "novel_system"
   ])
+});
+
+// v9.0：旧工具名仅用于迁移提示；所有值冻结，避免运行时被改写。
+const LEGACY_TOOL_MIGRATION = Object.freeze({
+  novel_books: Object.freeze({ tool: "novel_library", usage: 'novel_library(action="books")' }),
+  novel_chapters: Object.freeze({ tool: "novel_library", usage: 'novel_library(action="chapters")' }),
+  novel_read: Object.freeze({ tool: "novel_library", usage: 'novel_library(action="read")' }),
+  novel_keywords: Object.freeze({ tool: "novel_search", usage: "novel_search（已淘汰独立高频词工具，请用语义检索或 novel_style）" }),
+  novel_new_chapter: Object.freeze({ tool: "novel_write", usage: 'novel_write(mode="chapter")' }),
+  novel_import: Object.freeze({ tool: "novel_library", usage: 'novel_library(action="import")' }),
+  novel_sentence_analysis: Object.freeze({ tool: "novel_style", usage: 'novel_style(action="analyze")' }),
+  novel_sentence_config: Object.freeze({ tool: "novel_system", usage: 'novel_system(action="config")' }),
+  novel_style_check: Object.freeze({ tool: "novel_review", usage: 'novel_review(action="check")' }),
+  novel_settings: Object.freeze({ tool: "novel_bible", usage: 'novel_bible(section="settings")' }),
+  novel_summary: Object.freeze({ tool: "novel_bible", usage: 'novel_bible(section="summary")' }),
+  novel_continuity_check: Object.freeze({ tool: "novel_review", usage: 'novel_review(action="continuity")' }),
+  novel_semantic_search: Object.freeze({ tool: "novel_search", usage: "novel_search" }),
+  novel_style_report: Object.freeze({ tool: "novel_style", usage: 'novel_style(action="profile")' }),
+  novel_outline: Object.freeze({ tool: "novel_bible", usage: 'novel_bible(section="outline")' }),
+  novel_chapter_brief: Object.freeze({ tool: "novel_brief", usage: "novel_brief" }),
+  novel_fix_plan: Object.freeze({ tool: "novel_review", usage: 'novel_review(action="plan")' }),
+  novel_lexicon: Object.freeze({ tool: "novel_bible", usage: 'novel_bible(section="lexicon")' }),
+  novel_diagnose: Object.freeze({ tool: "novel_system", usage: 'novel_system(action="diagnose")' }),
+  novel_delete_book: Object.freeze({ tool: "novel_library", usage: 'novel_library(action="delete")' }),
+  novel_draft: Object.freeze({ tool: "novel_write", usage: 'novel_write(mode="draft")' })
 });
 
 function parseCliPreset(argv) {
@@ -390,7 +405,7 @@ try {
 REDACT_ROOTS = CANONICAL_LIBRARY_ROOT !== LIBRARY_ROOT
   ? [LIBRARY_ROOT, CANONICAL_LIBRARY_ROOT]
   : [LIBRARY_ROOT];
-// v4.3.0：默认禁止 novel_import 读取书库根之外的目录（防"文档注入 → 复制任意 .md/.txt 进书库再读出"）
+// v4.3.0：默认禁止 novel_library(action="import") 读取书库根之外的目录（防"文档注入 → 复制任意 .md/.txt 进书库再读出"）
 const CLI_ARGV = process.argv.slice(2);
 const ALLOW_EXTERNAL_SRC = CLI_ARGV.includes("--allow-external-src");
 const { name: ACTIVE_PRESET_NAME, set: ACTIVE_PRESET_SET, source: PRESET_SOURCE } = resolveToolPreset(CLI_ARGV);
@@ -658,7 +673,7 @@ function buildArgs(name, raw) {
     args.root = canonicalPath(LIBRARY_ROOT);
   } else {
     // v4.3.0 安全修正（P1-6）：旧版把调用方给的 root 原样放行——"只读写书库根目录"的承诺等于交给
-    // 调用方决定（配合 novel_import{src,move:true} 就能复制/删除盘上任意 .md/.txt）。
+    // 调用方决定（配合 novel_library(action="import",src,move:true) 就能复制/删除盘上任意 .md/.txt）。
     // 现限定：调用方给的 root 必须落在启动参数 --root 指定的书库根内（含根本身），越界则回退并记日志。
     const requested = resolve(LIBRARY_ROOT, args.root.trim());
     if (isInsideRoot(requested)) {
@@ -668,8 +683,8 @@ function buildArgs(name, raw) {
       args.root = canonicalPath(LIBRARY_ROOT);
     }
   }
-  // v4.3.0：novel_import 的 src 默认限制在书库根内；确需导入外部稿件时用 --allow-external-src 放开
-  if (name === "novel_import" && typeof args.src === "string" && args.src.trim() !== "") {
+  // v4.3.0：novel_library(action="import") 的 src 默认限制在书库根内；确需导入外部稿件时用 --allow-external-src 放开
+  if (name === "novel_library" && args.action === "import" && typeof args.src === "string" && args.src.trim() !== "") {
     const src = resolve(LIBRARY_ROOT, args.src.trim());
     if (!ALLOW_EXTERNAL_SRC && !isInsideRoot(src)) args[SRC_OUT_OF_ROOT] = src;
     else if (!ALLOW_EXTERNAL_SRC) args.src = canonicalPath(src);
@@ -753,9 +768,9 @@ function renderToolText(definition, args, value) {
   }
 }
 
-/** 按 state.json 动态判断工具在 tools/list 中是否可见（novel_sentence_config 防死锁恒可见，异常 fail-open）。 */
+/** 按 state.json 动态判断工具在 tools/list 中是否可见（novel_system 防死锁恒可见，异常 fail-open）。 */
 function isToolVisible(name, forceRefresh) {
-  if (name === "novel_sentence_config") return true;
+  if (name === "novel_system") return true;
   if (typeof isToolVisibleHelper !== "function") return true;
   try {
     return isToolVisibleHelper(name, { force: forceRefresh }) !== false;
@@ -770,7 +785,7 @@ function toolListPayload() {
   for (const definition of registry) {
     if (ACTIVE_PRESET_SET !== null && !ACTIVE_PRESET_SET.has(definition.name)) continue;
     const force = !refreshed;
-    if (definition.name !== "novel_sentence_config" && typeof isToolVisibleHelper === "function") {
+    if (definition.name !== "novel_system" && typeof isToolVisibleHelper === "function") {
       refreshed = true;
     }
     if (!isToolVisible(definition.name, force)) continue;
@@ -806,6 +821,15 @@ async function handleToolCall(id, params) {
     // "工具执行错误"，规范客户端会把它当成工具正常返回的文本，协议层无法处理。
     // 可读提示移到 error.data.hint，便于客户端展示又不违反分类。
     log(`未知工具：${name}`);
+    const migration = Object.hasOwn(LEGACY_TOOL_MIGRATION, name) ? LEGACY_TOOL_MIGRATION[name] : null;
+    if (migration !== null) {
+      return rpcError(id, -32602, `Unknown tool: ${name}`, {
+        hint: `${name} 已在 v9.0 迁至 ${migration.usage}；本服务器当前提供 ${toolMap.size} 个 novel_* 工具，可用 tools/list 查看`,
+        migratedTo: migration.tool,
+        suggestedUsage: migration.usage,
+        availableToolCount: toolMap.size
+      });
+    }
     return rpcError(id, -32602, `Unknown tool: ${name}`, {
       hint: `本服务器提供 ${toolMap.size} 个 novel_* 工具，可用 tools/list 查看`,
       availableToolCount: toolMap.size

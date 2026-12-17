@@ -44,7 +44,7 @@ function attachTrashController(api, ctrlCtx) {
       if (toggleRef) toggleRef({ features: { rawWriting: true } });
       api.set({ rawPromiseOpen: false, rawPromiseText: "", rawPromiseOk: false, rawModal: false, rawCountdown: 0 }, { silent: true });
     },
-    // ---- v6.8.0：按书删除 + 回收站（宿主端与 novel_delete_book 同一实现） ----
+    // ---- v6.8.0：按书删除 + 回收站（宿主端与删书路由同一实现） ----
     // v6.8.1：入口从"藏在书库折叠区里的弹窗"改成**独立页面**（用户实测找不到按钮）。
     // 页面内联预览，书库行上的按钮仍走弹窗；两者的加载与陈旧响应守卫共用 loadDeletePlan。
     /** 书库行快捷入口（弹窗） */

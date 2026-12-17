@@ -198,9 +198,7 @@ function renderModelView(vc) {
       el("div", { key: "hint", className: "nwModelSubHint" }, t("model.hint")),
       switchRow("semanticSearch", f.semanticSearch !== false, function (n, v) { props.toggle({ features: (function (patch) { patch[n] = v; return patch; })({}) }); }),
       RowDivider(el, el, t, NW_UI, { key: "rd-s1" }),
-      switchRow("semanticStyle", f.semanticStyle !== false, function (n, v) { props.toggle({ features: (function (patch) { patch[n] = v; return patch; })({}) }); }),
-      RowDivider(el, el, t, NW_UI, { key: "rd-s2" }),
-      switchRow("semanticImplicit", f.semanticImplicit !== false, function (n, v) { props.toggle({ features: (function (patch) { patch[n] = v; return patch; })({}) }); })
+      switchRow("semanticStyle", f.semanticStyle !== false, function (n, v) { props.toggle({ features: (function (patch) { patch[n] = v; return patch; })({}) }); })
     ] }),
     StorageDisclosure(el, el, t, NW_UI, { controller: props.controller, revealing: state.revealing, items: [
       { label: t("dir.embedding"), path: dirs.embeddingDir || "", revealKey: "embedding-dir" }

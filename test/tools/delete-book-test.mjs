@@ -16,7 +16,7 @@
  *   · 恢复时原位置已存在 → **跳过并报告冲突**，绝不覆盖（同名重开是这里的典型场景）
  *
  * 工具层：
- *   · `novel_delete_book` 进 `ALL_TOOLS`（第 21 个；v7.3.0 起总数为 22），输出 schema `additionalProperties:false`
+ *   · `novel_library(action="delete")` 覆盖回收站安全链，输出契约与 render 同源
  *     且 `required ⊆ properties`、返回体**无未声明键**（v6.6.x 踩过：cleanOutput 丢掉 undefined 键
  *     会让 required 缺项，`apply` 曾因此少一个 `profileRestored`）
  *   · 面板路由 `POST /api/dsh-novel-writer/delete-book` 与工具**同一实现**（deleteBookDispatch），
@@ -680,44 +680,47 @@ plugin.apply({
   systemPrompt: { section() { /* 无需断言 */ } }
 }, { root: toolRoot });
 
-test("⑨ 工具：进 ALL_TOOLS 第 21 位，输出契约与 render 同源", async () => {
-  assert.equal(core.ALL_TOOLS.length, 22); // v7.3.0：21→22（novel_draft）
-  assert.ok(core.ALL_TOOLS.includes("novel_delete_book"));
-  assert.equal(core.TOOL_LABELS.novel_delete_book, "按书删除");
-  const def = toolDefs.find((d) => d.name === "novel_delete_book");
+test("⑨ 工具：novel_library(action=delete) 覆盖回收站安全链与 render", async () => {
+  assert.equal(core.ALL_TOOLS.length, 9);
+  assert.ok(core.ALL_TOOLS.includes("novel_library"));
+  assert.equal(core.TOOL_LABELS.novel_library, "书库与章节");
+  const def = toolDefs.find((d) => d.name === "novel_library");
   assert.ok(def, "工具必须已注册");
   assert.deepEqual([...toolDefs.map((d) => d.name)].sort(), [...core.ALL_TOOLS].sort(), "注册表与 ALL_TOOLS 必须一致");
 
   const schema = def.output.schema;
-  assert.equal(schema.additionalProperties, false);
-  const declared = new Set(Object.keys(schema.properties));
-  for (const key of schema.required) assert.ok(declared.has(key), "required 必须在 properties 内：" + key);
+  assert.equal(schema.type, "object");
+  assert.equal(schema.additionalProperties, true, "v9 正交工具输出 schema 保持开放");
+  const requiredDeleteKeys = [
+    "action", "book", "safeBook", "found", "blocked", "blockedReason", "targets", "totals",
+    "warnings", "notTouched", "trash", "trashId", "trashDir", "moved", "keys", "skipped",
+    "partial", "profileRemoved", "profileRestored", "restored", "conflicts", "failed",
+    "remaining", "purged", "message"
+  ];
 
   seedBook(toolRoot, "工具书");
   seedState({ 工具书: { genre: "奇幻" } });
   const check = (label, value) => {
-    const extra = Object.keys(value).filter((k) => !declared.has(k));
-    assert.deepEqual(extra, [], label + " 出现未声明键：" + JSON.stringify(extra));
-    for (const key of schema.required) assert.ok(key in value && value[key] !== undefined, label + " 缺少 required：" + key);
+    for (const key of requiredDeleteKeys) assert.ok(key in value && value[key] !== undefined, label + " 缺少字段：" + key);
   };
 
-  const preview = await def.execute({ book: "工具书", action: "preview" }, {});
+  const preview = await def.execute({ book: "工具书", action: "delete", deleteAction: "preview" }, {});
   check("preview", preview);
   assert.equal(preview.moved, 0);
   assert.equal(preview.trashId, "");
   assert.ok(preview.message.includes("磁盘未改动"), preview.message);
-  const previewText = def.output.render({}, preview)[0].text;
+  const previewText = def.output.render({ action: "delete", deleteAction: "preview" }, preview)[0].text;
   assert.ok(previewText.includes("按书删除 · 预览"), previewText.slice(0, 40));
   assert.ok(previewText.includes("不会动"), "渲染必须说明哪些东西不动");
 
-  const applied = await def.execute({ book: "工具书", action: "apply" }, {});
+  const applied = await def.execute({ book: "工具书", action: "delete", deleteAction: "apply" }, {});
   check("apply", applied);
   assert.ok(applied.moved >= 12, "moved=" + applied.moved);
   assert.equal(applied.remaining.files, 0);
-  const applyText = def.output.render({}, applied)[0].text;
+  const applyText = def.output.render({ action: "delete", deleteAction: "apply" }, applied)[0].text;
   assert.ok(applyText.includes(applied.trashId), "渲染必须给出回收站 id");
 
-  const listed = await def.execute({ action: "list" }, {});
+  const listed = await def.execute({ action: "delete", deleteAction: "list" }, {});
   check("list", listed);
   assert.equal(listed.trash.length, 1);
   for (const key of ["id", "book", "createdAt", "files", "bytes", "items", "restorable", "path"]) {
@@ -725,12 +728,12 @@ test("⑨ 工具：进 ALL_TOOLS 第 21 位，输出契约与 render 同源", as
   }
 
   const appliedManifest = JSON.parse(readFileSync(join(applied.trashDir, "manifest.json"), "utf8"));
-  const restored = await def.execute({ action: "restore", trashId: applied.trashId }, {});
+  const restored = await def.execute({ action: "delete", deleteAction: "restore", trashId: applied.trashId }, {});
   check("restore", restored);
   assert.equal(restored.restored, appliedManifest.files, "恢复项数按文件数统计（#60）");
 
-  // action 缺省 = preview（安全的那一侧）
-  const defaulted = await def.execute({ book: "工具书" }, {});
+  // deleteAction 缺省 = preview（安全的那一侧）
+  const defaulted = await def.execute({ book: "工具书", action: "delete" }, {});
   check("default", defaulted);
   assert.equal(defaulted.action, "preview");
 });

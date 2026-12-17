@@ -11,7 +11,6 @@ import {
   createOutlineTool,
   decodeTextBuffer,
   detectChapterBridge,
-  enrichSemanticImplicit,
   extractKeywords,
   findChapter,
   formatImport,
@@ -292,29 +291,6 @@ test("novel_outline 的读失败不再被当成文件不存在（不覆盖手写
   });
 });
 
-test("取消不再被吞成成功结果（enrichSemanticImplicit）", async (t) => {
-  // 旧清单 #3：isAbort 是全插件唯一取消判据，旧版 core.js 一处未用 → 取消被伪装成"成功但字段缺失"。
-  // 注意：该路径要求本地语义引擎可用（否则函数在 isAvailable() 处提前返回，与取消无关），
-  // 故无模型的环境下跳过本用例而不是误报失败。
-  if (!(await embedding.isAvailable())) {
-    t.skip("本地语义引擎不可用（embedding.isAvailable()=false），本用例的读盘取消路径不可达");
-    return;
-  }
-  const root = await mkdtemp(join(tmpdir(), "dsh-abort-"));
-  try {
-    await mkdir(join(root, "novels", "取消书"), { recursive: true });
-    await writeFile(join(root, "novels", "取消书", "第01章.md"), "这是一段用于触发读盘的正文。", "utf8");
-    const aborting = { agent: { session: { header: { cwd: root } } }, signal: AbortSignal.abort() };
-    await assert.rejects(
-      () => enrichSemanticImplicit({ features: { semanticEmbedding: true, semanticImplicit: true } }, root, "取消书", {}, aborting),
-      (e) => isAbort(e),
-      "取消必须上抛，不得降级成一份看似成功的结果"
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  }
-});
-
 test("取消不再被渲染成「衔接·检查跳过」（detectChapterBridge）", async () => {
   // 旧清单 #3 第二处：外层 catch 把 AbortError 渲染成一条「衔接·检查跳过」候选，
   // 用户看到的是"跳过"而不是"已取消"。本用例不依赖语义引擎（章节文本读取在最前面）。
@@ -348,7 +324,7 @@ test("词表路由：并发写不丢更新，且与工具侧共用同一把锁",
   const r3 = fakeRes();
   await Promise.all([
     lexiconRoute(merge("并发丙"), r3),
-    routeDefs.novel_lexicon.execute({ action: "add", terms: ["工具侧丁"], scope: "book", book: "测试书" }, routeExec)
+    routeDefs.novel_bible.execute({ section: "lexicon", action: "add", terms: ["工具侧丁"], scope: "book", book: "测试书" }, routeExec)
   ]);
   const listed2 = fakeRes();
   await lexiconRoute(plainReq("GET", "/api/dsh-novel-writer/lexicon?book=测试书&scope=book"), listed2);
@@ -365,7 +341,7 @@ test("显式 root 的写操作不写 lastRoot（探针 / --root 不污染宿主�
   const explicitRoot = join(routeTestRoot, "novels", "显式根书");
   await mkdir(explicitRoot, { recursive: true });
   await writeFile(join(explicitRoot, "第01章.md"), "雨下了一整夜。\n", "utf8");
-  const added = await routeDefs.novel_lexicon.execute({ action: "add", terms: ["显式根词"], book: "显式根书", root: explicitRoot }, routeExec);
+  const added = await routeDefs.novel_bible.execute({ section: "lexicon", action: "add", terms: ["显式根词"], book: "显式根书", root: explicitRoot }, routeExec);
   assert.equal(added.action, "add");
   const after = (await readSentenceState()).lastRoot;
   assert.notEqual(after, explicitRoot, "显式传入的 root 不得被写成 lastRoot（state 文件：" + stateFile + "）");
@@ -461,41 +437,6 @@ test("词表批量行解析：avoid 的空格分隔与归一化同口径", () =>
   // 增量 #18：解析用 [,，、]，归一化用 [,，、\s]+，而注释承诺"逗号/顿号/空格分隔"
   assert.deepEqual(parseLexiconLine("星轨|专名|战斗|轨道 轨迹|空格").avoid, ["轨道", "轨迹"]);
   assert.deepEqual(normalizeLexiconEntry({ term: "星轨", avoid: "轨道 轨迹" }).avoid, ["轨道", "轨迹"]);
-});
-
-test("implicit 三比率之和恒 ≤ 1（与 analysis.js 同一派生口径）", async () => {
-  // 旧清单 #28 同款：resolveAmbiguousCarriers 里三项各自四舍五入，negW=4/posW=1/ambW=1 → 0.67+0.17+0.17=1.01，
-  // index.js 的「意象」行按百分比渲染给模型（101% 用户可见）。现在 ambiguousRatio 由 1 - negative - positive 派生。
-  // 本用例用与显式路径等价的镜像计算覆盖权重的全组合（显式路径需要本地 ONNX 模型推理成功才可达，
-  // 见 embedding.js isAvailable；无法在纯 node 环境下驱动）：数学与 core.js 内联代码逐行一致。
-  const round2 = (x) => Math.round(x * 100) / 100;
-  let over = 0;
-  let zeroState = 0;
-  for (let a = 0; a <= 12; a += 1) {
-    for (let b = 0; b <= 12; b += 1) {
-      for (let c = 0; c <= 12; c += 1) {
-        const totalW = a + b + c;
-        const negative = totalW === 0 ? 0 : round2(a / totalW);
-        let positive = totalW === 0 ? 0 : round2(b / totalW);
-        let ambiguousRatio = totalW === 0 ? 0 : round2(c / totalW);
-        if (totalW > 0) {
-          if (c === 0) positive = Math.max(0, round2(1 - negative));
-          else ambiguousRatio = Math.max(0, round2(1 - negative - positive));
-        }
-        const sum = negative + positive + ambiguousRatio;
-        if (sum > 1 + 1e-9) over += 1;
-        if (totalW === 0 && (negative !== 0 || positive !== 0 || ambiguousRatio !== 0)) zeroState += 1;
-      }
-    }
-  }
-  assert.equal(over, 0, "不存在三项之和 > 1 的权重组合");
-  assert.equal(zeroState, 0, "无命中时三项必须都是 0");
-  // 具体现场：旧版这里就是 1.01（4/6、1/6、1/6 各自取整）
-  assert.equal(round2(round2(4 / 6) + round2(1 / 6) + Math.max(0, round2(1 - round2(4 / 6) - round2(1 / 6)))), 1);
-  // 源码级核对：派生式必须还在（防回退成三项独立取整）
-  const src = await readFile(new URL("../../lib/core/analysis-cache.js", import.meta.url), "utf8");
-  assert.match(src, /ambiguousRatio = Math\.max\(0, Math\.round\(\(1 - negative - positive\)/);
-  assert.match(src, /positive = Math\.max\(0, Math\.round\(\(1 - negative\)/);
 });
 
 // v6.4.0：lastRoot 的落盘守卫
@@ -832,19 +773,6 @@ test("【#11/M7】三处取消都抛 AbortError，且取消不写事件日志、
     await readBaselineScope(root, logBook, exec);
     assert.ok((await eventsFor(logBook)).length > beforeLogBook, "真故障必须仍写事件日志");
   });
-});
-
-// v7.3.3 修（M1）：句式骨架不得把 Markdown 标题粘进句子（novel_new_chapter 落盘的章节正是标题开头）。
-test("【M1】句式骨架剥掉 Markdown 标题，正常正文采样不变", async () => {
-  const headed = "# 第02章 雨夜\n他沿着河岸慢慢走，风从背后推着他向前，夜色像水一样漫过脚踝。远处灯塔的光扫过水面，又暗下去。";
-  const fixed = await buildStyleAnchorPackage(".", "测试书", [], {}, headed);
-  assert.ok(fixed.skeletons.length > 0, "标题之外仍有合格句，骨架不得为空");
-  assert.ok(fixed.skeletons.every((s) => !s.text.includes("#")), "骨架不得含 #：" + JSON.stringify(fixed.skeletons));
-  assert.ok(fixed.skeletons.some((s) => s.text.includes("他沿着河岸慢慢走")), "正常正文仍要被采样");
-  // 没有标题的语料行为不变（同一句仍被抽中）
-  const plain = "他沿着河岸慢慢走，风从背后推着他向前，夜色像水一样漫过脚踝。远处灯塔的光扫过水面，又暗下去。";
-  const unchanged = await buildStyleAnchorPackage(".", "测试书", [], {}, plain);
-  assert.deepEqual(unchanged.skeletons, fixed.skeletons, "无标题时骨架应与修复前一致（不误伤正常语料）");
 });
 
 // v7.3.3 修（M5）：文件名被同名目录占位时 init 必须明确报错，不得回「已初始化（6 个文件）」。

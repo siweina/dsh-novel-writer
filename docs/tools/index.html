@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>技术文档总览｜dsh-novel-writer</title>
-<meta name="description" content="dsh-novel-writer 的 22 个工具实现细节：参数契约、计算原理、约束边界与源码位置。">
+<meta name="description" content="dsh-novel-writer v9.0 的 9 个正交工具：完整参数、分发动作、返回要点、v8.4 → v9.0 迁移对照与共同约定。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
@@ -14,411 +14,122 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dsh-novel-writer">
 <meta property="og:title" content="技术文档总览｜dsh-novel-writer">
-<meta property="og:description" content="dsh-novel-writer 的 22 个工具实现细节：参数契约、计算原理、约束边界与源码位置。">
+<meta property="og:description" content="dsh-novel-writer v9.0 的 9 个正交工具：完整参数、分发动作、返回要点、v8.4 → v9.0 迁移对照与共同约定。">
 <meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/index.html">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="技术文档总览｜dsh-novel-writer">
-<meta name="twitter:description" content="dsh-novel-writer 的 22 个工具实现细节：参数契约、计算原理、约束边界与源码位置。">
+<meta name="twitter:description" content="dsh-novel-writer v9.0 的 9 个正交工具：完整参数、分发动作、返回要点、v8.4 → v9.0 迁移对照与共同约定。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"技术文档总览｜dsh-novel-writer","description":"dsh-novel-writer 的 22 个工具实现细节：参数契约、计算原理、约束边界与源码位置。","url":"https://siweina.github.io/dsh-novel-writer/tools/index.html","inLanguage":"zh-CN","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"8.4.0","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer","url":"https://siweina.github.io/dsh-novel-writer/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"技术文档总览｜dsh-novel-writer","description":"dsh-novel-writer v9.0 的 9 个正交工具：完整参数、分发动作、返回要点、v8.4 → v9.0 迁移对照与共同约定。","url":"https://siweina.github.io/dsh-novel-writer/tools/index.html","inLanguage":"zh-CN","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer","url":"https://siweina.github.io/dsh-novel-writer/"}}</script>
 </head>
 <body class="docs" id="top">
-
 <div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
 <header class="docs__top">
   <div class="docs__top-left">
-    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-    <a class="docs__brand" href="../index.html">
-      <span class="docs__brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
-      </span>
-      <span>dsh-novel-writer</span>
-    </a>
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
     <span class="docs__crumb">技术文档</span>
   </div>
   <div class="docs__top-right">
-    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 22 个工具">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <span class="docs__search-text">搜索工具…</span>
-      <kbd class="docs__search-kbd">Ctrl K</kbd>
-    </button>
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false">
-      <span class="theme-toggle__icon" aria-hidden="true">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg>
-      </span>
-      <span data-theme-label>深色</span>
-    </button>
-    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库">
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
-    </a>
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
   </div>
 </header>
-
 <div class="docs__backdrop" id="docsBackdrop" hidden></div>
-
 <div class="docs__layout">
   <aside class="docs__side" id="docsSide"></aside>
-
   <main class="docs__main">
     <article class="doc">
       <h1>技术文档</h1>
-      <p class="doc__version">当前版本 <code>8.4.0</code> · 更新记录见 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/CHANGELOG.md">CHANGELOG</a>（下方「版本说明」）</p>
-      <p class="doc__lead">
-        <code>dsh-novel-writer</code> 的 22 个工具全部在本地运行，<strong>不使用在线大模型</strong>：所有指标由规则统计与本地 ONNX 推理得出。本组页面面向二次开发与集成方，逐工具说明参数契约、计算原理、约束边界与源码位置。
-      </p>
+      <p class="doc__version">当前版本 <code>9.0.0-alpha.1</code> · 本页描述 v9.0 九工具架构 · 更新记录见 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/CHANGELOG.md">CHANGELOG</a></p>
+      <p class="doc__lead"><code>dsh-novel-writer</code> 的 9 个正交工具全部在本地运行：规则统计、Median+MAD 基线、512 维语义检索与气质云不调用在线大模型。本组页面逐工具说明真实参数契约、分发动作、返回要点、约束边界与源码位置。</p>
+      <div class="note"><b>v9.0 核心变化。</b>22 个细碎工具收敛为 9 个领域入口，schema 约 6.7 KB；系统提示默认 0 token，工作流由 <code>SKILL.md</code> 单一承载；六维基线改为 Median+MAD，<code>n &lt; 5</code> 显式保守回退；12 轴主观氛围打分退役，改为无标签 512 维同书语义气质云与原著锚段。</div>
 
       <h2>工具总览</h2>
-      <p>按工作流分为四组，点击分组可快速筛选；也可按 <code>Ctrl+K</code>（或 <code>/</code>）全局模糊搜索全部 22 个工具。</p>
+      <p>按四个领域分组；也可按 <code>Ctrl+K</code>（或 <code>/</code>）搜索全部 9 个工具。</p>
       <div class="tools__filter" id="toolsFilterBar" role="group" aria-label="按分组筛选工具">
-        <button type="button" class="tools__filter-btn is-active" data-group="all" aria-pressed="true">全部 22 个</button>
-        <button type="button" class="tools__filter-btn" data-group="章节与文稿" aria-pressed="false">章节与文稿 (8)</button>
-        <button type="button" class="tools__filter-btn" data-group="分析与测量" aria-pressed="false">分析与测量 (5)</button>
-        <button type="button" class="tools__filter-btn" data-group="设定、剧情与创作资料" aria-pressed="false">设定、剧情与资料 (5)</button>
-        <button type="button" class="tools__filter-btn" data-group="审计与配置" aria-pressed="false">审计与配置 (4)</button>
+        <button type="button" class="tools__filter-btn is-active" data-group="all" aria-pressed="true">全部 9 个</button>
+        <button type="button" class="tools__filter-btn" data-group="书库与写作" aria-pressed="false">书库与写作 (3)</button>
+        <button type="button" class="tools__filter-btn" data-group="质检与文风" aria-pressed="false">质检与文风 (2)</button>
+        <button type="button" class="tools__filter-btn" data-group="资料与检索" aria-pressed="false">资料与检索 (3)</button>
+        <button type="button" class="tools__filter-btn" data-group="系统与诊断" aria-pressed="false">系统与诊断 (1)</button>
       </div>
 
-      <div class="tools__group" data-group="章节与文稿">
-        <h3>章节与文稿</h3>
-        <div class="tools__grid">
-        <a class="tools__card" href="novel-books.html"><b>novel_books</b><span>列出章节库中的全部作品，含章节数与总字数。</span></a>
-        <a class="tools__card" href="novel-chapters.html"><b>novel_chapters</b><span>列出某部作品的章节清单：章号、标题、字数、行数、更新时间。</span></a>
-        <a class="tools__card" href="novel-read.html"><b>novel_read</b><span>按行号分段读取章节正文，返回带行号的内容与字数统计。</span></a>
-        <a class="tools__card" href="novel-new-chapter.html"><b>novel_new_chapter</b><span>创建新章节文件，章号可显式指定或自动取下一个。</span></a>
-        <a class="tools__card" href="novel-chapter-brief.html"><b>novel_chapter_brief</b><span>开写包：一次只读调用装配动笔前的全部材料（承接口、伏笔距离、基线、锚段与骨架、禁用清单）。</span></a>
-        <a class="tools__card" href="novel-draft.html"><b>novel_draft</b><span>草稿镜像：把「正在写的这一段」只追加进独立目录（正式章节确认前不动），由程序按字数阈值判定何时停下来问你。</span></a>
-        <a class="tools__card" href="novel-import.html"><b>novel_import</b><span>扫描目录自动识别书名与章号并分组，支持复制或移动到书库。</span></a>
-        <a class="tools__card" href="novel-keywords.html"><b>novel_keywords</b><span>统计中文相邻二字组、三字组与英文词的高频项。</span></a>
-      </div>
-      </div>
+      <div class="tools__group" data-group="书库与写作"><h3>书库与写作</h3><div class="tools__grid">
+        <a class="tools__card" href="novel-library.html"><b>novel_library</b><span>列书、列章、分段阅读、导入原稿与带回收站的按书删除。</span></a>
+        <a class="tools__card" href="novel-brief.html"><b>novel_brief</b><span>写前一次取齐承接口、大纲、人物、伏笔、用语、基线、锚段与禁用清单。</span></a>
+        <a class="tools__card" href="novel-write.html"><b>novel_write</b><span>chapter 写正式章节；draft 只追加草稿镜像并按程序阈值返回下一步。</span></a>
+      </div></div>
 
-      <div class="tools__group" data-group="分析与测量">
-        <h3>分析与测量</h3>
-        <div class="tools__grid">
-        <a class="tools__card" href="novel-style-report.html"><b>novel_style_report</b><span>风格画像报告：六维基线 μ±σ、指纹、题材、情感、氛围 12 维与语义距离。</span></a>
-        <a class="tools__card" href="novel-style-check.html"><b>novel_style_check</b><span>新章与全书风格指纹对照，输出相似度与可执行的偏差清单。</span></a>
-        <a class="tools__card" href="novel-fix-plan.html"><b>novel_fix_plan</b><span>改稿台：把风格偏差翻译成按严重度 / 代价排序的待办清单（带段落定位），改完可复测。</span></a>
-        <a class="tools__card" href="novel-sentence-analysis.html"><b>novel_sentence_analysis</b><span>九类句式分布、排列规律、句长节奏、情感曲线与风格指纹。</span></a>
-        <a class="tools__card" href="novel-semantic-search.html"><b>novel_semantic_search</b><span>本地向量检索：用自然语言定位全书语义相关段落。</span></a>
-      </div>
-      </div>
+      <div class="tools__group" data-group="质检与文风"><h3>质检与文风</h3><div class="tools__grid">
+        <a class="tools__card" href="novel-review.html"><b>novel_review</b><span>改稿待办、复测、风格自检、连贯性审计与对抗性审计。</span></a>
+        <a class="tools__card" href="novel-style.html"><b>novel_style</b><span>Median+MAD 六维画像、场景分带、句长节奏与客观句式密度。</span></a>
+      </div></div>
 
-      <div class="tools__group" data-group="设定、剧情与创作资料">
-        <h3>设定、剧情与创作资料</h3>
-        <div class="tools__grid">
-        <a class="tools__card" href="novel-plot.html"><b>novel_plot</b><span>伏笔与剧情钩子登记：open / done 状态，scan 自动标注被提及的章节；action: graph 结构视图给出跨章的伏笔生命周期、人物出场矩阵与线索活跃度。</span></a>
-        <a class="tools__card" href="novel-settings.html"><b>novel_settings</b><span>人物、地点、道具、时间线、世界观用语规范五张表的增删改查。</span></a>
-        <a class="tools__card" href="novel-lexicon.html"><b>novel_lexicon</b><span>必用词表：把「必须使用的专有名词 / 作者惯用词」登记成表（书级 + 全局两层），动笔前由开写包作为硬清单注入，成稿用 audit 扫覆盖率与「通用词顶替」的行号与原句。</span></a>
-        <a class="tools__card" href="novel-summary.html"><b>novel_summary</b><span>章节摘要按章管理，供长篇续写时快速回忆前情。</span></a>
-        <a class="tools__card" href="novel-outline.html"><b>novel_outline</b><span>创作资料维护：创作设定、人物、大纲、钩子记录与创作状态卡。</span></a>
-      </div>
-      </div>
+      <div class="tools__group" data-group="资料与检索"><h3>资料与检索</h3><div class="tools__grid">
+        <a class="tools__card" href="novel-bible.html"><b>novel_bible</b><span>settings / outline / lexicon / summary 四个创作资料分区。</span></a>
+        <a class="tools__card" href="novel-plot.html"><b>novel_plot</b><span>伏笔登记、更新、回收、提及扫描与跨章结构图。</span></a>
+        <a class="tools__card" href="novel-search.html"><b>novel_search</b><span>本地 512 维语义检索，召回相关段落与原著锚段。</span></a>
+      </div></div>
 
-      <div class="tools__group" data-group="审计与配置">
-        <h3>审计与配置</h3>
-        <div class="tools__grid">
-        <a class="tools__card" href="novel-continuity-check.html"><b>novel_continuity_check</b><span>三路审计：衔接、OOC 与大纲走偏，输出带原文引用的问题清单。</span></a>
-        <a class="tools__card" href="novel-sentence-config.html"><b>novel_sentence_config</b><span>查看与修改工具开关、功能开关、系统提示词档位与场景、风格基线容差。</span></a>
-        <a class="tools__card" href="novel-diagnose.html"><b>novel_diagnose</b><span>诊断报告：读本地事件日志 + 五处体检（书库根 / 书库内容 / 数据目录损坏 / 语义引擎 / 开关快照），聚合「工具 × 书名」反复出问题的组合、高频失败类型与可执行建议；报告只含元数据，可安全分享。</span></a>
-        <a class="tools__card" href="novel-delete-book.html"><b>novel_delete_book</b><span>按书删除：预览一本书散在 12 个位置的资料（正文、创作资料、数据目录 9 个子目录、设定库条目，外加旧版本遗留的平铺伏笔表），确认后整体移入回收站，可恢复或彻底删除。</span></a>
-      </div>
-      </div>
+      <div class="tools__group" data-group="系统与诊断"><h3>系统与诊断</h3><div class="tools__grid">
+        <a class="tools__card" href="novel-system.html"><b>novel_system</b><span>配置 9 工具与功能开关，生成脱敏诊断报告或查看事件日志。</span></a>
+      </div></div>
+
+      <h2>v8.4 → v9.0 工具迁移对照（22 → 9）</h2>
+      <table>
+        <thead><tr><th>v8.4 工具</th><th>v9.0 入口</th><th>迁移方式</th></tr></thead>
+        <tbody>
+          <tr><td><code>novel_books</code> / <code>novel_chapters</code> / <code>novel_read</code></td><td><a href="novel-library.html"><code>novel_library</code></a></td><td><code>action="books"</code> / <code>"chapters"</code> / <code>"read"</code></td></tr>
+          <tr><td><code>novel_import</code></td><td><a href="novel-library.html"><code>novel_library</code></a></td><td><code>action="import"</code>，保留 <code>mode="scan" / "apply"</code></td></tr>
+          <tr><td><code>novel_delete_book</code></td><td><a href="novel-library.html"><code>novel_library</code></a></td><td><code>action="delete"</code> + <code>deleteAction</code></td></tr>
+          <tr><td><code>novel_chapter_brief</code></td><td><a href="novel-brief.html"><code>novel_brief</code></a></td><td>参数收敛为 <code>book</code> / <code>chapter</code> / <code>budget</code> / <code>root</code></td></tr>
+          <tr><td><code>novel_new_chapter</code> / <code>novel_draft</code></td><td><a href="novel-write.html"><code>novel_write</code></a></td><td><code>mode="chapter"</code> / <code>"draft"</code></td></tr>
+          <tr><td><code>novel_style_check</code> / <code>novel_fix_plan</code> / <code>novel_continuity_check</code></td><td><a href="novel-review.html"><code>novel_review</code></a></td><td><code>action="check"</code> / <code>"plan"</code> / <code>"continuity"</code></td></tr>
+          <tr><td><code>novel_style_report</code> / <code>novel_sentence_analysis</code></td><td><a href="novel-style.html"><code>novel_style</code></a></td><td><code>action="profile"</code> / <code>"analyze"</code></td></tr>
+          <tr><td><code>novel_settings</code> / <code>novel_outline</code> / <code>novel_lexicon</code> / <code>novel_summary</code></td><td><a href="novel-bible.html"><code>novel_bible</code></a></td><td><code>section="settings"</code> / <code>"outline"</code> / <code>"lexicon"</code> / <code>"summary"</code></td></tr>
+          <tr><td><code>novel_plot</code></td><td><a href="novel-plot.html"><code>novel_plot</code></a></td><td>工具名保留；<code>done</code> 改为 <code>resolve</code></td></tr>
+          <tr><td><code>novel_semantic_search</code></td><td><a href="novel-search.html"><code>novel_search</code></a></td><td>参数收敛为 <code>book</code> / <code>query</code> / <code>top</code> / <code>root</code></td></tr>
+          <tr><td><code>novel_sentence_config</code> / <code>novel_diagnose</code></td><td><a href="novel-system.html"><code>novel_system</code></a></td><td><code>action="config"</code> / <code>"diagnose"</code></td></tr>
+          <tr><td><code>novel_keywords</code></td><td><a href="novel-bible.html"><code>novel_bible</code></a></td><td>独立词频入口退役；高频候选用 <code>section="lexicon", action="scan"</code></td></tr>
+        </tbody>
+      </table>
 
       <h2>该调哪个工具</h2>
-      <p>工具数到 22 之后，「选对工具」本身也有了成本。下表按<strong>你想回答的问题</strong>给出口径；其中三个分析类工具名字最像，一并说明区别。</p>
       <table>
         <thead><tr><th>你想回答的问题</th><th>用哪个</th><th>主要输出</th></tr></thead>
         <tbody>
-          <tr><th>这本书整体是<strong>怎么写</strong>的（写作手法）</th><td><a href="novel-sentence-analysis.html">novel_sentence_analysis</a></td><td>九类句式分布与排列规律、句式模板、段落结构、句长节奏、情感曲线、风格指纹与节奏建议</td></tr>
-          <tr><th>我这一章写得<strong>像不像</strong>原著</th><td><a href="novel-style-check.html">novel_style_check</a></td><td>单章 vs 全书其余章的指纹相似度与 high / medium / low 分级、偏差清单、六维出带判定、原著锚段</td></tr>
-          <tr><th>这本书<strong>是什么风格</strong></th><td><a href="novel-style-report.html">novel_style_report</a></td><td>六维测量与 μ±σ 基线、词汇、题材与流派、情感、氛围 12 轴、语义距离、锚包与 AI 风格判断</td></tr>
-          <tr><th>动笔前我<strong>该读哪些材料</strong></th><td><a href="novel-chapter-brief.html">novel_chapter_brief</a></td><td>承接口、上一章钩子、大纲方向行、命中人物卡、未回收伏笔及埋设距离、世界观禁用词、六维基线、锚段与骨架、禁用清单与三段式 plan</td></tr>
-          <tr><th>这一章<strong>要改哪里</strong>、改完没有</th><td><a href="novel-fix-plan.html">novel_fix_plan</a></td><td>按 severity → effort 排序的待办清单（带段落行号与<strong>改写方向</strong>，不给改写后的正文）+ <code>verify</code> 三态复测</td></tr>
-          <tr><th>全书有没有<strong>断线 / 丢人 / 忘伏笔</strong></th><td><a href="novel-plot.html">novel_plot</a>（<code>action: "graph"</code>）</td><td>伏笔生命周期与埋设距离、人物出场矩阵与连续缺席（≥ 5 章）、线索活跃度与最大空档、时间线顺序核对、大纲方向行对照</td></tr>
-          <tr><th>我想让 AI <strong>必须用我的专有名词 / 惯用词</strong></th><td><a href="novel-lexicon.html">novel_lexicon</a></td><td>开写包注入的硬清单（<code>lexicon</code> 分组词条 + <code>plan.checklist</code> 硬指令）、成稿 <code>audit</code> 的覆盖率与未使用清单、以及「通用词替身顶替」的行号与原句（只读）</td></tr>
-          <tr><th>出错了但<strong>看不出原因</strong>，或面板列不出书</th><td><a href="novel-diagnose.html">novel_diagnose</a></td><td>近期调用 / 降级 / 失败聚合、高频失败类型、<strong>「工具 × 书名」反复出问题的组合</strong>，五处体检（书库根 / 书库内容 / 数据目录损坏 / 语义引擎 / 开关快照）与可执行建议，以及本次覆盖与未覆盖清单（<strong>只含元数据</strong>，可安全贴进 issue）</td></tr>
+          <tr><th>书库里有什么，这一章原文怎么读？</th><td><a href="novel-library.html">novel_library</a></td><td>作品/章节清单、带行号正文、导入与删除执行账</td></tr>
+          <tr><th>动笔前该读哪些材料？</th><td><a href="novel-brief.html">novel_brief</a></td><td>承接口、大纲、人物、伏笔、用语、基线、锚段与禁用清单</td></tr>
+          <tr><th>如何落正式章节或聊天草稿？</th><td><a href="novel-write.html">novel_write</a></td><td>章节文件或草稿镜像；聊天模式返回 continue / ask_user</td></tr>
+          <tr><th>这一章哪里要改，改完没有？</th><td><a href="novel-review.html">novel_review</a></td><td>有序待办、三态复测、证据化审计</td></tr>
+          <tr><th>这本书整体怎么写，目标章偏了多少？</th><td><a href="novel-style.html">novel_style</a> / <a href="novel-review.html">novel_review</a></td><td>Median+MAD 画像、客观句式、偏差与语义气质云</td></tr>
+          <tr><th>设定、大纲、词表、摘要放哪里？</th><td><a href="novel-bible.html">novel_bible</a></td><td>四个资料分区的结构化维护</td></tr>
+          <tr><th>有没有断线、丢人、忘伏笔？</th><td><a href="novel-plot.html">novel_plot</a></td><td>伏笔生命周期、人物缺席、线索活跃度与大纲对照</td></tr>
+          <tr><th>记不清某条线索在哪一章？</th><td><a href="novel-search.html">novel_search</a></td><td>语义相关段落与原著锚段</td></tr>
+          <tr><th>出错了怎么排查？</th><td><a href="novel-system.html">novel_system</a></td><td>配置快照与可安全分享的脱敏诊断</td></tr>
         </tbody>
       </table>
-      <div class="note">
-        <b>三个分析工具已共享底层引擎与缓存，重叠在实现层、不在接口层。</b><code>novel_sentence_analysis</code> / <code>novel_style_check</code> / <code>novel_style_report</code> 用的是同一套句式与情感引擎，自 v8.0.0 起统一读写 <code>&lt;书库根&gt;/.novel-writer/cache.sqlite</code>（<code>chapter_metrics</code> 逐章六维与场景测量、<code>analysis_cache</code> 全书分析 <code>book_full</code> 与风格原型 <code>styleproto</code>，按 <code>caliber</code> 与指纹隔离，兼容旧版 <code>analysis/&lt;book&gt;-*.json</code> 读回退，并接入 <code>/api/dsh-novel-writer/metric-caliber</code> 统一统计与清理；<code>style-reports/&lt;book&gt;.json</code> 风格判断继续以可读 JSON 存盘）——分章指纹与章序无关，三者交替调用命中同一份缓存，不会互相击穿。它们不合并，是因为<strong>回答的问题互不替代</strong>（怎么写 / 像不像 / 是什么风格），输出形状也各不相同；合并会把三份 <code>output.schema</code> 并成一份、并让三个稳定的工具名消失（MCP 客户端配置、文档页与提示词一起失效），代价大于收益。这里用「意图 → 工具」的对照表做消歧，而不是减少工具数。
-      </div>
-
-      <h2>阅读约定</h2>
-      <p>每个工具页固定按以下顺序组织，可以跳读：</p>
-      <ul>
-        <li><strong>参数</strong>：名称、类型、是否必填、语义与校验方式；</li>
-        <li><strong>输出结构</strong>：返回体字段与渲染层行为；</li>
-        <li><strong>计算原理</strong>：公式、词表、阈值与取舍，尽量给出可直接对照源码的表达式；</li>
-        <li><strong>约束与边界</strong>：对调用方模型的限制、被静默跳过的情形，以及跨版本不可比之处；</li>
-        <li><strong>源码位置</strong>：<code>lib/*.js</code> 中的对应实现。</li>
-      </ul>
-      <div class="note">
-        <b>关于数值。</b>从 v4.3.0 起，本插件做了一轮口径整修（统一句末符、清洗动作词表、抽象度改最长匹配、修饰密度增加停用词、六维基线 μ=0 改绝对尺度判定等）。<strong>同一本书在新旧版本下的报告数值不可直接比较</strong>，涉及具体差异的页面会单独标注。
-      </div>
 
       <h2>共同约定</h2>
-      <h3>书库根目录与路径</h3>
-      <p>所有工具接受可选的 <code>root</code>（含 <code>novels</code> 子目录的目录）。解析优先级：调用参数 <code>root</code> → 插件配置项 → MCP 启动参数 <code>--root</code> → 环境变量 <code>DSH_NOVEL_WRITER_ROOT</code> → 当前工作目录。MCP 形态下，参数里的 <code>root</code> 必须落在启动时 <code>--root</code> 指定范围内；<strong>越界时由 MCP 层静默回退到 <code>--root</code>，只写入 stderr 日志，调用方不会收到错误</strong>（插件层 <code>resolveRoot</code> 本身不做范围校验，范围校验只在 MCP 层 <code>isInsideRoot</code> 进行）。书名、分类等片段经 <code>sanitizeSegment</code> 过滤，防止路径穿越。</p>
-
+      <h3>书库根与路径</h3>
+      <p>所有工具接受可选 <code>root</code>。解析优先级：调用参数 → 插件配置 → MCP <code>--root</code> → <code>DSH_NOVEL_WRITER_ROOT</code> → 当前工作目录。MCP 形态下显式 root 必须落在启动根内，越界会被拒绝并回退。</p>
       <h3>数据落盘</h3>
-      <p>所有核心作者数据继续以人类可读的 JSON / Markdown 集中存放在 <code>&lt;书库根&gt;/.novel-writer/</code> 下：<code>plots</code>（伏笔）、<code>settings/&lt;书名&gt;.json</code>（五张设定表及自 v8.0.0 起按书本地化的原创设定 <code>creationProfile</code>，防止多书库同名书冲突并兼容清理旧版 <code>state.json</code>）、<code>packs</code>（题材规则包）、<code>lexicon</code>（必用词表）、<code>summaries</code>（摘要）、<code>audits</code>（审计与改稿清单）、<code>style-reports</code>（风格画像）、<code>baseline</code>（基线范围）、<code>drafts</code>（草稿镜像）与 <code>trash</code>（回收站）。可重算的派生缓存（<code>chapter_metrics</code>、<code>analysis_cache</code>、128 维语义索引 <code>embedding_*</code> BLOB 与 512 维审计向量 <code>audit_vectors</code> LRU）统一落盘于 <code>&lt;书库根&gt;/.novel-writer/cache.sqlite</code>（WAL 模式、损坏自愈、严格只读不建库、<strong>绝不存放正文且随时可安全删除</strong>）。写盘采用临时文件 + 原子替换（<code>withFileTx</code> 并行队列叠加跨进程 <code>&lt;file&gt;.lock</code> 原子文件锁，<code>30s</code> 陈旧恢复 / <code>5s</code> 抖动等待）；失败会抛出 <code>ENOVELWRITEFAIL</code> 而不是静默丢弃。</p>
-      <p><strong>唯一的例外是 v6.6.0 的事件日志</strong>：它写在<strong>状态目录旁</strong>——<code>~/.dsh/dsh-novel-writer/logs/events.jsonl</code>（受 <code>DSH_NOVEL_WRITER_STATE</code> 覆盖；512 KB 轮转、保留 3 份历史），<strong>不在</strong> <code>&lt;书库根&gt;/.novel-writer/</code>。理由很实在：最常见的故障就是「书库根不对」，那时 <code>.novel-writer/</code> 根本不存在或不可写，偏偏最需要留下证据。日志<strong>以元数据为主</strong>（工具名 / 书名 / 章号 / 状态 / 耗时 / 计数 / 路径 / 错误 code），<strong>但自由文本字段（错误消息等）经收敛后至多保留一句（≤160 字）</strong>——所以<strong>本机</strong>日志里可能出现被错误消息回显的输入片段，<strong>该文件不出本机</strong>；聚合查看与对外分享见 <a href="novel-diagnose.html">novel_diagnose</a>（报告与面板「复制诊断包」走分享层，自由文本整体剔除）。</p>
-
-      <h3>语义引擎的可用性</h3>
-      <p>语义检索、语义风格距离与语义隐性情感依赖随包分发的 <code>bge-small-zh-v1.5</code> 量化模型（约 24MB）与 <code>onnxruntime-web</code>（WASM）。引擎不可用时这些能力自动降级为纯规则模式，其余功能不受影响；返回体会以 <code>skippedDims</code> 或专用文案说明降级原因，而非返回空结果。引擎相关的降级同样会记入事件日志，可由 <a href="novel-diagnose.html">novel_diagnose</a> 聚合查看（本工具只聚合已记录到的事件，<strong>不会主动跑一次推理去探测</strong>）。</p>
-
-      <h3>MCP 形态的边界</h3>
-      <p>包内 <code>mcp/server.mjs</code> 把同样 22 个工具暴露为 stdio MCP 服务器（要求 Node.js <code>&gt;= 22.13.0</code>，启动时会先于插件加载校验版本并在不满足时仅写 <code>stderr</code> 非零退出，绝不污染 <code>stdout</code>；DSH Desktop 内置 Node 24 不受影响）。协议侧：未知工具返回 <code>-32602</code>（Protocol Error）；支持 2025-11-25 / 2025-06-18 / 2025-03-26 / 2024-11-05 版本协商并原样回显；JSON-RPC 批量请求自 2025-06-18 起按规范拒绝；单行报文上限 4 MiB；<code>novel_import</code> 的 <code>src</code> 默认限制在书库根内，需显式加 <code>--allow-external-src</code> 才能放开。支持 <code>--preset &lt;all|writing|revising|auditing|setup&gt;</code> 按场景裁剪 <code>tools/list</code>（保留 <code>novel_sentence_config</code> 防死锁常驻），并可通过 <code>--ui</code> / <code>--ui-port &lt;端口&gt;</code> 拉起独立四标签 Web UI。</p>
-
-      <h2>近期工作流与运行方式（v7.4.2–v8.1.0）</h2>
-      <div class="note">
-        <b>工作流总览。</b>22 个工具总契约与数量保持不变，围绕「按需暴露降上下文税、场景分带基线、外置 JSON 题材包工作室、四标签独立/侧栏 Web UI、WAL SQLite 派生缓存、跨进程文件锁与 <code>client/</code> + <code>domain.js</code> 工程模块化」完成协同演进：
-      </div>
-      <ul>
-        <li><strong>工程结构与源码边界整理（v8.1.0）</strong>：新增仓库架构地图 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a>，理清 <code>lib/</code> 27 个顶层文件、<code>lib/core/</code> 子域职责及跨层数据流；前端源目录由 <code>tools/client-src/</code> 提升至顶层 <code>client/</code>（去 11 个 <code>V6-</code> 前缀与 2 个退役占位文件，重构为 <code>39</code> JS + <code>3</code> CSS，<code>lib/client.js</code> 第 1 行添加自动生成警示头）；<code>lib/core/domain.js</code>（2,763 行）按无环 DAG 拆分为 6 个语义子模块（<code>stores.js</code> / <code>lexicon.js</code> / <code>rules.js</code> / <code>baseline.js</code> / <code>analysis-cache.js</code> / <code>creation.js</code>，每个 <code>&lt; 620</code> 行）并收敛为 18 行纯兼容透传桶，配合第 47 套 <code>test/architecture-guard-test.mjs</code> 守卫边界，22 工具与 13 路由零兼容破坏。</li>
-        <li><strong>SQLite 派生缓存与跨进程一致性（v8.0.0）</strong>：外部 MCP / CLI 要求 Node.js <code>&gt;=22.13.0</code>（内置 <code>node:sqlite</code>；DSH Desktop 内置 Node 24 不受影响）。可重算的逐章度量、全书分析、128 维语义索引与 512 维向量审计 LRU 统一存入 <code>&lt;书库根&gt;/.novel-writer/cache.sqlite</code>（WAL 模式，永不存正文，随时可删）；按书 <code>creationProfile</code> 迁入 <code>settings/&lt;书名&gt;.json</code>；<code>withFileTx</code> 叠加 <code>&lt;file&gt;.lock</code> 跨进程锁防多进程并发覆盖。</li>
-        <li><strong>五组工具组织与 <code>--preset</code> 场景预设</strong>：工具按 <b>书库与阅读</b> / <b>开写与改稿</b> / <b>文风与语义</b> / <b>设定与伏笔</b> / <b>系统维护</b> 五组归类；DSH 宿主通过 <code>{ when }</code> 按模型步隐藏已关闭工具，MCP 服务器支持 <code>--preset &lt;all|writing|revising|auditing|setup&gt;</code>（或 <code>DSH_NOVEL_WRITER_PRESET</code>）并与 <code>state.json</code> 取交集过滤 <code>tools/list</code>。<b>防死锁常驻：</b><code>novel_sentence_config</code> 受 <code>ALWAYS_VISIBLE_TOOLS</code> 豁免，无论预设或开关如何配置均常驻可见与可调用。</li>
-        <li><strong>分场景六维基线带</strong>：自动识别章节为 <code>dialogue</code>（对话文戏）/ <code>action</code>（动作冲突）/ <code>narrative</code>（叙事过渡）三带（冲突信号与日常叙事动词解耦）；当同带对照样本满足 <code>MIN_SCENE_BAND_CHAPTERS = 3</code>（除本章外同带 ≥ 3 章）时，在 <a href="novel-style-check.html"><code>novel_style_check</code></a>、<a href="novel-style-report.html"><code>novel_style_report</code></a>、<a href="novel-chapter-brief.html"><code>novel_chapter_brief</code></a> 与 <a href="novel-fix-plan.html"><code>novel_fix_plan</code></a> 中自动启用分带对照，不足则安全回退全基线。</li>
-        <li><strong>外置 JSON 题材规则包与可视化工作室</strong>：随包提供 5 套内置包（<code>western-fantasy</code> / <code>eastern-xianxia</code> / <code>modern-urban</code> / <code>mystery-thriller</code> / <code>scifi-cyberpunk</code>）及 <code>&lt;书库根&gt;/.novel-writer/packs/*.json</code> 热加载扩展，支持在 Web UI 新建、从内置包派生微调、编辑与删除自定义包，一键复制可读 <code>[DSH-PACK v1]</code> 分享信封、导出 <code>.json</code> 文件，以及通过粘贴文本或选择 <code>.json</code> 文件先体检（提示词披露 + ReDoS 检验 + ID 冲突处理）再导入，完全离线运行并与 <a href="novel-settings.html"><code>novel_settings</code></a>（<code>packs</code> / <code>worldview.pack</code>）联动。</li>
-        <li><strong>独立 MCP Web UI 与 Antigravity 侧栏</strong>：重构四标签工作台（<code>工作台</code> / <code>AI 与工具</code> / <code>体检与报告</code> / <code>维护与高级</code>）支持工具搜索、5 组过滤、一键预设、题材包管理与场景分带可视化；MCP 侧通过 <code>--ui</code>（可选 <code>--ui-port &lt;端口&gt;</code>）或 <code>npm run ui</code> 启动独立面板，Antigravity 侧栏插件通过 <code>npm run install:antigravity-ui</code> 安装。</li>
-      </ul>
-
-      <h2>版本说明</h2>
-      <p>每条一行，展开可读完整说明；最新一版默认展开。完整历史见 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
-      <ul class="doc__releases">
-        <li>
-          <details open>
-            <summary><code>8.4.0</code> · 2026-12-06 <span class="doc__rel-sum">核心分析热路径提速、长篇氛围情绪密度归一化、测试目录分域收编与站点焕新（0 新增工具，保持 22 工具与 13 路由不变，测试增至 51 套）</span></summary>
-            <p>聚焦性能提速、长篇指标纠偏与工程体验升级（保持全部 22 个工具、13 条 HTTP 路由零兼容破坏）：<b>① 性能提速（零口径变化）</b>——<code>lib/analysis.js</code>（<code>scanEmotionHits</code> / <code>valenceSeries</code> / <code>emotionOf</code> DUTIR 27k 兜底）与 <code>lib/vibe.js</code>（<code>WEB_NOVEL_SIGNALS</code> 网文词群扫描）改用模块级预编译前缀树（Trie）、<code>Set</code> 常量查找与 <code>dutirMaxLenByChar</code> 首字长度表，消除每次调用对 <code>VALENCE_WORDS</code> 重排、内层 <code>subarray().some()</code> 分配与 20 万字巨型 n-gram <code>Map</code> 内存开销，实测 10 万字语料 <code>analyzeText</code> 185ms→131ms、<code>computeVibe</code> ~20ms→~6–7ms（约 3× 提速），结果与旧版逐位一致；<b>② 公式纠偏</b>——修复 <code>lib/vibe.js</code> 情绪直给词密度按绝对次数 <code>×0.04</code> 导致长篇小说（≥25 次命中）恒饱和在 <code>1.0</code> 的缺陷，改为千字密度归一化 <code>emoScaleK = Math.max(2.5, text.length / 1000)</code>（≤2,500 字与旧口径连续一致，长书每千字 10 次达到 <code>1.0</code>）；<b>③ 测试目录分域收编与站点焕新</b>——升级 <code>test/run-tests.mjs</code> 支持递归发现，保留 8 个顶层固定入口并将其余测试按域归入 <code>test/engines/</code>（19）、<code>test/tools/</code>（15）、<code>test/storage/</code>（4）、<code>test/regressions/</code>（5，含新增第 51 套 <code>test/regressions/v840-perf-vibe-test.mjs</code>），同步记录宣传主页与 22 工具技术文档站双主题、微软商店风格悬停浮卡/转场、<code>Ctrl+K</code> 搜索与 PJAX 软导航重构。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>8.3.1</code> · 2026-11-29 <span class="doc__rel-sum">v8.3.0 审计缺陷修复与边界加固版（0 新增工具，保持 22 工具与 13 路由不变，新增第 50 套回归测试）</span></summary>
-            <p>集中修复 v8.3.0 源码清单中复核成立的 37 项缺陷与边界问题：重构 <code>measureDialogueRatio</code> 逐行 <code>O(N)</code> 引号配对与 GB/T 15834 跨段对白逻辑；重写 <code>scanCadenceMonotony</code> 栈式引号掩码、省略号切句、代理对安全截断与 <code>verifyFixPlan</code> 豁免项 <code>pending</code> 保真；收敛 <code>ai_ese</code>「当…时」与 <code>SOFTENING_RULES</code> <code>skipPhrase</code> 误报，补全中文小数量词与空标题大纲行过滤；修复 <code>novel_lexicon</code> / <code>novel_settings</code> 字段更新、<code>plotKeywords</code> 分层采样、只读 <code>semanticStyleDistances</code> 禁删缓存、<code>buildAuditBrief</code> <code>1..N</code> 行号硬约束对齐及诊断面板交互竞态；加固 <code>acquireFileLock</code> 临时文件原子 <code>link</code> 锁、章节尾号分隔符校验、<code>novel_import</code> <code>withFileTx</code> + <code>COPYFILE_EXCL</code>、<code>/metric-caliber</code> <code>POST</code> 回环隔离、自定义题材包大小写 ID 规范化与 MCP/Web UI 错误兜底；新增第 50 套回归测试 <code>test/v831-audit-fixes-test.mjs</code>。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>8.3.0</code> · 2026-11-24 <span class="doc__rel-sum">去 AI 味能力融入既有诊断与改稿链路：ai_ese 套话规则扩展至 77 条、纯规则句式韵律单调检测与「最小改动 + 信息守恒」改稿护栏</span></summary>
-            <p>在不新增工具的前提下补强去 AI 味能力（保持 22 工具与 13 路由不变）：套话词表 <code>ai_ese</code> 由 10 条扩充至 14 条（全表 73→77 条），覆盖翻案腔否定对举、评述对举、欧化前置时间从句与欧化多层「的」嵌套长前置定语，天然享受引号静音、原著高频词自豁免与 <code>validatePattern</code> 正则门禁；新增纯规则零依赖 <code>scanCadenceMonotony(text)</code> 识别连续三句高度同构与单分句顿号密集并列，以保守优先级接入 <code>novel_fix_plan</code> <code>cadence</code> 检查域并支持稳定 <code>issueIdentity</code> 复测核销与按书基线自豁免；在系统提示词、<code>SKILL.md</code> 与风格自检渲染层补齐「最小改动 + 信息守恒」改稿护栏，新增第 49 套回归测试 <code>test/v830-anti-ai-tone-test.mjs</code>。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>8.2.0</code> · 2026-11-21 <span class="doc__rel-sum">全仓深度审计与系统性加固：宿主/Sidecar 与 MCP/规则包安全边界、跨进程锁与删书/回收站/SQLite 并发安全、WASM ONNX 串行队列与引擎写作闭环精度、前端无 Hook PrimitiveBoundary 隔离与发布门禁同步</span></summary>
-            <p>全仓深度审计与系统性加固（全部 22 工具、13 条 HTTP 路由、12 个 React Hook、UI 视觉与纯文本书库格式保持零兼容破坏）：<b>① 核心安全与宿主/Sidecar 稳定性</b>——修复 Antigravity Sidecar <code>global.fetch</code> 拦截重入栈溢出、Sidecar/独立 Web UI 默认把 <code>cwd</code> 钉死为 <code>config.root</code> 忽略 <code>lastRoot</code> 与禁用改根、<code>allowLanState: true</code> 下 <code>/reveal</code> 与写接口外泄及 <code>Host</code> 头 userinfo/path 绕过；加固 MCP 书库沙箱（<code>sanitizeSegment</code> 对齐、<code>lstatSync</code>/<code>readlinkSync</code> 悬空符号链接解析、相对 <code>src</code>/<code>root</code> 按书库根解析、拒绝嵌套批量请求与 TDZ 防护）；修复规则包 <code>existsSync</code> 悬空符号链接绕过、大小写内置包 ID 保护、Windows 保留名拦截，以及 <code>validatePattern</code> ReDoS 漏检与线性分支正则误杀；<b>② 存储并发与数据安全</b>——<code>writeSentenceState</code> 接入 <code>withFileTx</code> 跨进程锁并加固锁文件 nonce/非忙等重试/队列归一化；修复 <code>applyBookDelete</code> 在 <code>manifest.json</code> 写失败后误删设定条目、回收站并发碰撞（<code>createUniqueTrashDir</code>）/载荷冲突/<code>purgeTrash</code> 统计、<code>readPlots</code> 损坏回滚旧文件、<code>POST /packs</code> 设定损坏误清空、<code>lib/db.js</code> 坏库遗漏 <code>-journal</code>/只读 <code>busy_timeout</code>/<code>readAuditVectors</code> 脏缓存，以及 <code>POST /baseline</code> 事务锁与日志 UTF-8 截断；<b>③ 引擎精度与写作闭环一致性</b>——修复单线程 WASM ONNX 并发推理触发 Emscripten 栈破坏（推理串行队列 + <code>embedMany</code> 顺序执行），修复 <code>AMBIGUOUS_CARRIERS["奔跑"]</code>、嵌套中文引号与 ASCII 直引号切句、隐式情绪比例 <code>1.01</code>、大纲扫描 Markdown 标题绕过、<code>hintCulture</code> 否定反转与现代都市分支、词表 TSV 空列折叠与字段复位；修复 <code>brief.js</code> 分场景基线 <code>selectSceneBaseline</code> 与损坏容错、<code>fixplan.js</code> 跳过误核销/按书 <code>readBookCreationProfile</code>/只读复测不写库，以及 <code>chapter-diagnose</code>/<code>obligations</code>/<code>audit</code>/<code>graph</code>/<code>rawguard</code>/<code>vibe</code>/<code>vector-audit</code>/<code>explicit</code>/<code>prompts</code>/<code>update-check</code>/<code>diagnose</code>/<code>continuity</code> 与只读工具免写锁等整修；<b>④ 前端界面与 React 18 兼容性</b>——<code>NW_UI</code> 官方原语适配层重构为无 Hook <code>PrimitiveBoundary</code> 隔离，修复 <code>chatWriting</code> 开关反转（首页显示 6/7）、回收站弹窗双 <code>{target}</code> 与空目录判定、题材包导入 <code>packsImportReqId</code> 竞态与草稿隔离、<code>load()</code>/<code>flushSave()</code> <code>rev</code> 竞态与宿主席位切换、CSS 层叠与受控输入，以及将 <code>antigravity/plugin.json</code> 纳入 <code>bump-version</code> 与 <code>check-release</code> 发布门禁。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>8.1.0</code> · 2026-11-21 <span class="doc__rel-sum">新增 ARCHITECTURE.md 架构地图、lib/client.js 自动生成警示头、tools/client-src/ → client/ 去 V6- 迁移、lib/core/domain.js 6 模块无环拆分与第 47 套架构守卫测试</span></summary>
-            <p>工程结构可读性与模块边界升级（全部 22 工具、13 条 HTTP 路由、12 个 React Hook、UI 视觉与 Node <code>&gt;=22.13.0</code> 要求保持零兼容破坏）：<b>① 新增 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> 架构地图</b>，理清产品代码 / 前端源 / 构建产物 / 安装器 / 开发测试脚手架边界、<code>lib/</code> 全部 27 个顶层文件 + <code>lib/core/</code> 子域职责与 <code>diagnose.js</code> / <code>chapter-diagnose.js</code> 辨析，以及跨层数据流；<b>② <code>lib/client.js</code> 第 1 行警示头</b>，添加醒目 <code>/* AUTO-GENERATED FILE — DO NOT EDIT DIRECTLY! ... */</code> 生成标记；<b>③ 前端源目录 <code>tools/client-src/</code> 提升至顶层 <code>client/</code></b>（清理 <code>tools/</code> 混合边界），移除 11 个 <code>V6-</code> 历史前缀与 2 个零代码退役占位文件（图标迁至 <code>client/icons/*.js</code>、UIKit 迁至 <code>client/uikit/*.js</code>、组件样式迁至 <code>client/styles/components.css</code>，构建块标记统一改为 <code>client:icons</code> / <code>client:uikit</code> / <code>client:css</code>，共 <code>39</code> JS + <code>3</code> CSS，同步更新 <code>tools/build-client.mjs</code> 与 <code>tools/install-desktop.mjs</code>）；<b>④ <code>lib/core/domain.js</code>（2,763 行）按严密无环 DAG 拆分为 6 个语义子模块</b>：Layer 3A（<code>stores.js</code> / <code>lexicon.js</code> / <code>rules.js</code> / <code>baseline.js</code>）与 Layer 3B（<code>analysis-cache.js</code> / <code>creation.js</code>，每个 <code>&lt; 620</code> 行），<code>lib/core/domain.js</code> 收敛为 18 行纯兼容透传桶，保证 <code>domain.js</code>（72/72）与 <code>lib/core.js</code>（180/180）导出零变化；<b>⑤ 新增第 47 套自动化回归测试 <code>test/architecture-guard-test.mjs</code></b>，守卫架构地图完整性、<code>lib/client.js</code> 生成头、零 <code>V6-</code> 残留与 6 模块行数/无环边界。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>8.0.0</code> · 2026-11-20 <span class="doc__rel-sum">Node &gt;=22.13.0 启动门禁、WAL 模式 SQLite 派生缓存（cache.sqlite）、跨进程文件锁、按书局部 creationProfile 与 UI 文案修整</span></summary>
-            <p>存储与运行时底座大版本升级：<b>① Node.js 门槛提升至 <code>&gt;=22.13.0</code></b>（启用内置 <code>node:sqlite</code>），<code>mcp/server.mjs</code> 通过零依赖 <code>lib/node-version.js</code> 在加载业务模块前先行校验，低于要求时仅向 <code>stderr</code> 输出诊断并非零退出、绝不污染 <code>stdout</code>（DSH Desktop 内置 Node 24，不受影响）；<b>② 新增 <code>lib/db.js</code> WAL 模式 <code>&lt;书库&gt;/.novel-writer/cache.sqlite</code></b>：收口 <code>chapter_metrics</code>、<code>analysis_cache</code>、128 维 <code>Float32Array</code> BLOB 语义索引（<code>embedding_meta</code> / <code>embedding_chunks</code>）与 512 维向量审计持久化 LRU（<code>audit_vectors</code>），支持损坏自动自愈、严格只读不建库、<code>/api/dsh-novel-writer/metric-caliber</code> 统计重建与只含元数据的 <code>sqliteCache</code> 诊断；正文、设定、题材包、词表、伏笔、摘要、基线、审计、草稿与日志仍保持纯文本 Markdown/JSON/JSONL，<code>cache.sqlite</code> 绝不存正文且随时可安全删除重算；<b>③ <code>withFileTx</code> 跨进程锁</b>（<code>lib/core/state.js</code>）：在进程内队列之上叠加 <code>&lt;file&gt;.lock</code>（<code>O_CREAT|O_EXCL</code>，<code>30s</code> 陈旧恢复 + <code>5s</code> 抖动等待）；<b>④ 统一按书 <code>creationProfile</code> 存储</b>：存入书库局部 <code>.novel-writer/settings/&lt;book&gt;.json</code>，消除跨书库同名碰撞并与 <code>novel_settings</code> / <code>novels/创作资料/&lt;book&gt;/*.md</code> 联动同步，透明兼容并清理旧版 <code>state.json</code> 遗留；<b>⑤ UI 文案修整</b>：清除中英文面板文案字面 <code>**</code> 星号并修正首页英文单复数语法（<code>1 book · 1 chapter</code>）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.4.1</code> · 2026-11-19 <span class="doc__rel-sum">提示词瘦身与冲突清理：系统提示词清除跨题材欧式禁词例句与骨架/量化矛盾规则、`SKILL.md` 与 22 工具 Schema 描述减负 31.9%~75.7%，同步精简重构中英文 README 并新增防回退守卫</span></summary>
-            <p>集中卸载上下文税并清理历史演进留下的矛盾指令：<code>lib/prompts.js</code> 统一 <code>WORKFLOW_TEXT</code>（「anchors 仅校准语感、不照 skeletons 造句、数字不翻译为写作规则」），剥离 <code>SCENE_WRITING</code> / <code>SCENE_REVISING</code> 全局提示中写死的欧式中世纪五路禁词例句（改为按书读取 <code>novel_chapter_brief</code> 的 <code>worldview</code> 与 <code>lexicon</code>），全部 9 档提示词精简去重（<code>general</code> 3470→1216、<code>writing</code> 1445→611、<code>revising</code> 983→365、<code>auditing</code> 543→370、<code>setup</code> 842→406、<code>lean</code> 474→328、<code>brief</code> 253→164、<code>rawWriting</code> 317→198、<code>chatWriting</code> 702→432）；<code>skills/novel-writing/SKILL.md</code> 从 <code>17,977</code> 字压缩至 <code>4,367</code> 字（-75.7%），移除开发者维护备忘与「把数字直接转化为写作指令」冲突语句并同步 <code>lib/index.js</code> <code>skillProvider</code> 元数据；<code>lib/brief.js</code> 收紧 <code>plan.checklist</code> 冗余括号与重复流程催促；<code>lib/index.js</code> 压缩 22 工具契约描述（21,940→14,933 字符，-31.9%），保持全部字段、<code>enum</code> 与输出契约零变更；同步重构中英文 <code>README</code>（157/158 行，英文版全清中文片段）并在 <code>v740-audit-fixes-test.mjs</code> 新增 <code>D4 (v7.4.1)</code> 防回退守卫。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.4.0</code> · 2026-11-18 <span class="doc__rel-sum">按独立复核的 78 条源码审计清单分模块整修：回收站保底与删书防越界/Windows 大小写对齐、短章基线回退、站桩感知词剥离、单换行向量行号、ReDoS 安全与 MCP/面板修复；工具数仍 22，套件 37→38</span></summary>
-            <p>按第 7 路独立复核确认的 78 条源码审计清单（40 条源码 Bug、25 条代码与契约/文档错误、13 条死代码）完成全仓整修与文档同步。数据安全侧：<code>restoreTrash</code> / <code>listTrash</code> 严格校验 <code>manifest.json</code> 结构与语义一致性（拦截 <code>items: []</code> 但目录仍有文件或无设定库备份的半截清单、按真实载荷计数并在恢复后拦截 <code>EORPHAN</code> 孤儿文件），缺路径项计入 <code>stillThere</code>，不再误删回收站目录；<code>legacy</code> 路径仅接受单段合法名称，阻断跨书删文件；Windows 下大小写不一致删书同步清理 9 类数据目录与 <code>creationProfiles</code>；空草稿目录与选择性空目录统计如实上报。核心测量与逻辑侧：<code>isBareDialogueBlock</code> 传入 <code>physicalInteractionOf</code> 前剥离感知心理动词；按书 <code>creationProfiles[book]</code> 优先注入套话题材豁免；<code>novel_style_report</code> / <code>style_check</code> / <code>fix_plan</code> / <code>chapter_brief</code> 自定义仅选中不足 40 字短章时回退全书可测长章；<code>locateBlocks</code> 建立紧凑字符流映射修准单换行行号；<code>validatePattern</code> 补齐 <code>.</code>、<code>{m,}</code>、字符类交集与尾失配符 ReDoS 拦截并放行转义/字符类安全正则；<code>novel_sentence_analysis</code> 按 <code>semanticImplicit</code> 隔离缓存；<code>novel_read</code> 正式在输出契约与返回体暴露 <code>hitLineCap</code> 布尔字段并修正单行裁剪到达末行时的 <code>formatRead</code> 续读提示；<code>clampStyleTolerance</code> 与 <code>writeSentenceState</code> / <code>POST /state</code> 先校验原始顺序再钳制、显式拒绝数组/非对象 <code>tools</code>/<code>features</code> 并过滤白名单纯布尔项；补齐 5 条 <code>POST</code> 路由 <code>413</code> 与 <code>/baseline</code> 写盘失败 <code>500</code>；MCP 修齐 Windows 根脱敏、无 <code>id</code> 畸形请求 <code>-32600</code> 与管道排空后退出；Web 面板修齐词表切书清空、官方席位定时器卸载、<code>audit.howto</code> 英文键及 9 对死词条/4 枚死图标清理，测试套件统一加固 Windows 临时目录 <code>rmSync</code> 退避重试（<code>collocation-guards.js</code> 冗余词清理后为 <code>191</code> 条，测试套件增至 <code>38</code> 套）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.5</code> · 2026-11-14 <span class="doc__rel-sum">修 7.3.4 自己新引入的一处失真：「选中的位置已全部不存在」那条分支没填 remaining / partial / skipped，书里还有未选中内容时也会回「0 个文件、未保留任何内容」（工具数仍 22）</span></summary>
-            <p>7.3.4 加了一条「选中的位置在预览后已全部不存在 → 如实回『目标已达成』」的分支，方向是对的，
-            但只写了 <code>keys</code>/<code>skipped</code>/<code>partial</code> 的<b>空值</b>，忘了书里
-            <b>其它未选中的内容还在盘上</b>。<code>deleteResultFor</code> 的默认值正好是
-            <code>remaining: {{ files: 0, bytes: 0 }}</code>、<code>partial: false</code>、<code>skipped: []</code>，
-            于是回退成默认值：实测「空正文目录 + 一份未选中的摘要文件、预览后空目录被外部删除」的场景，
-            返回体说 <code>remaining 0 / partial false</code>，而摘要文件明明还在。
-            现在与「只删空目录」分支共用同一套 <code>leftContent</code> 统计，并把
-            「另有 N 处内容按选择保留」写进 warnings。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.4</code> · 2026-11-14 <span class="doc__rel-sum">收干净 7.3.3 之后又核出的一轮：3 条上一轮漏修（诊断读数上限文案、连贯性审计的大纲方向行判据、MCP 死分支）+ 4 条 7.3.3 自己带出来的（BODY_TOO_LARGE 死导入导出、只删空目录时 remaining/skipped/审计日志不如实、空目录已消失时文案自相矛盾、面板冷启动拿已删除的书名去要数据）</span></summary>
-            <p>没有新功能，全是「说错的话」和「没说的话」。最实际的一条是<b>连贯性审计的大纲对照</b>：
-            它仍写死 <code>/^- \d+ /</code>，而 7.3.3 已经把钩子承接与 <code>novel_outline</code> 统一到
-            <code>OUTLINE_LINE_RE</code>——于是用 <code>* 12 …</code> / <code>## 12 …</code> /
-            <code>- 第12章 …</code> / 行首带缩进写大纲的作者会被<b>误报「没有方向行」</b>。诊断报告的
-            「读数上限 2000 条」也是无条件写的，而明细模式实际只读 200 条。
-            另有一批是 7.3.3 自己带出来的：把 <code>#6</code>/<code>#7</code> 挪回 core 单点实现后，
-            <code>BODY_TOO_LARGE</code> 的导入悬空了（连带两处说明变成假话）；「只删空目录」的提前返回分支
-            把 <code>remaining</code> 写死成 0、不标 <code>partial</code>、还绕开了 <code>delete_apply</code>
-            审计日志；空目录在预览后已消失时回「未能移除（见失败项）」而 <code>failed</code> 是空数组；
-            面板冷启动会拿一本 localStorage 里记住、其实已被删除的书名去要数据，且落定后不会纠正。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.3</code> · 2026-11-13 <span class="doc__rel-sum">按外部源码审计报告修完 34 条 + 它漏掉的 16 条：GET 请求能删书、删书路由跟随局域网开关、POST /state 写错书库根、设定表读失败仍拿默认词表出待办、取消被记成数据故障、裸台词行号退化成 0、scanSlop 不归一换行（工具数仍 22）</span></summary>
-            <p>这一版来自一份外部<b>源码审计报告</b>（36 条）。它的准确度比上一份高：<b>34 条有真问题</b>，
-            只有 2 条我判「影响不成立」。最该先看的是三条数据安全：<b><code>GET</code> 请求真的会删书</b>
-            （<code>?action=apply</code> 移进回收站、<code>?action=purge</code> 不可恢复，而文档写着「破坏性动作一律走 POST」）；
-            <b>删书路由跟随 <code>allowLanState</code></b>（文档说「仅支持回环」，实际一开局域网访问，
-            不带 <code>Origin</code> 头的脚本就能删）；<b><code>POST /state</code> 用了过期的书库根</b>
-            （另两处都走 <code>resolveUiRootInfo</code>，唯独它自己直取 <code>lastRoot</code>，实测把创作资料写进了过期路径）。
-            另有一批「静默失效」：设定表读失败后仍用默认词表产出禁用词待办、最小宿主下插件加载中断（22 个工具已注册、
-            提示词分区一条没注册）、三处把「用户取消」当成读取失败并写进事件日志、词表改名报假成功还暗地停用条目。
-            语义写反的典型是开写包对「后文才埋的伏笔」一处说「本章尚未埋下、不要透露」、另一处渲染成「本章将首次埋下」。
-            <b>数量口径有两处变化，跨版本不可直接比较</b>：<code>scanSlop</code> 现在归一换行（纯 CR 不再让整章变 1 行），
-            句末 ASCII <code>...</code> 从此计入未完句（<code>gapIndex</code> 会上升）。
-            同时把新加的门禁补齐——<code>ui-audit</code> 的 R9 此前自称「双向」其实缺了 <code>CSS→JS</code> 方向，
-            补上后立刻又抓出 15 个死 CSS 类。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.2</code> · 2026-11-12 <span class="doc__rel-sum">修 7.3.1 自己引入的 4 个回归（开写包假降级 / 重试流泄漏 / 纯本地阈值存不进 / 回收站加载态），清 22 条残留，并更正上版日志里 3 处不实说法（工具数仍 22）</span></summary>
-            <p>只修 bug。上一版修完 79 条之后，独立复审发现<b>修复本身基本属实</b>（75/83 真修好、7 条刻意保留且依据充分），
-            但<b>我在修的过程中新引入了 4 个问题</b>，最重的一条是：修「读失败被谎报成未初始化」时把披露条件写反了
-            （<code>!read.missing</code> 成功时也为真），于是<b>任何创作资料已初始化的书，每次开写包都会多出 2~4 条假降级</b>。
-            这个 bug 能过测，是因为当时只测了「坏了要报」、没测「好了不能报」——本版补了
-            <code>test/brief-degrade-test.mjs</code> 做三态对照（套件 36→37），并验证过它在旧条件上会红。
-            另三条：重试的 LLM 流在用户取消时不释放、纯本地模式下「提问节奏」永远存不进、回收站「加载中」会卡死。
-            同时<b>更正上一版更新日志里 3 处与源码不符的说法</b>（一个被列为「已清理」其实被保留的组件、
-            只改了一半的 <code>8~70</code> 注释、声称覆盖但实际没覆盖的建章自动章号）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.1</code> · 2026-11-12 <span class="doc__rel-sum">修第三方源码审计里 79 条能举证的缺陷：删除/恢复越界、审计渲染返回类型、面板阈值显示、草稿镜像防护恒失效、推理型模型兜底失效（工具数仍 22）</span></summary>
-            <p>这一版只修 bug，不加功能。起点是一份 88 条的外部审计清单：<b>79 条成立</b>、3 条误报（清单自己已标出）、
-            6 条「代码属实但影响不成立」。三条最该知道的：<b>①</b> 书名里写 <code>../..</code> 时删除目标能逃出 <code>novels/</code>，
-            而<code>restore</code> 的反向通道同样不校验（<b>两条都加了测试</b>，且是先写测试证明会失败再修）；
-            <b>②</b> 对抗性审计的三个动作 render 返回的是字符串，会让<b>下一轮请求</b>失败（不是当轮报错）；
-            <b>③</b> 面板拿不到宿主下发的 <code>chatThreshold</code>，把 150 显示成 400，再点保存就把真实值覆盖掉。
-            另有一批「静默失效」：草稿镜像不得落进正文目录的防护因缺两个 import 恒返回 false、
-            推理型模型（先出 reasoning-delta）的非净化兜底永久不触发、必用词表损坏时开写包完全静默。
-            5 处口径变化已单列（<code>actionChainRatio</code> 修正、氛围链路取最强、标题截断、戏谑分流、日志上限文案），
-            <b>新旧数值不可直接比较</b>；工具数仍 22，无迁移步骤。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.3.0</code> · 2026-11-10 <span class="doc__rel-sum">实时聊天写作：逐段写、程序按字数阈值让你确认，草稿进独立目录（工具数 21 → 22）</span></summary>
-            <p>新增第 <b>22</b> 个工具 <a href="novel-draft.html">novel_draft</a>（草稿镜像）：AI 一段段地写，每写完一段就把<b>这一段正文</b>交给它，由<b>程序</b>追加进独立目录 <code>.novel-writer/drafts/&lt;书&gt;/</code> 并自行累计字数——<b>只追加，AI 不读、不改、不清</b>；正式章节在用户确认前<b>一个字节都不动</b>。它不生成正文，也<b>不判断该不该问人</b>：<code>action</code> 只有 <code>commit</code>，返回值里的 <code>nextAction</code>（<code>continue</code> / <code>ask_user</code>）由程序按字数阈值判定（默认 400，可在面板「提问节奏」填 100~5000），够阈值才把<b>本批合并后的正文</b>（<code>combinedText</code>）与固定文案的 <code>question</code> 一起交出去；计数存在该章的 <code>&lt;章键&gt;__state.json</code> 里，账本丢失时按镜像里的 <code>## 第N段</code> 段头重建。<b>为什么必须另起目录</b>：插件所有章节扫描都按 <code>novels/&lt;书&gt;/</code> 枚举并把每个 <code>.md</code> 当一章参与字数、六维基线与语义索引，半成品放进去会污染这些数字，而界面上只表现为「数字怪怪的」——工具层用 <code>isInsideBookDir</code> 硬断言拦死，路径落进正文目录直接拒绝。<b>章键归一</b>（能解析出章号就统一成 <code>第NN章</code>，并认领同章号的既有文件，避免升级后同一章多出一份）与<b>纪律</b>（开关 <code>features.chatWriting</code>，<b>默认关</b>；打开后系统提示注入八条硬约束，开写包多一个 <code>chatWriting</code> 分区；<code>novel_new_chapter</code> 定稿时<b>由插件自己</b>追加一条「定稿落盘」记录，已有逐段内容只写标记、一个字都没有才补正文）。<b>面板</b>：诊断报告页新增只读的「草稿镜像」卡片（选书 → 章节留空列文件、填章号看逐段正文），数据来自 <code>GET /api/dsh-novel-writer/draft?book=&amp;chapter=</code>，不提供修改/清理。<b>按书删除</b>把 <code>drafts/</code> 单独登记成 <code>data:drafts</code>（整目录移入回收站）——它不是扁平文件白名单的一员（放进去会永远命中 0 个文件而被跳过，留下孤儿目录）。工具数 21 → <b>22</b>，参数契约只加这一个工具，书库格式不变；详见 <a href="novel-draft.html">novel_draft</a>。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.2.0</code> · 2026-11-07 <span class="doc__rel-sum">对抗性审计：改稿台新增严格对账、独立 AI 任务书与证据复核（编造的原文判废），工具数仍 21</span></summary>
-            <p>新入口挂在 <a href="novel-fix-plan.html">novel_fix_plan</a> 上，<b>不新增工具</b>（仍为 21 个）：<code>action="audit"</code> <b>严格对账</b>——只跑八条<b>可机器判定</b>的契约（必用词 / 替身词、世界观禁用词、套话、原地打转、大纲兑现、章末收束、连续裸台词、伏笔登记），每条违约要么带 1-based 行号与原句片段、要么明确标成全章层面，契约没跑会写明原因（<code>ran: false</code>）而不是「查过没问题」；<code>action="audit_brief"</code> 生成给另一个<b>没有写作上下文</b>的 AI 的审计任务书（判据、取证 JSON 格式、「举不出证据一条都不许写」的硬约束，末尾附正文）；<code>action="audit_verify"</code> <b>逐条复核</b>它交回的 <code>claims</code>——行号错但原文确实在文中 → <code>corrected</code>（自动修正行号），全文找不到 → <code>rejected</code>（<b>疑似编造证据</b>），并给出 <code>score</code>（可信证据占比）。<b>明确不做文学评论</b>：抽象度 / 物件偏少 / 感官单通道这类风格症状仍在改稿台与开写包里作建议，但<b>不进审计</b>；审计永不修改正文，三个动作都不落盘。参数契约只加一个 <code>claims</code>，书库格式不变，详见 <a href="novel-fix-plan.html">novel_fix_plan</a> 的「严格对账的 8 条契约」与「为什么这不是文学评论」两节。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>7.0.0</code> · 2026-11-01 <span class="doc__rel-sum">修尺子：细节密度词表去噪，动作链示例不再恒取开头三句、不再截断</span></summary>
-            <p>这一版只做一件事：<b>修尺子</b>。细节密度的几张词表（动作 / 物件 / 五个感官通道）此前全是<b>单字正则</b>——「一点」贡献 2 个"动作动词"，「根本 / 要被」贡献"物件名词"，「一样 / 里面」贡献"视觉"，「痛苦 / 语气 / 力气」贡献"嗅觉"，「干净 / 麻烦」贡献"触觉"，「温柔」贡献"温度"。也就是说，过去基于这些数字得出的"感官偏科""动作干瘪"结论，测的是<b>词表</b>，不是你的正文。<br><b>① 加上下文豁免层</b>：新增 <code>lib/lexicons/collocation-guards.js</code>（193 条搭配，覆盖 7 个通道），这些虚词搭配命中时不再计数；实测同一章细节密度下降约 15%~20%。<b>② 动作链示例修两个旧 bug</b>：旧版 <code>actionChains.length &lt; 3</code> 填满即止、且遍历从全书开头开始，于是<b>每一章</b>拿到的都是本书第 1 章开头那三句（所谓"按章轮换"根本无从谈起）；旧版还按 40 个码点硬截断，放进开写包等于教模型写残句——现在只取 15~70 字的完整句并等距抽样。<b>③ 面板可见</b>：「诊断报告」页新增<b>度量口径</b>区，显示当前口径、还有几个缓存来自旧口径，并提供「重建分析缓存」按钮（只删 <code>analysis/*-chapters-metrics.json</code> 派生缓存；你在「基线范围」里选的章节存在 <code>baseline/</code> 下，不会被删）。<br><b>质量门禁</b>：新增 <code>test/density-precision-test.mjs</code>——陷阱句必须为 0、真信号必须仍被计入、固定语料计数锁定、豁免表不许有"死条目"（登记了却根本不命中该通道词表）。<br><b>升级须知</b>：细节密度（动作 / 物件 / 五维感官）在多数书上会<b>下降</b>，这是修掉虚词灌水、不是能力退化，<b>同一章的新旧数值不可直接比较</b>；六维基线（动作密度 / 抽象度 / 修饰密度 / 虚化 / 留白 / 复杂度）<b>本次未改</b>，口径不变。缓存随版本号失效，首次测量会重建。工具数仍为 21，参数契约与书库格式不变。<br><b>Phase 0 / 1A / 1B（同一版本内继续补完，不另起版本号）</b>：<b>Phase 0</b> 修尺子（细节密度上下文豁免、动作链只取完整句，见上）；<b>Phase 1A</b> <a href="novel-chapter-brief.html">novel_chapter_brief</a> 新增 5 个字段——<code>actionChains</code>（原著典型颗粒度动作链，p60~p85 分位取样 + 按目标章号确定性轮换）、<code>clauseFrames</code>（大纲子句框架，7 类动词元类 + 填空格式，插件不生成问句）、<code>prevChapterIssues</code>（上一章遗留问题）、<code>symptomPrescriptions</code>（症状处方，相关性门控 + 3 章 2 中滞回 + 每章最多 3 条）、<code>referenceProvenance</code>（参照集来源），受新增总预算 <code>enhanceChars</code>（compact 450 / full 900 字，装填优先级「上一章遗留 &amp; 症状处方 &gt; 子句框架 &gt; 动作链」）约束，开写清单另加一条恒定项「章末收束闸门」；<b>Phase 1B</b> <a href="novel-new-chapter.html">novel_new_chapter</a> 新增可选参数 <code>plan</code>（不写入正文，只用于写盘后核对兑现）与返回字段 <code>postWriteAudit</code>（最多 5 条，按严重度降序：未兑现的 plan 子句 / 章末升华 / 连续站桩对话 / 高频套话；只告警、不阻断保存），新增套话库 <code>lib/lexicons/slop.js</code>（8 类 / 73 条 pattern），<a href="novel-fix-plan.html">novel_fix_plan</a> 据此新增一类待办 <b>AI套话</b>（按类别归并、给命中处数与行号区间、target「0 处」，不罗列套话原文），并把参照集与诊断集分开。<b>Phase 2</b> <a href="novel-fix-plan.html">novel_fix_plan</a> 接入<b>本地向量审计</b>（<code>lib/vector-audit.js</code>，纯本地 ONNX、零外网、<b>不需要任何 API key</b>）：新增两类待办 <b>原地打转</b>（连续 ≥3 块语义雷同且没有新信息：章内 z ≥ 2.0、绝对余弦 ≥ 0.80、新二字组占比 &lt; 0.12）与 <b>大纲漏写</b>（大纲子句「关键词命中 || 向量相似 ≥ 0.42」，都未命中才报）；<b>只在改稿台跑</b>（单块约 47ms，进开写包/建章/常规自检会拖垮高频路径），受语义嵌入开关与引擎可用性双重门控，不可用时明确跳过并披露。测试套件 18 → 23 套，工具数仍为 21，<b>版本号仍为 7.0.0</b>。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.9.5</code> · 2026-10-29 <span class="doc__rel-sum">词表体系集中整修：修掉情绪虚高与六维失真，修「先生 / 蜡烛」误伤中式日常语境</span></summary>
-            <p>这一版只处理审查中已确认的问题，不发新功能。三处影响最大的修复：<b>① 愤怒情绪虚高</b>——<code>DUTIR_TO_EMOTION</code> 此前把大连理工词典的「恶」类（10,262 词，含无聊 / 尴尬 / 愚蠢 / 虚伪 / 啰嗦等贬义评价）全部映射成「愤怒」，导致表面主导情绪偏向 anger 并连带推高氛围轴；现在「恶」不再计入五类主情绪，只由效价词库承担负向。<b>② 开写包与审计口径分裂</b>——未登记 <code>worldview</code> 时开写包此前直接返回 <code>worldview: null</code>（不给禁词），写完后审计却按默认表报错；现在两边统一走同一裁决点，开写包按文化基准注入默认表并在降级说明里写明「哪套基准、共多少条」。<b>③ 东方语用误伤</b>——从东方禁用称谓移除「先生」（教书先生 / 账房先生 / 说书先生 属正常用法），并把「点烛 / 蜡烛 / 礼拜」三条<b>硬</b>规则收窄为「祭坛点烛 / 祭坛蜡烛·祷告蜡烛·献祭蜡烛 / 做礼拜·礼拜日·主日礼拜」，此前「点起蜡烛」「礼拜佛祖」会被判硬错误。<br>其余修复：单字否定词（没 / 莫 / 无 / 未）误吞角色名后的情绪词（「苏莫愤怒」「林未恐惧」）；修饰密度误杀「天真的 / 认真的 / 所有的 / 原有的」；动作密度混入 70 余个非动词与性质形容词导致虚高，且二字程度副词（十分 / 非常 / 格外）未豁免；抽象度按任意 2~4 字切片（「他很想」「天空」「认真」「她醒来」全部命中）；必用词审计在专名与替身词互相包含时（「魔导步枪」vs「步枪」）误报；关键词提取的停用字条件写反（<code>||</code> 应为 <code>&amp;&amp;</code>）导致「她的 / 着她」霸榜；大纲解析漏认「节」；幽默度扫描只看前 6000 字；对话占比把 ASCII 直引号数了两次；文化基准检测与「文化基准存疑」提示未接子串碰撞守卫。<br>词表扩充：西幻标记词补 28 个高信号词（子爵 / 大公 / 纹章 / 骑士团 / 告解室 / 魅魔 / 地下城 / 羊皮纸 / 先令 等），中式标记词补齐与禁用词表一致的 27 个市井与制度词，非净化模式的淡化特征库补时间跳跃 / 委婉总结 / 元评论三类，意象载荷补五组微表情与肢体反应。另为「失敬 / 银子 / 银两 / 铜钱 / 包袱」补上前后字守卫与实证反例。<br><b>升级须知</b>：缓存随版本号失效，首次分析会重建；动作密度、抽象度、修饰密度与愤怒占比在多数书上会<b>下降</b>（修掉虚高，不是退化），跨版本对照请用本版重取基线；词表扩张会让既有书<b>新出现</b>一些用语候选（覆盖变宽，不是新增误报）。工具数仍为 21，参数契约与书库格式不变。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.9.0</code> · 2026-10-22 <span class="doc__rel-sum">非净化模式重做：动笔前给目标带、动笔时兜底、写完可核对（新增「直白度」度量）</span></summary>
-            <p>起因是用户反馈「非净化模式开了跟没开一样」。核查结论：旧版只往系统提示里加 5 行抽象要求，<b>动笔那一刻模型拿到的材料里一个字都没有</b>——问题不在力度，在可执行性与位置。本版改成三层：① <b>动笔前</b>——<a href="novel-chapter-brief.html">novel_chapter_brief</a> 新增 <code>rawMode</code> 分区（原著「把场面绕过去」的写法密度、处/千字，启发式；本章目标带；一条硬约束同时进 <code>plan.checklist</code>），建章返回也带同一提示；② <b>动笔时</b>——新增 <code>llm/stream</code> 兜底层：三层闸门（开关 / 系统提示里的非净化模式标记 / 输出开头的自我刹车特征）全中时，丢弃本次输出<b>只重试一次</b>，重试只在系统消息尾部追加写作指令（不改用户消息，不用「你已获授权」这类话术），事件记 <code>raw</code> 日志且不记录任何正文；③ <b>写完后</b>——新增直白度度量（<code>lib/explicit.js</code>，纯规则、零 token）：六类淡化写法密度 + 对话段落占比，<a href="novel-style-check.html">novel_style_check</a> 在开关打开时给出「本章 X 处/千字 vs 原著 Y 处/千字」与一句结论（clean / new / similar / softer / much-softer / more-explicit）。<b>与同类「破甲」插件的取舍</b>：只借「注入位置 + 拒绝检测重试」的工程结构，不借去人格 / 宿主补丁 / 「永不拒绝」那套——那套会改变整个 agent 的行为边界，超出本插件职责。<b>已知边界</b>：直白度是启发式（只数明确的淡化写法，不数比喻多、句子长这类风格差异），不作为质量评分；重试只一次且只认三类自我刹车特征；兜底依赖宿主 <code>llm/stream</code>，缺失时安静跳过并留痕；效果取决于模型本身。工具数 21、参数契约与书库格式不变。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.8.0</code> · 2026-10-22 <span class="doc__rel-sum">按书删除与回收站：删一本书不必再翻 12 个位置（issue #2）</span></summary>
-            <p>回应 <a href="https://github.com/siweina/dsh-novel-writer/issues/2">issue #2</a>「删不干净」：一本书的资料散在 <b>12 个位置</b>——正文、创作资料、数据目录 9 个按书子目录与 <code>state.json</code> 的设定库条目，另有 v0.8.0 前留在数据目录根上的<b>旧位置伏笔表</b>。本版新增第 <b>21</b> 个工具 <a href="novel-delete-book.html">novel_delete_book</a>（按书删除）：一次列出全部待清理位置、文件数、体积与样例，<b>默认只预览</b>，<code>action:"apply"</code> 才执行；<code>keys</code>／面板勾选框可<b>只清其中几类</b>（例如只删报告历史与缓存，正文留着）。匹配改为<b>前缀 + 分隔符边界</b>（书名后必须紧跟 <code>.</code> / <code>-</code> / <code>_</code> 或到此结束，另加 <code>fix-plan-&lt;书&gt;-</code> 与旧位置两条规则），因此删《孤舟》不会碰到《孤舟子》；只删 <code>&lt;书&gt;.json</code> 必然漏掉 <code>&lt;书&gt;-&lt;hash&gt;.json</code>、<code>&lt;书&gt;__style_2.json</code> 这类文件。执行时内容<b>移入回收站</b>（<code>.novel-writer/trash/&lt;书&gt;-&lt;时间戳&gt;/</code>）并写 <code>manifest.json</code>，<code>restore</code> 原样移回（目标已存在则逐文件跳过、<b>绝不覆盖</b>），<code>purge</code> 才彻底删除；书名撞上 <code>_global</code> / <code>创作资料</code> / 点号目录时直接拒绝。面板同样可用：首页<b>第一个分区</b>新增一行「删除整本书」，点进去是独立页面（选书 → 预览清单 → <b>逐处勾选</b>确认，<b>页面下方常驻回收站</b>，恢复 / 彻底删除都在同一页），书库概况里的每本书旁也保留快捷删除按钮；「报告历史」里还能逐份删除报告（同样进回收站，条目名「（报告历史）」）；另有宿主路由 <code>POST /api/dsh-novel-writer/delete-book</code>（仅回环）与 <code>POST /api/dsh-novel-writer/reports {action:"forget"}</code>，与工具共用同一套回收站。<b>已知边界</b>：移入回收站<b>不释放磁盘空间</b>，<code>trash/</code> 不自动清理（面板数据目录体积会把回收站算进去）；恢复按文件粒度、不做合并改写，同名文件一律跳过。工具数 20 → 21，参数契约与书库格式其余部分不变。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.7.0</code> · 2026-10-20 <span class="doc__rel-sum">面板视觉全面改版：只改长相与说法，功能面不动</span></summary>
-            <p>起因是三条用户反馈：<b>① 不好看 ② 太杂、功能难找 ③ 描述看得半懂不懂</b>。本版只改<b>网页端面板</b>——<code>lib/client.js</code> 的渲染层、<code>tools/client-src/V6-components.css</code>（4.6 KB → 19.4 KB 的视觉系统）、图标源，以及同步更新断言的 <code>test/client-test.mjs</code>。<b>功能面完全不变</b>：8 个视图一个不少（<code>features</code> / <code>tools</code> / <code>baseline</code> / <code>creation</code> / <code>reports</code> / <code>model</code> / <code>lexicon</code> / <code>diagnose</code>），<code>ALL_TOOLS</code> 仍为 <b>20</b>，controller 的 <code>api.*</code> 语义与后端路由零改动。<b>五条设计原则</b>：① <b>一个页面只讲一件事</b>（标题告诉你在哪，正文只放这一页的内容，不重复全局状态）；② <b>安静的默认态</b>（开着的开关不再整行变蓝、也不再贴「已开启」——开关本身就是状态；颜色只留给「需要注意」与唯一主操作）；③ <b>说人话</b>（描述写「对你有什么用」，工具 ID <code>novel_xxx</code>、参数 <code>action=audit</code> 与内部术语不进主文案，最多收进「说明」展开区或 tooltip）；④ <b>一种卡片、一种行、一种分区标题</b>（全面板只用这三种积木，不再出现虚线框、无阴影框、蓝色胶囊标题等第 N 种容器）；⑤ <b>路径与维护信息往下沉</b>（文件路径、数据目录、<code>state.json</code> 统一收进页面底部的「存储位置」折叠区，一个页面只出现一次）。<b>具体变化</b>：删掉每页的大 Hero 卡与子页的蓝色胶囊标题，主页只在标题下留一行副标题，分区标题改为 12px 灰色小标签；首页按「写作资料 / AI 行为 / 功能与工具 / 记录与维护 / 高级」分区，原来独立的「书库统计」卡并进「写作资料」卡底部的一行书库概况（「书库 N 部 · M 章 · X 字」，点开是每本书一行，含「7 天未动」）；工具行统一由 <code>PreferenceRow</code> 承载，导航行行尾是「计数 + ›」；标题、按钮与分组名不再使用彩色 emoji，改为线性图标（图标源 52 个键、每个工具行一枚专属图标）；阈值行的 slider 辅助输入一并移除，每维只留「低于 / 高于」两个百分比输入框。<b>升级须知</b>：无需迁移——不新增配置文件、不改书库格式、不改任何工具的参数契约；面板布局与导航有调整，如果你依赖旧的操作路径，按新界面的中文标签找一次即可。所有既有行为断言（剪贴板三条降级路径、<code>reqId</code> 过期丢弃、破坏性操作二次确认、hook 稳定性）<b>一条没删</b>。设计规格全文见仓库内 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/tools/UI-REDESIGN.md">tools/UI-REDESIGN.md</a>（16 KB：工作纪律、设计原则、视觉系统、信息架构、文案风格）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.6.5</code> · 2026-10-19 <span class="doc__rel-sum">情感复杂度与置信度联动：不可采信时不再给顶格结论</span></summary>
-            <p>起因是一句用户反馈：「写作插件用情感曲线测试我的某些小说时会直接爆掉」「第一章的情感复杂度会直接爆掉」。核查结论是<b>不是崩溃，是输出自相矛盾</b>：同一份返回体里一边写着 <code>confidence: "low"</code> 与「检测到高密度成人向内容 / 感官描写…请勿采信」的 <code>caveat</code>，另一边<b>照样</b>给出 <code>complexity: { score: 0.6, level: "high" }</code>——下游只要读 <code>level</code> 就会得出「情感复杂度高」，<b>而这个结论已被工具自己否定</b>。实测（书库里的《棍妹》第一、二章，成人向内容密度 8.99‰ / 9.77‰）：<b>两章都判 <code>level: "high"</code>，而两章的 <code>confidence</code> 都是 <code>"low"</code></b>。本版让 <code>emotionComplexity(perChapter, reliability)</code> 接收可靠性信号（<code>{ polluted, pollutedBy, noData }</code>，由 <code>analyzeText</code> 在算完污染与零命中判定后传入，经 <code>emotionalQuantification</code> 透传）：<code>level</code> 降级为 <b><code>"unknown"</code></b>（新增取值，此前只有 <code>low</code> / <code>medium</code> / <code>high</code>），并新增 <code>reliable</code>（boolean）与 <code>reliabilityNote</code>（固定说明，可采信时为空串）；<code>score</code> 数值保留，但 <code>reliable: false</code> 已标明它的地位。触发条件三类：<b>污染</b>（成人向内容 / 感官描写 ≥ 1.5‰、或战斗/爽文 ≥ 3‰、或恐怖/疯狂 ≥ 3‰，阈值与词表都是既有实现、本版未改）、<b>无数据</b>（全文零情感词命中）与<b>无 clean 数据</b>（<code>stats.length === 0</code>，覆盖「只命中弱情绪词、clean 一个强词都没有」的情形——这一条由文档负责人独立实测抓出后于本版内一并修掉，同一早退分支不再给 <code>low</code> + <code>reliable: true</code>）；三条的 <code>score 0</code> 都表示「没测到」而不是「情感简单」。<b>真凶之一在渲染层</b>：<code>lib/core.js</code> 的【情感量化】段此前打印 <code>JSON.stringify(q.complexity).slice(0, 120)</code>，而 <code>reliable</code> / <code>reliabilityNote</code> 排在对象<b>末尾</b>、<b>必然被 120 字符截掉</b>，于是「本项不可采信」永远到不了渲染文本；现在改成可读的一行（<code>- 复杂度: &lt;score&gt;（&lt;level&gt;）熵 X/Y，多样性 N，主次 A↔B（k），章间漂移 有/无（基准 …）</code>），并在 <code>reliable === false</code> 时<b>单独起一行</b>写出 <code>reliabilityNote</code>；<code>novel_style_report</code> 的渲染此前<b>完全没有</b>这一项，本版一并补上。<b>如实交代</b>：本版只做了 P0（可信度联动 + 渲染补齐），原计划的 P1「用 clean 计数重算复杂度」经核查<b>已经满足</b>（<code>perChapter</code> 传的本来就是 <code>cleanScoresOf</code> 聚合的 clean 计数，实测第二章 <code>complexity.dominant = anger</code> 与 <code>cleanDominant</code> 一致、而 raw <code>dominant</code> 是 joy），因此<b>不写成「本版新增」</b>；成人向内容 / 感官描写密集的文本的情感维度本来就不适用，本版做的是「<b>别在不适用的语料上硬给一个高置信度的数字</b>」、<b>不是</b>「让插件准确判断 成人向内容 的情感」，这类文本建议改用节奏 / 爽点 / 对话密度等维度；阈值（1.5‰ / 3‰）未调；情感复杂度<b>没有「正确值」</b>（<code>score</code> 是熵归一化 0.5 + 多样性 0.25 + 主次冲突 0.25 的启发式聚合），本版只是让它在不可采信时不再冒充结论。工具数与参数契约不变（20 个）。另：<code>CACHE_VERSION = PLUGIN_VERSION</code>，分析缓存<b>跟着插件版本号走</b>，所以升级会自动失效旧口径的结果、不需要手动清缓存。详见 <a href="novel-sentence-analysis.html">novel_sentence_analysis</a>。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.6.0</code> · 2026-10-15 <span class="doc__rel-sum">可观测性与诊断：本地事件日志 + 第 20 个工具 novel_diagnose</span></summary>
-            <p>起因是一句用户反馈：「有些错误光看提示看不出来，能不能加日志」。本版加了<b>本地事件日志</b>与<b>诊断报告</b>，但<b>刻意不做成「给作者看日志文件」</b>——作者不会去读 <code>.jsonl</code>，真正的消费者是<b>替他操作的 AI</b>。新增第 <b>20</b> 个工具 <a href="novel-diagnose.html">novel_diagnose</a>：读日志 + 做<b>五处体检</b>——书库根、<b>书库内容</b>（书数/章数/字数/解析不出章号的文件/过短章，只统计不读正文）、<b>插件数据目录</b>（应有子目录、JSON 能否解析、zstd 压缩缓存、0 字节、超大与读不出的文件）、<b>语义引擎</b>（惰性探测，<b>不加载模型</b>）、<b>开关与状态快照</b>（哪些工具/功能被关了、总开关在哪一档、lastRoot 是否失效）——把近期调用与降级失败、<b>「工具 × 书名」反复出问题的组合</b>、高频失败类型、可执行建议与「本次覆盖与未覆盖」聚合成一份中文报告（<code>report</code> / <code>events</code> / <code>clear</code>；<code>days</code> 默认 7、上限 90）。<b>工具调用审计在注册层统一包一层，20 个工具一处覆盖</b>（含诊断自身，不散落埋点），只记工具名、<b>安全参数摘要</b>（书名/章号/action 等定位字段 + <code>content</code>/<code>text</code> 的<b>长度</b>）、耗时、状态与错误 code。静默失败的留痕是<b>选择性</b>的：6 个服务端模块里 <b>catch 点 163</b>（块级 <code>} catch</code> 161 + 链式 <code>.catch(</code> 2；旧稿的 164 把 <code>core.js</code> 注释里引用的写法也算成了代码，属口径过计），<b>另有 84 处 <code>logEvent(</code> 调用点</b>——这两个是<b>不同总体</b>：84 处里 <b>77 处落在 catch 体内</b>（＝有留痕的 catch 点），其余 <b>7 处根本不在 catch 里</b>（书库根轨迹 <code>resolveRoot</code> / <code>noteRoot</code> 共 6 处 + 工具调用审计 <code>installToolAudit</code> 1 处，它在 <code>finally</code> 里），所以<b>静默的 catch 点 = 163 − 77 = 86</b>（旧稿的「静默 80」是拿 84 减 164 得来的，会少算 6 处；分 7 类，理由是"不存在/空是常态、已如实披露、重抛由审计层记、纯清理、允许的探测、有意不记的每项分支、无法区分 ENOENT"）；根解析另加一条只记「可疑决策」的留痕。本版内另修三处契约（都由实测触发）：<b>参数摘要的长度/计数派生键</b>（<code>contentChars</code> / <code>textChars</code> / <code>srcChars</code> / <code>filesCount</code> / <code>chaptersCount</code> / <code>termsCount</code>）与 <code>name</code> 此前漏登记在白名单外被整批丢掉——「只记长度」当时并不成立，现补齐；<b>分享层改为 fail-closed</b>（<code>readLogEvents</code> 只有显式 <code>forShare === false</code> 才返回本地层，其余一律脱敏）；分享层的 <code>redacted: true</code> 由条件性改为<b>恒带</b>（层级标志，不是"有内容"标志）。另有一组 <b>P0 修复：「读不到」不再被说成「没有」</b>——只有 <code>ENOENT</code> 才说「尚未初始化 / 未登记 / 尚未保存 / 无创作资料」，文件存在却读不出来时只说「该文件存在，但读不出来」并给出路径与原因（<a href="novel-outline.html">novel_outline</a> 的 read、<a href="novel-chapter-brief.html">开写包</a>的锚包、<a href="novel-style-report.html">novel_style_report</a> 的 <code>action=get</code>、<a href="novel-continuity-check.html">连贯性审计</a>的大纲对照四处）。<b>覆盖口径如实交代：四处里三处（创作资料读取 / 风格判断读取 / 大纲对照）端到端生效；锚包那一处在真实工具路径上不可达</b>（内部 <code>try</code> 里全是预读文本上的字符串操作，唯一会抛的 <code>assert</code> 在 <code>try</code> 之外），该分支只有函数级与源码级断言、<b>没有端到端覆盖</b>。<b>另有一条残留同类缺陷（下版处理）</b>：把某章文件换成<b>同名目录</b>后，<code>scanChapters</code> 的 <code>if (!entry.isFile()) continue</code> 会静默跳过它——该章从章表消失、诊断的「读不出来的文件」计数为 0、开写包 <code>degraded</code> 里也没有「读取章节失败」，即<b>这一条路径上「读不到」仍被讲成「没有」</b>。日志落在<b>状态目录旁</b>（<code>~/.dsh/dsh-novel-writer/logs/events.jsonl</code>，512 KB 轮转、留最近 3 份），<b>不在书库根</b>——理由很实在：最常见的故障就是「书库根不对」，那时 <code>.novel-writer/</code> 根本不存在或不可写。<b>隐私是两级设计（口径在本版定稿时改准）</b>：本地日志靠<b>字段白名单</b>以元数据为主（时间 / 工具名 / 书名 / 章号 / 状态 / 耗时 / 计数 / 路径 / 错误 code），<b>但自由文本字段（错误消息等）经收敛后至多保留一句（≤160 字）</b>——所以<b>本机</b>日志里可能出现被错误消息回显的输入片段（实测：<code>novel_lexicon</code> 找不到词条时会把传入的词条名回显进 <code>detail</code>），<b>日志文件不出本机</b>；而<b>任何离开本机的内容</b>（诊断报告、面板「复制诊断包」、诊断路由）一律走分享层，<b>自由文本整体剔除</b>，<b>报告层再把错误一律归类成固定 code</b>（<code>JSON.parse</code> 的报错会回显文件内容片段，而 summaries/plots/settings 正是由正文派生的）——因为值层面的长度 / 标点启发式<b>从原理上无法保证</b>自由文本里不含正文，真正的保证是「离开本机的东西不含自由文本」。报 bug 请用面板「复制诊断包」或 <code>novel_diagnose</code> 的输出，<b>不要直接附本机日志文件</b>。面板新增「诊断」入口（选统计窗口 + 一键复制诊断包，用于贴进 issue）；新增 <code>GET /api/dsh-novel-writer/diagnose</code> 路由，与工具<b>同一实现</b>。<b>本工具不判定对错、也不减少 bug，只让定位变快</b>：静默失败<b>只接了有诊断价值的那部分</b>（「文件不存在」这类正常分支刻意不记），并发/性能只给已记录到的耗时、<b>不做压测</b>，各清单有条数与读取预算上限。工具数 19 → 20，参数契约与书库格式不变。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.5.5</code> · 2026-10-11 <span class="doc__rel-sum">风格基线可指定范围：按全书 / 按部分，锚点不再跟着 AI 一起漂</span></summary>
-            <p>回应 <a href="https://github.com/siweina/dsh-novel-writer/issues/1">issue #1「风格漂移」</a>：AI 续写每章只参考上一章，<b>从第 2 章起它参考的就是自己的产物</b>；而「六维基线」与「原著锚段」原本都从<b>全书</b>取样——书越长 AI 占比越高，<b>锚点自己也在漂</b>（既测不出对原著的偏移，锚段也逐代变成 AI 的文风）。本版给侧栏「风格基线」面板加上<b>基线范围</b>：<b>按全书</b>（默认，＝旧行为，存量书零迁移）/ <b>按部分</b>（展开章节选择器，<b>只用</b>勾选的章——是「只用」，不是「优先 + 不够再补」）。<b>正在检查的那一章永远排除</b>（即使它在选中列表里）：拿自己跟自己比必然「完美符合」，比不检查更糟。勾中的章（剔除目标章后）少于 <b>3</b> 章时推荐容差自动放宽到<b>至少 ±25%</b>，所以单章也能当基线；勾中的章若取不到（已改名 / 删除，或<b>正文过短无法测量</b>）会被跳过并<b>如实计数</b>，<b>一章都取不到</b>时回退「按全书」并在返回体里写明原因——两种文案：选择<b>都失效</b> → 「（自定义选择已失效，已回退全书）」；<b>只选中了本章自身</b> → 「（选中的章只有本章自身，不能作为自己的基线，已回退全书）」。范围<b>按书保存</b>（<code>&lt;书库根&gt;/.novel-writer/baseline/&lt;书名&gt;.json</code>），与<b>全局</b>的容差设置（<code>styleTolerance</code>）不同层。风格自检 / 开写包 / 改稿台 / 风格画像 / 建章五路同源，<code>baselineScope</code> 的文案随之反映用户的选择（开写包与建章还把范围写进模型可见的渲染文本）。插件<b>不判定「你是否漂移了」</b>（文风本就允许演变，那不可判定），只回答「<b>相对你指定的标杆，这一章偏了多少</b>」。工具数与调用参数不变（19 个），五路返回体各新增两个只读字段：<code>baselineScope</code>（文案）与 <code>baselineMode</code>（<code>all</code> / <code>custom</code>）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.5.0</code> · 2026-10-09 <span class="doc__rel-sum">用语审计误报修复：子串守卫、行号定位与分档，并堵住正则回溯</span></summary>
-            <p>用语审计此前是纯子串匹配，而禁用词 93% 是 2 字词，于是「里正」会在「这<b>里正</b>是」上误报（实测 19 句无辜句子报出 15 条，其中 14 条是误报）。本版：新增<b>子串碰撞守卫表</b>（紧邻字/序列有实证才挡）、候选改为<b>行号区间定位</b>（不再贴原文，按需回读）、按词长分<b>硬命中 / 待判 / 提示</b>三档（2 字词交给模型读那一行自行判断，明确允许判"不是问题"）、中式基准下禁词与客套词<b>去重</b>（旧版每词报两遍）。安全侧：登记的正则新增<b>静态校验</b>（拒绝嵌套量词与无界通配——实测同类模式在 29 字符上要跑 40 秒）并改为<b>逐句扫描</b>，被拒绝的模式会显式报出而不是静默跳过。新增<b>逐词静音</b>（<code>worldview.allowWords</code>，仅本书生效）。工具数与参数契约不变（19 个）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.4.0</code> · 2026-10-09 <span class="doc__rel-sum">用语规范接线：欧式设定下的中式市井词拦截链全线接通</span></summary>
-            <p>开写包现在会渲染「语用规范」（称谓、客套、仪式、语气），禁用词表改为与用户登记合并而非整份替换，并取消了 10 条截断。连贯性审计的章节模式同时返回用语命中。工具数与参数不变（19 个）。</p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.3.0</code> · 2026-10-06 <span class="doc__rel-sum">审计修复版：必用词分区、词表损坏保护与面板修复</span></summary>
-            <div class="note"><b>v6.3.0：</b>本地测试版。第 19 个工具 <a href="novel-lexicon.html">novel_lexicon</a>（必用词表，v6.2.0 新增）在本版修掉一批缺陷并对齐界面：<strong>开写包补上 <code>【必用词·优先使用】</code> 分区</strong>（此前 <code>plan.checklist</code> 的硬指令指向一个不存在的分区，<code>avoid</code> 勿用词一条都到不了模型）、<strong>词表文件损坏后按层开关会把整层条目静默清空</strong>（现改为拒写并明确报「词表文件损坏」，原条目不再丢失）、面板「合并 / 全局」两个视图加载失败，均已修复；词表面板三层视图改用官方分段控件，改名撞车改为明确报错。工具数与参数契约不变（19 个）。</div>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.1.0</code> <span class="doc__rel-sum">章节查找、复测、文本统计、语义短段落与 MCP/界面修复</span></summary>
-            <div class="note"><b>v6.1.0：</b>修复章节查找、复测、文本统计、语义短段落与 MCP/界面问题；当前规则以下列页面为准。历史版本的报告数值可能因计分修正而变化。</div>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>6.0.0</code> <span class="doc__rel-sum">界面全面重构（工具与状态文件零变化）</span></summary>
-            <div class="note"><b>v6.0.0 界面全面重构（工具与状态文件零变化）。</b>本版把面板外观按 DSH 官方设计体系统一（<code>--dsw-alias-*</code> 语义 token / 0.5px 发丝线 / 官方圆角尺度 / 官方 UI primitives），随后又按「官网式重构」收敛：强调色统一为 DeepSeek 蓝（<code>state-business-primary</code>）、主面板改「品牌光晕头部 + 分区 kicker + 图标卡 + 状态 pill」、内容卡由描边改为软阴影与悬停抬升、二级页标题与按钮家族统一、各级页面宽度恒定一致。若你是从旧版升级，<b>工具数量、参数与返回结构均未变动</b>，无需改任何调用。详解见 <a href="novel-sentence-config.html">novel_sentence_config</a> 的「界面为什么『看起来像 DSH』（v5.5.0）」一节。
-            <br>v6.0.0 再进一层：源码分块 + 构建链装配、6 个实际使用的统一组件（单一行模式 PreferenceRow / 分组卡 GroupCard）、19+5 枚线图标、阈值 slider 辅助输入、页面级 push-pop 过渡动画；工具 / 参数 / 状态文件依旧零变化。</div>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary><code>5.0.0</code> <span class="doc__rel-sum">新增开写包与改稿台；系统提示词增加「档位 × 场景」</span></summary>
-            <div class="note"><b>v5.0.0 新增两个工具。</b><a href="novel-chapter-brief.html">novel_chapter_brief</a>（开写包）把动笔前要读的材料装配成一次只读调用；<a href="novel-fix-plan.html">novel_fix_plan</a>（改稿台）把风格自检的测量数据翻译成按优先级排序的待办清单。工具数 16 → 18，另为 <a href="novel-plot.html">novel_plot</a> 增加 <code>action: "graph"</code> 结构视图（<strong>不新增工具</strong>，跨章计算并入既有伏笔工具）。两个新工具均不生成正文，也不调用在线模型。</div>
-            <div class="note"><b>v5.0.0 另有系统提示词的「档位 × 场景」两个正交维度。</b>档位（<code>systemPromptMode</code>：<code>off</code> / <code>brief</code> / <code>full</code>）决定<strong>注入多少</strong>，场景（<code>promptScene</code>：<code>general</code> / <code>writing</code> / <code>revising</code> / <code>auditing</code> / <code>setup</code>）决定<strong>注入什么</strong>；场景<strong>仅在 <code>full</code> 档下生效</strong>，且只改提示词内容、不改任何工具能力。老状态文件没有 <code>promptScene</code> 键时落到 <code>general</code>（即 4.x 的通用工作流，本版仅在其中补入 7 行新工具入口指引），既有工作流不变。两字段的读写入口与完整语义见 <a href="novel-sentence-config.html">novel_sentence_config</a>。</div>
-          </details>
-        </li>
-      </ul>
+      <p>核心作者数据以人类可读 JSON / Markdown 存放在 <code>&lt;root&gt;/.novel-writer/</code>；可重算的逐章度量、分析缓存、512 维语义索引与审计向量存放在 <code>cache.sqlite</code>，绝不存正文，随时可安全删除。写盘采用临时文件 + 原子替换与跨进程文件锁。</p>
+      <h3>系统提示与工作流</h3>
+      <p>v9.0 主系统提示默认 0 token；<code>skills/novel-writing/SKILL.md</code> 是日常工作流单一事实源。只有可选写作模式或宿主兜底开启时才注入对应提示。</p>
+      <h3>数值口径</h3>
+      <p>六维基线使用 Median+MAD；样本不足 5 章时使用保守回退尺度并在返回中披露。指标只作诊断，先判断场景与叙事意图，不为对齐数字强改。</p>
+      <h3>MCP 预设</h3>
+      <p><code>--preset &lt;all|writing|revising|auditing|setup&gt;</code> 与状态开关取交集；每个预设都保留 <code>novel_library</code> 与防死锁的 <code>novel_system</code>。精确清单见 <a href="https://github.com/siweina/dsh-novel-writer/blob/main/mcp/README.md">MCP 手册</a>。</p>
     </article>
-
     <nav class="docs__pager" id="docsPager"></nav>
   </main>
-
   <aside class="docs__toc" id="docsToc"></aside>
 </div>
-
 <script src="../theme.js"></script>
 <script src="docs.js"></script>
 </body>
 </html>
-

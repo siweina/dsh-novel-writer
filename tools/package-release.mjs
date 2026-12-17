@@ -103,7 +103,8 @@ if (bad.length) problems.push(`打包清单里混入了 ${bad.length} 个 node_m
 
 // ---------- 2) 更新日志单独成文 ----------
 const cl = readFileSync(join(REPO, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
-const m = cl.match(new RegExp(`^## \\[${VER.replace(/\./g, '\\.')}\\][\\s\\S]*?(?=^## \\[|$(?![\\s\\S]))`, 'm'));
+const escapedVer = VER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const m = cl.match(new RegExp(`^## \\[${escapedVer}\\][\\s\\S]*?(?=^## \\[|$(?![\\s\\S]))`, 'm'));
 if (!m) problems.push(`CHANGELOG 里找不到 ## [${VER}] 章节`);
 const section = m ? m[0].trimEnd() + '\n' : '';
 const clOut = `# dsh-novel-writer v${VER} 更新日志\n\n> 本文件由 \`tools/package-release.mjs\` 从仓库 \`CHANGELOG.md\` 的 \`## [${VER}]\` 章节提取。\n> 完整历史见仓库 CHANGELOG.md 与 https://siweina.github.io/dsh-novel-writer/\n\n${section}`;

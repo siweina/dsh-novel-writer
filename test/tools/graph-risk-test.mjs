@@ -242,7 +242,7 @@ test("#17 大纲文件不存在（ENOENT）：仍说「无创作资料大纲 / �
     const lines = (graph.degraded ?? []).filter((l) => l.includes("创作资料大纲"));
     assert.equal(lines.length, 1, "ENOENT 应只有一条大纲降级：" + JSON.stringify(graph.degraded));
     assert.ok(lines[0].includes("无创作资料大纲"), "ENOENT 才是「还没建」：" + lines[0]);
-    assert.ok(lines[0].includes("novel_outline init"), "ENOENT 仍应给出 init 指引：" + lines[0]);
+    assert.match(lines[0], /init/, "ENOENT 仍应给出 init 指引：" + lines[0]);
     assert.ok(!lines[0].includes("读不出来"), "ENOENT 不得说「读不出来」：" + lines[0]);
   });
 });
@@ -265,7 +265,7 @@ test("#17 大纲路径被目录占位（EISDIR）：必须说「读不出来」�
     const afterColon = lines[0].split("）：").pop();
     assert.ok(afterColon && afterColon.trim() !== "", "必须给出读取失败的原因：" + lines[0]);
     assert.ok(!lines[0].includes("无创作资料大纲"), "读失败不得再讲成「没有大纲」：" + lines[0]);
-    assert.ok(!lines[0].includes("novel_outline init"), "读失败不得建议去 init（文件其实在）：" + lines[0]);
+    assert.ok(!/\binit\b/.test(lines[0]), "读失败不得建议去 init（文件其实在）：" + lines[0]);
     assert.deepEqual(graph.planVsActual, [], "计划对照仍应为空（只是原因不同）");
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

@@ -3,7 +3,7 @@
  *
  * 覆盖范围：
  *   1. 按书落盘至 <root>/.novel-writer/settings/<book>.json：
- *      - writeBookCreationProfile / POST /api/dsh-novel-writer/state / novel_sentence_config 三入口统一落盘、同步创作资料 .md 并清理 state.json 遗留键
+ *      - writeBookCreationProfile / POST /api/dsh-novel-writer/state / novel_system(action="config") 三入口统一落盘、同步创作资料 .md 并清理 state.json 遗留键
  *      - readSettings(root, book) 仅返回五表，不泄漏 creationProfile
  *      - writeSettings / novel_settings 不传 creationProfile 时保留既有 creationProfile
  *   2. 双书库隔离：同书名「同书名」在 libA 与 libB 各自持有独立 creationProfile，互不串扰
@@ -32,6 +32,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { installV9TestAliases } from "./v9-test-adapter.mjs";
 
 // ===========================================================================
 // 严格隔离：先重定向 DSH_NOVEL_WRITER_STATE / DSH_HOME，再动态 import lib/*
@@ -89,13 +90,9 @@ try {
   writeFileSync(STATE_FILE, JSON.stringify({
     enabled: true,
     autoAnalyze: true,
-    systemPromptMode: "off",
-    promptScene: "general",
-    leanWorkflow: false,
     tools: {},
     features: {
       semanticStyle: false,
-      semanticImplicit: false,
       semanticEmbedding: false,
       semanticSearch: false,
       chatWriting: false
@@ -137,7 +134,7 @@ function createHarness(root, extraConfig = {}) {
     inject: (_names, cb) => cb({ webServer: { register: () => () => {} }, effect: (fn) => fn() })
   };
   PLUGIN.apply(ctx, { root, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: false, ...extraConfig });
-  const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
   const exec = { agent: { session: { header: { cwd: root } } } };
   return { defs, exec };
 }
@@ -161,7 +158,12 @@ function typeMatches(val, type) {
 
 function assertOutputSchema(def, value, label) {
   const schema = def?.output?.schema;
-  assert.ok(schema && schema.properties, `${label}: 缺少 output.schema`);
+  assert.ok(schema && schema.type === "object", `${label}: 缺少 object output.schema`);
+  assert.ok(value && typeof value === "object" && !Array.isArray(value), `${label}: 输出必须是对象`);
+  if (!schema.properties) {
+    assert.equal(schema.additionalProperties, true, `${label}: v9 正交工具输出 schema 应保持开放`);
+    return;
+  }
   const validateNode = (node, val, where) => {
     if (!node || typeof node !== "object") return;
     if (node.type) {
@@ -202,7 +204,7 @@ function readRawSettings(root, book) {
   return JSON.parse(readFileSync(CORE.settingsFile(root, book), "utf8"));
 }
 
-function deterministicVec(seedText, dim = 128) {
+function deterministicVec(seedText, dim = 512) {
   const vec = new Float32Array(dim);
   let normSq = 0;
   for (let i = 0; i < dim; i += 1) {
@@ -624,7 +626,7 @@ test("5. 回收站删书与恢复 + purgeBookCache：移走并恢复 settings/<b
     await CORE.metricChaptersCached(root, b, [{ file: "第01章.md", text }]);
     await CORE.bookAnalysisCached(root, b, text, { features: { genreTheme: false } });
     EMBEDDING.saveIndex(root, b, [
-      { id: "c1#0", chapter: "第01章.md", offset: 0, text: `${b}首段语义分块正文样本。`, vec: deterministicVec(b, 128) }
+      { id: "c1#0", chapter: "第01章.md", offset: 0, text: `${b}首段语义分块正文样本。`, vec: deterministicVec(b, 512) }
     ]);
   }
 

@@ -78,9 +78,6 @@ try {
   writeFileSync(STATE_FILE, JSON.stringify({
     enabled: true,
     autoAnalyze: true,
-    systemPromptMode: "off",
-    promptScene: "general",
-    leanWorkflow: false,
     tools: {},
     features: {}
   }, null, 2), "utf8");

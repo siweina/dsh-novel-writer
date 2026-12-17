@@ -529,16 +529,16 @@ test("5. 大书（205 章）单章编辑增量重算：204 章保留 updated_at�
 });
 
 // ===========================================================================
-// 6. embedding.js 128 维 BLOB + vector-audit.js 跨会话持久化 LRU
+// 6. embedding.js 512 维 BLOB + vector-audit.js 跨会话持久化 LRU
 // ===========================================================================
 
-test("6a. embedding.js：128 维 Float32 BLOB 落库、evict 内存读缓存后精确重载", () => {
+test("6a. embedding.js：512 维 Float32 BLOB 落库、evict 内存读缓存后精确重载", () => {
   const root = freshLib("embedding-blob");
   const book = "嵌入索引书";
   const longText = "海港夜雾浓重，渔船停靠在旧木栈桥旁，灯塔旋转的光束扫过石堤。".repeat(8);
   const index = [
-    { id: "ch1#0", chapter: "第01章.md", offset: 120, text: "第一段短文本测试：雨夜里的石桥与铜灯。", vec: deterministicVec("c0", 128) },
-    { id: "ch1#1", chapter: "第01章.md", offset: 480, text: longText, vec: deterministicVec("c1", 128) }
+    { id: "ch1#0", chapter: "第01章.md", offset: 120, text: "第一段短文本测试：雨夜里的石桥与铜灯。", vec: deterministicVec("c0", 512) },
+    { id: "ch1#1", chapter: "第01章.md", offset: 480, text: longText, vec: deterministicVec("c1", 512) }
   ];
 
   assert.equal(EMBEDDING.saveIndex(root, book, index), true);
@@ -546,7 +546,7 @@ test("6a. embedding.js：128 维 Float32 BLOB 落库、evict 内存读缓存后�
   // 保存并读取另一本书，驱逐 embedding.js 的单槽进程内 indexReadCache，强迫重新从 cache.sqlite 读取
   const dummyBook = "缓存驱逐占位书";
   assert.equal(EMBEDDING.saveIndex(root, dummyBook, [
-    { id: "d#0", chapter: "第01章.md", offset: 0, text: "占位段落用于驱逐单槽读缓存。", vec: deterministicVec("dummy", 128) }
+    { id: "d#0", chapter: "第01章.md", offset: 0, text: "占位段落用于驱逐单槽读缓存。", vec: deterministicVec("dummy", 512) }
   ]), true);
   const dummyMeta = EMBEDDING.loadIndexMeta(root, dummyBook);
   assert.equal(dummyMeta.items?.length, 1);
@@ -557,7 +557,7 @@ test("6a. embedding.js：128 维 Float32 BLOB 落库、evict 内存读缓存后�
 
   const rawIdx = DB.readEmbeddingIndex(root, book, { readOnly: true });
   assert.ok(rawIdx);
-  assert.equal(rawIdx.meta.dim, 128);
+  assert.equal(rawIdx.meta.dim, 512);
   assert.equal(rawIdx.meta.chunk_count, 2);
   assert.equal(rawIdx.chunks[0].offset, 120);
   assert.equal(rawIdx.chunks[1].offset, 480);
@@ -565,7 +565,7 @@ test("6a. embedding.js：128 维 Float32 BLOB 落库、evict 内存读缓存后�
 
   for (let i = 0; i < index.length; i += 1) {
     assert.ok(reloaded.items[i].vec instanceof Float32Array);
-    assert.equal(reloaded.items[i].vec.length, 128);
+    assert.equal(reloaded.items[i].vec.length, 512);
     assert.equal(reloaded.items[i].id, index[i].id);
     assert.equal(reloaded.items[i].text, index[i].text.slice(0, 200));
     assert.equal(reloaded.items[i].chapter, index[i].chapter);

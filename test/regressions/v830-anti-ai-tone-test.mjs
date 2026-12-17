@@ -915,39 +915,41 @@ test("Group 3.6: per-book baseline exemption auto-exempts triple (≥1/ch) or de
 // Group 4: lib/prompts.js & skills/novel-writing/SKILL.md
 // ═════════════════════════════════════════════════════════════════════════════
 
-test("Group 4.1: lib/prompts.js revising & lean prompts include minimal-edit/info-conservation wording, stay within length caps, and preserve exact exports", () => {
+test("Group 4.1: lib/prompts.js v9 导出面与 0-token/一行兜底契约", () => {
   assert.deepEqual(Object.keys(promptsMod).sort(), [
-    "BRIEF_TEXT",
     "CHAT_MODE_CHECKLIST",
     "CHAT_WRITING_PROMPT",
-    "PROMPT_SCENES",
+    "FALLBACK_PROMPT_HINT",
     "RAW_MODE_CHECKLIST",
     "RAW_MODE_HINT",
     "RAW_WRITING_PROMPT",
-    "promptTextFor"
+    "buildSystemPromptText"
   ]);
 
-  const revising = promptsMod.promptTextFor("full", "revising", false);
-  assert.match(revising, /最小改/);
-  assert.match(revising, /信息守恒/);
-  assert.match(revising, /限定词/);
-  assert.match(revising, /句式单调/);
-  assert.ok(revising.length <= 520, `revising prompt length ${revising.length} exceeds 520`);
-
-  const lean = promptsMod.promptTextFor("full", "general", true);
-  assert.match(lean, /最小改/);
-  assert.match(lean, /信息守恒|限定词/);
-  assert.ok(lean.length <= 360, `lean prompt length ${lean.length} exceeds 360`);
+  assert.equal(promptsMod.buildSystemPromptText({ features: {} }, []), "");
+  assert.equal(
+    promptsMod.buildSystemPromptText({ features: { fallbackPromptHint: true } }, []),
+    promptsMod.FALLBACK_PROMPT_HINT
+  );
+  const withDisabled = promptsMod.buildSystemPromptText(
+    { features: { fallbackPromptHint: true } },
+    ["novel_library", "novel_system"],
+    (_state, name) => name !== "novel_library"
+  );
+  assert.match(withDisabled, /未提供的工具不要调用/);
+  assert.ok(promptsMod.RAW_WRITING_PROMPT.length <= 250);
+  assert.ok(promptsMod.CHAT_WRITING_PROMPT.length <= 450);
 });
 
-test("Group 4.2: skills/novel-writing/SKILL.md stays <= 5000 chars and mentions 信息守恒 & 句式单调", () => {
+test("Group 4.2: skills/novel-writing/SKILL.md stays <= 5000 chars and preserves anti-AI-tone/minimal-edit guidance", () => {
   const skillPath = join(REPO_ROOT, "skills", "novel-writing", "SKILL.md");
   const content = readFileSync(skillPath, "utf8");
   assert.ok(content.length <= 5000, `SKILL.md length ${content.length} exceeds 5000`);
   assert.match(content, /信息守恒/);
-  assert.match(content, /句式单调/);
-  assert.match(content, /最小改动/);
   assert.match(content, /限定词/);
+  assert.match(content, /分批最小改|最小改动/);
+  assert.match(content, /自然表达优先/);
+  assert.match(content, /句式|节奏/);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novel_bible — 创作资料库｜dsh-novel-writer 技术文档</title>
+<meta name="description" content="novel_bible 四个 section 的完整参数、action 白名单、条件必填与返回要点。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="docs.css">
+<link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-bible.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dsh-novel-writer">
+<meta property="og:title" content="novel_bible — 创作资料库｜dsh-novel-writer 技术文档">
+<meta property="og:description" content="novel_bible 四个 section 的完整参数、action 白名单、条件必填与返回要点。">
+<meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/novel-bible.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="novel_bible — 创作资料库｜dsh-novel-writer 技术文档">
+<meta name="twitter:description" content="novel_bible 四个 section 的完整参数、action 白名单、条件必填与返回要点。">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_bible","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-bible.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_bible — 创作资料库｜dsh-novel-writer 技术文档","description":"novel_bible 四个 section 的完整参数、action 白名单、条件必填与返回要点。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-bible.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_bible, dsh-novel-writer, MCP 工具文档, v9.0"}</script>
+</head>
+<body class="docs" id="top">
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
+<header class="docs__top">
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_bible</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
+<div class="docs__layout">
+  <aside class="docs__side" id="docsSide"></aside>
+  <main class="docs__main">
+    <article class="doc">
+      <h1>novel_bible</h1>
+      <div class="note"><b>v9.0 架构：</b>本页描述当前 9 工具正交入口的真实注册 schema；站点 JSON-LD 版本号暂随 <code>package.json</code> 保持 <code>8.4.0</code>，由后续发版脚本统一同步。</div>
+      <p class="doc__lead">创作资料库的统一入口。以 <code>section</code> 选择设定、原创资料、必用词表或章节摘要，再用 <code>action</code> 完成对应领域的增删改查、扫描、审计与导入导出。</p>
+      <div class="note"><b>参数很多但按分区使用。</b>顶层 schema 是四个旧工具字段的并集；真正必填与合法 action 由 <code>section</code> 决定。调用方不应把其他分区的字段混用。</div>
+      <h2>参数</h2>
+      <p>下表与 <code>lib/tools/*.js</code> 注册的 <code>parameters</code> 完全一致；顶层未声明统一必填字段，实际必填与互斥规则由 action / mode / section 决定。</p>
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 枚举</th><th>必填 / 适用</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-param="section"><th><code>section</code></th><td>string<br><code>settings</code> / <code>outline</code> / <code>lexicon</code> / <code>summary</code></td><td>否</td><td>资料分区；省略按 <code>settings</code>。</td></tr>
+          <tr data-param="action"><th><code>action</code></th><td>string<br><code>list</code> / <code>add</code> / <code>update</code> / <code>delete</code> / <code>scan</code> / <code>detect</code> / <code>packs</code> / <code>init</code> / <code>read</code> / <code>bible</code> / <code>character</code> / <code>chapter</code> / <code>hook</code> / <code>status</code> / <code>import</code> / <code>audit</code> / <code>export</code> / <code>toggle</code> / <code>get</code></td><td>否</td><td>分区内动作；省略时 <code>outline</code> 默认 <code>read</code>，其余默认 <code>list</code>；合法值还受分区白名单限制。</td></tr>
+          <tr data-param="root"><th><code>root</code></th><td>string</td><td>否</td><td>书库根目录。</td></tr>
+          <tr data-param="book"><th><code>book</code></th><td>string</td><td>条件必填</td><td>书名；大多数动作必填，唯一例外是 <code>section="lexicon", action="list", scope="global"</code>。</td></tr>
+          <tr data-param="category"><th><code>category</code></th><td>string<br><code>character</code> / <code>location</code> / <code>item</code> / <code>timeline</code> / <code>worldview</code></td><td>否</td><td>设定表类别；<code>settings</code> 使用。</td></tr>
+          <tr data-param="name"><th><code>name</code></th><td>string</td><td>条件必填</td><td>条目名；设定 add/update/delete 必需，timeline 可用 <code>day</code> 代替。</td></tr>
+          <tr data-param="description"><th><code>description</code></th><td>string</td><td>否</td><td>设定描述。</td></tr>
+          <tr data-param="traits"><th><code>traits</code></th><td>string</td><td>否</td><td>性格外貌。</td></tr>
+          <tr data-param="relationships"><th><code>relationships</code></th><td>string</td><td>否</td><td>人物关系。</td></tr>
+          <tr data-param="alias"><th><code>alias</code></th><td>string[]</td><td>否</td><td>人物别名数组。</td></tr>
+          <tr data-param="firstSeen"><th><code>firstSeen</code></th><td>string</td><td>否</td><td>首次出现章节。</td></tr>
+          <tr data-param="owner"><th><code>owner</code></th><td>string</td><td>否</td><td>道具所有者。</td></tr>
+          <tr data-param="status"><th><code>status</code></th><td>string</td><td>否</td><td>设定状态文本。</td></tr>
+          <tr data-param="lastSeen"><th><code>lastSeen</code></th><td>string</td><td>否</td><td>最近出现章节。</td></tr>
+          <tr data-param="day"><th><code>day</code></th><td>string</td><td>条件必填</td><td>时间线条目标识；可代替 <code>name</code>。</td></tr>
+          <tr data-param="event"><th><code>event</code></th><td>string</td><td>否</td><td>时间线事件。</td></tr>
+          <tr data-param="chapter"><th><code>chapter</code></th><td>string</td><td>条件必填</td><td>章节定位；摘要非 list 动作时必填。</td></tr>
+          <tr data-param="notes"><th><code>notes</code></th><td>string</td><td>否</td><td>备注。</td></tr>
+          <tr data-param="basis"><th><code>basis</code></th><td>string</td><td>否</td><td>判定依据。</td></tr>
+          <tr data-param="pack"><th><code>pack</code></th><td>string</td><td>否</td><td>题材包 id。</td></tr>
+          <tr data-param="ritual"><th><code>ritual</code></th><td>string</td><td>否</td><td>仪式规范。</td></tr>
+          <tr data-param="speechStyle"><th><code>speechStyle</code></th><td>object</td><td>否</td><td>语用规范对象。</td></tr>
+          <tr data-param="bannedWords"><th><code>bannedWords</code></th><td>string[]</td><td>否</td><td>世界观禁用词数组。</td></tr>
+          <tr data-param="allowWords"><th><code>allowWords</code></th><td>string[]</td><td>否</td><td>本书用词豁免数组。</td></tr>
+          <tr data-param="recommended"><th><code>recommended</code></th><td>object</td><td>否</td><td>推荐替换词对象。</td></tr>
+          <tr data-param="file"><th><code>file</code></th><td>string</td><td>否</td><td>原创资料文件；<code>outline read</code> 限定为 bible / characters-main / characters-minor / outline / hooks / status。</td></tr>
+          <tr data-param="content"><th><code>content</code></th><td>string</td><td>条件必填</td><td>原创资料正文；<code>bible</code> / <code>status</code> 动作必填。</td></tr>
+          <tr data-param="role"><th><code>role</code></th><td>string<br><code>main</code> / <code>minor</code></td><td>否</td><td>人物角色；<code>outline character</code> 使用。</td></tr>
+          <tr data-param="number"><th><code>number</code></th><td>number</td><td>条件必填</td><td>章节号；<code>chapter</code> / <code>hook</code> 动作必填。</td></tr>
+          <tr data-param="title"><th><code>title</code></th><td>string</td><td>否</td><td>章节标题。</td></tr>
+          <tr data-param="body"><th><code>body</code></th><td>string</td><td>否</td><td>章节正文。</td></tr>
+          <tr data-param="scope"><th><code>scope</code></th><td>string<br><code>book</code> / <code>global</code> / <code>all</code></td><td>否</td><td>词表作用层；省略按书级或合并视图，取决于动作。</td></tr>
+          <tr data-param="terms"><th><code>terms</code></th><td>string[]</td><td>否</td><td>批量词条数组。</td></tr>
+          <tr data-param="text"><th><code>text</code></th><td>string</td><td>否</td><td>批量词表文本或正文文本。</td></tr>
+          <tr data-param="term"><th><code>term</code></th><td>string</td><td>条件必填</td><td>词条名；词表 update 必填，也可用于 delete。</td></tr>
+          <tr data-param="newTerm"><th><code>newTerm</code></th><td>string</td><td>否</td><td>词条新名；update 使用。</td></tr>
+          <tr data-param="kind"><th><code>kind</code></th><td>string</td><td>否</td><td>词条类别。</td></tr>
+          <tr data-param="scene"><th><code>scene</code></th><td>string</td><td>否</td><td>适用场景。</td></tr>
+          <tr data-param="note"><th><code>note</code></th><td>string</td><td>否</td><td>词条备注。</td></tr>
+          <tr data-param="avoid"><th><code>avoid</code></th><td>string[] | string</td><td>否</td><td>避免使用的替身词；支持字符串或字符串数组。</td></tr>
+          <tr data-param="aliases"><th><code>aliases</code></th><td>string[] | string</td><td>否</td><td>词条别名；支持字符串或字符串数组。</td></tr>
+          <tr data-param="priority"><th><code>priority</code></th><td>string<br><code>high</code> / <code>normal</code></td><td>否</td><td>词条优先级。</td></tr>
+          <tr data-param="enabled"><th><code>enabled</code></th><td>boolean</td><td>否</td><td>词条或功能开关。</td></tr>
+          <tr data-param="force"><th><code>force</code></th><td>boolean</td><td>否</td><td>强制覆盖损坏文件或冲突项。</td></tr>
+          <tr data-param="overwrite"><th><code>overwrite</code></th><td>boolean</td><td>否</td><td>允许覆盖同名/冲突项。</td></tr>
+          <tr data-param="replace"><th><code>replace</code></th><td>boolean</td><td>否</td><td>导入时替换整层词表。</td></tr>
+          <tr data-param="all"><th><code>all</code></th><td>boolean</td><td>否</td><td>词表删除时清空整层。</td></tr>
+          <tr data-param="query"><th><code>query</code></th><td>string</td><td>否</td><td>词表列表过滤文本。</td></tr>
+          <tr data-param="limit"><th><code>limit</code></th><td>integer</td><td>否</td><td>列表分页上限。</td></tr>
+          <tr data-param="offset"><th><code>offset</code></th><td>integer</td><td>否</td><td>列表分页偏移。</td></tr>
+          <tr data-param="summary"><th><code>summary</code></th><td>string</td><td>条件必填</td><td>章节摘要；add/update 时必填。</td></tr>
+          <tr data-param="keyEvents"><th><code>keyEvents</code></th><td>string[]</td><td>否</td><td>关键事件数组。</td></tr>
+          <tr data-param="keySettings"><th><code>keySettings</code></th><td>string[]</td><td>否</td><td>关键设定数组。</td></tr>
+        </tbody>
+      </table>
+      <h2><code>section</code> 与合法 <code>action</code></h2>
+      <table>
+        <thead><tr><th>section</th><th>领域</th><th>合法 action</th><th>默认 action</th></tr></thead>
+        <tbody>
+<tr><td><code>settings</code></td><td>人物 / 地点 / 道具 / 时间线 / 世界观五张表</td><td><code>list</code> / <code>add</code> / <code>update</code> / <code>delete</code> / <code>scan</code> / <code>detect</code> / <code>packs</code></td><td><code>list</code></td></tr>
+<tr><td><code>outline</code></td><td>创作设定、人物、大纲、钩子与状态卡</td><td><code>init</code> / <code>read</code> / <code>bible</code> / <code>character</code> / <code>chapter</code> / <code>hook</code> / <code>status</code></td><td><code>read</code></td></tr>
+<tr><td><code>lexicon</code></td><td>书级 + 全局必用词表</td><td><code>list</code> / <code>add</code> / <code>update</code> / <code>delete</code> / <code>import</code> / <code>scan</code> / <code>audit</code> / <code>export</code> / <code>toggle</code></td><td><code>list</code></td></tr>
+<tr><td><code>summary</code></td><td>章节摘要</td><td><code>list</code> / <code>get</code> / <code>add</code> / <code>update</code> / <code>delete</code></td><td><code>list</code></td></tr>
+        </tbody>
+      </table>
+      <h2>典型调用示例</h2>
+      <h3>列出人物设定</h3>
+      <pre><code>{
+  &quot;section&quot;: &quot;settings&quot;,
+  &quot;action&quot;: &quot;list&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;category&quot;: &quot;character&quot;
+}</code></pre>
+      <h3>读取剧情大纲</h3>
+      <pre><code>{
+  &quot;section&quot;: &quot;outline&quot;,
+  &quot;action&quot;: &quot;read&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;file&quot;: &quot;outline&quot;
+}</code></pre>
+      <h3>扫描高频词候选</h3>
+      <pre><code>{
+  &quot;section&quot;: &quot;lexicon&quot;,
+  &quot;action&quot;: &quot;scan&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;limit&quot;: 60
+}</code></pre>
+      <h3>新增章节摘要</h3>
+      <pre><code>{
+  &quot;section&quot;: &quot;summary&quot;,
+  &quot;action&quot;: &quot;add&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;,
+  &quot;summary&quot;: &quot;林昭核对铜钱，沈砚发现账本缺页。&quot;,
+  &quot;keyEvents&quot;: [
+    &quot;铜钱缺口对上银票&quot;
+  ]
+}</code></pre>
+      <h2>返回要点</h2>
+      <table>
+        <thead><tr><th>字段 / 分组</th><th>类型</th><th>内容</th></tr></thead>
+        <tbody>
+<tr><td><code>settings</code></td><td>object</td><td>按类别返回设定条目、候选、文化基准或题材包；损坏与缺项会明确披露。</td></tr>
+<tr><td><code>outline</code></td><td>object</td><td>创作资料内容、人物卡、章节方向、钩子或状态卡；按动作返回对应文件。</td></tr>
+<tr><td><code>lexicon</code></td><td>object</td><td>词条、层数统计、文件位置、启用状态、损坏信息；scan 返回候选，audit 返回覆盖率与替身词。</td></tr>
+<tr><td><code>summary</code></td><td>object</td><td>摘要列表或单章摘要；含 <code>summary</code> / <code>keyEvents</code> / <code>keySettings</code>。</td></tr>
+        </tbody>
+      </table>
+      <h2>注意事项</h2>
+      <ul>
+        <li><strong>action 必须属于 section。</strong>例如 <code>section="summary", action="packs"</code> 会被拒绝，不会回退到其他分区。</li>
+        <li><strong>book 的条件例外。</strong>只有全局词表列表可不带书名；其余动作按分区要求校验。</li>
+        <li><strong>词表损坏默认拒写。</strong>只有显式 <code>force</code> / <code>overwrite</code> 才允许丢弃损坏层并重建。</li>
+        <li><strong>资料与正文分离。</strong>本工具维护创作资料，不直接改写章节正文；正文写入走 <code>novel_write</code>。</li>
+      </ul>
+      <h2>源码位置</h2>
+      <ul>
+        <li><span class="src">lib/tools/story.js</span> — <code>registerNovelBible</code> 与四个分区分发。</li>
+        <li><span class="src">lib/core/stores.js</span> — 设定、原创资料与摘要持久化。</li>
+        <li><span class="src">lib/core/lexicon.js</span> — 书级/全局词表、导入、扫描与审计。</li>
+        <li><span class="src">lib/core/creation.js</span> — 创作资料目录、人物、大纲、钩子与状态卡。</li>
+      </ul>
+    </article>
+    <nav class="docs__pager" id="docsPager"></nav>
+  </main>
+  <aside class="docs__toc" id="docsToc"></aside>
+</div>
+<script src="../theme.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -176,34 +176,34 @@
     style: {
       prompt: '续写《雨夜灯》第 12 章，怎么确认文风没漂移、节奏和原著一致？',
       badge: '本机测量 · 0 token',
-      path: '开写包 → 场景分带自检 → 改稿台复测',
-      result: '六维 μ±σ 精准定位 · 附 3 条原著锚段',
+      path: 'novel_brief → novel_review(check) → novel_review(plan)',
+      result: 'Median+MAD 定位 · 512 维气质云 · 原著锚段',
       steps: [
-        { text: '动笔前一次装配上一章承接口、未回收伏笔、禁用词与同场景六维基线带', tool: 'novel_chapter_brief', href: 'tools/novel-chapter-brief.html' },
-        { text: '成稿后按「对话文戏 / 动作冲突 / 叙事过渡」同带对照，定位偏离维度与情绪变化', tool: 'novel_style_check', href: 'tools/novel-style-check.html' },
-        { text: '按严重度与改写代价输出带行号的待办清单，修改后三态复测是否回到基线带内', tool: 'novel_fix_plan', href: 'tools/novel-fix-plan.html' }
+        { text: '一次装配上一章承接口、未回收伏笔、禁用词、Median+MAD 基线与原著锚段', tool: 'novel_brief', href: 'tools/novel-brief.html' },
+        { text: '按场景带与同书稳健基线定位偏离，并用无标签 512 维气质云核对整体语感', tool: 'novel_review', href: 'tools/novel-review.html' },
+        { text: '把偏差转成带行号的待办，修改后三态复测是否回到带内', tool: 'novel_review', href: 'tools/novel-review.html' }
       ]
     },
     semantic: {
       prompt: '忘记“那盏没亮的灯”和某个意象之前埋在第几章，怎么不靠关键词搜出来？',
-      badge: '24MB 本地 ONNX · 离线',
-      path: '自然语言查询 → 128 维向量检索 → 原文定位',
+      badge: '512 维本地 ONNX · 离线',
+      path: '自然语言查询 → 512 维向量检索 → 原文定位',
       result: '无关键词也可命中 · 正文绝不上传',
       steps: [
-        { text: '调用随包分发的 bge-small-zh-v1.5 量化模型，在本地 CPU 计算语义向量', tool: 'novel_semantic_search', href: 'tools/novel-semantic-search.html' },
-        { text: '向量索引持久化于 .novel-writer/cache.sqlite（绝不存正文，随时可删重算）', tool: 'novel_style_report', href: 'tools/novel-style-report.html' },
-        { text: '按语义相关度返回第02章 (0.619)、第01章 (0.593) 等精准段落位置', tool: 'novel_read', href: 'tools/novel-read.html' }
+        { text: '调用随包分发的 bge-small-zh-v1.5 模型，在本机 CPU 计算完整 512 维语义向量', tool: 'novel_search', href: 'tools/novel-search.html' },
+        { text: '向量索引持久化于 .novel-writer/cache.sqlite，绝不存正文，随时可删重算', tool: 'novel_search', href: 'tools/novel-search.html' },
+        { text: '按语义相关度返回章节定位与分数，再用书库工具回读原文上下文', tool: 'novel_library', href: 'tools/novel-library.html' }
       ]
     },
     audit: {
       prompt: '连载几十章后担心人物 OOC、时间线打架、或者忘记回收旧伏笔怎么办？',
-      badge: '三路审计 · 附原文引用',
-      path: '设定五表 + 题材包 → 跨章连贯审计 → 严格对账',
-      result: '每条告警带行号与原句 · 拒绝空泛评价',
+      badge: '连贯性审计 · 附原文引用',
+      path: 'novel_bible → novel_review(continuity) → novel_plot(graph)',
+      result: '每条告警带行号与引用 · 审计证据可复核',
       steps: [
-        { text: '集中维护人物、地点、道具、时间线与世界观用语规范，联动 5 套内置与自定义题材包', tool: 'novel_settings', href: 'tools/novel-settings.html' },
-        { text: '并行检测时间硬跳、人物缺场、OOC 情绪偏离与大纲走偏，每条结论均附原文引用', tool: 'novel_continuity_check', href: 'tools/novel-continuity-check.html' },
-        { text: '通过伏笔结构视图追踪埋设距离与出场矩阵，并用对抗性审计复核 AI 证据真伪', tool: 'novel_plot', href: 'tools/novel-plot.html' }
+        { text: '集中维护人物、地点、道具、时间线、世界观、大纲与必用词表', tool: 'novel_bible', href: 'tools/novel-bible.html' },
+        { text: '按衔接 / 大纲 / OOC 三种互斥模式审计，并用严格对账复核机器契约', tool: 'novel_review', href: 'tools/novel-review.html' },
+        { text: '通过伏笔结构视图追踪埋设距离、人物缺席与大纲走偏', tool: 'novel_plot', href: 'tools/novel-plot.html' }
       ]
     }
   };
@@ -277,85 +277,85 @@
     {
       badge: '阶段 01 / 04 · 开写前',
       heading: '一次调用装配开写材料，从结构上消除漏读',
-      text: '续写前不再东翻西找设定文档。开写包把上一章结尾原文（承接口）、未回收伏笔及埋设距离、应出场人物卡、世界观禁用词、必用词表与原著六维基线一次性装好。',
+      text: '开写包把上一章承接口、未回收伏笔、人物卡、世界观用语、必用词表、Median+MAD 基线与原著锚段一次性装好；工作流由 SKILL.md 单一承载，主系统提示默认 0 token。',
       points: [
-        '自动识别对话文戏 / 动作冲突 / 叙事过渡场景基线带',
-        '支持按书自定义「标杆章节范围」，防止基线跟着 AI 漂移',
-        '只读装配，材料缺失时明确降级说明，绝不静默跳过'
+        '客观句式与密度测量，不注入情绪或氛围标签',
+        '同书稳健基线，样本不足 5 章显式保守回退',
+        '只读装配，材料缺失时明确降级说明'
       ],
       cardTitle: '01_chapter_brief.json',
       cardState: '只读装配',
       rows: [
-        { k: '承接口与上一章钩子', v: '自动提取' },
-        { k: '未回收伏笔 + 禁用清单', v: '硬约束注入' },
-        { k: '六维基线与原著锚段', v: '分场景对照' }
+        { k: '承接口与未回收伏笔', v: '自动提取' },
+        { k: 'Median+MAD 与锚段', v: '同书自比' },
+        { k: '系统提示', v: '默认 0 token' }
       ],
       docs: [
-        { name: 'novel_chapter_brief', href: 'tools/novel-chapter-brief.html' },
-        { name: 'novel_lexicon', href: 'tools/novel-lexicon.html' }
+        { name: 'novel_brief', href: 'tools/novel-brief.html' },
+        { name: 'novel_bible', href: 'tools/novel-bible.html' }
       ]
     },
     {
       badge: '阶段 02 / 04 · 写作中',
-      heading: '逐段镜像确认与规范落盘，正式正文零污染',
-      text: '实时聊天写作模式下，草稿镜像把正在写的段落只追加到独立目录，到达字数阈值再停下来等你确认；定稿落盘时顺带执行写后轻量核对，只告警不阻断保存。',
+      heading: '正式章节与聊天草稿双模式落盘',
+      text: 'novel_write 用 chapter 创建正式章节，用 draft 只追加聊天草稿镜像；草稿与正文硬隔离，提问时机由程序字数阈值判定。',
       points: [
-        '草稿镜像与正式章节目录硬隔离，绝不污染字数与风格基线',
-        '自动递增或显式指定章号，可选附带 plan 子句兑现核对',
-        '5 套工具场景预设按需裁剪上下文，降低每轮 AI token 占用'
+        '正式章节防覆盖，写后只告警不阻断',
+        '草稿镜像不参与章节扫描、风格基线与语义索引',
+        '严格按 nextAction 续写或向用户提问'
       ],
-      cardTitle: '02_draft_and_save.log',
+      cardTitle: '02_write_result.json',
       cardState: '安全落盘',
       rows: [
-        { k: '草稿独立目录隔离', v: '.novel-writer/drafts' },
-        { k: '字数阈值自动停顿确认', v: '100~5000 字可调' },
-        { k: '写后 4 项轻量告警', v: '不阻断保存' }
+        { k: '正式模式', v: 'mode: chapter' },
+        { k: '聊天模式', v: 'mode: draft' },
+        { k: '下一步', v: 'continue / ask_user' }
       ],
       docs: [
-        { name: 'novel_draft', href: 'tools/novel-draft.html' },
-        { name: 'novel_new_chapter', href: 'tools/novel-new-chapter.html' }
+        { name: 'novel_write', href: 'tools/novel-write.html' },
+        { name: 'novel_library', href: 'tools/novel-library.html' }
       ]
     },
     {
       badge: '阶段 03 / 04 · 改稿时',
       heading: '把量化偏差翻译为按优先级排好序的待办清单',
-      text: '风格自检定位差异，改稿台把偏差、AI 套话、原地打转与大纲漏写统一转化为带行号的待办，只给改写方向不代写正文，改完一键复测三态结论。',
+      text: '风格自检定位差异，512 维气质云核对整体语感；改稿台把偏差、套话、原地打转与大纲漏写统一转为带行号的待办，只给方向不代写正文。',
       points: [
-        '按严重度降序、改写代价升序、行号升序四级确定性排序',
-        '支持对抗性审计：严格对账 8 条机器契约并复核独立 AI 证据真伪',
-        'verify 三态复测：已回到带内 / 仍偏离 / 新增偏离一目了然'
+        'Median+MAD 与场景带共同定位偏离',
+        '严格对账只评可机器判定契约',
+        'verify 三态复测，audit_verify 复核证据真伪'
       ],
-      cardTitle: '03_fix_plan_verify.json',
+      cardTitle: '03_review_verify.json',
       cardState: '三态复测',
       rows: [
-        { k: '待办定位精度', v: '段落行号 + 原文节选' },
-        { k: 'AI 套话与句式节奏检测', v: '题材包自动豁免' },
-        { k: '改写方向边界', v: '不生成正文句子' }
+        { k: '定位精度', v: '行号 + 原文节选' },
+        { k: '气质云', v: '512 维 · 无标签' },
+        { k: '改写边界', v: '不生成正文' }
       ],
       docs: [
-        { name: 'novel_style_check', href: 'tools/novel-style-check.html' },
-        { name: 'novel_fix_plan', href: 'tools/novel-fix-plan.html' }
+        { name: 'novel_review', href: 'tools/novel-review.html' },
+        { name: 'novel_style', href: 'tools/novel-style.html' }
       ]
     },
     {
       badge: '阶段 04 / 04 · 沉淀维护',
-      heading: '跨章连贯审计、本地缓存自愈与安全排障',
-      text: '长篇连载最怕前文忘了后文。三路连贯审计与伏笔结构视图守住全书一致性；出错时生成只含元数据的诊断报告，零正文泄露，可直接贴进 issue。',
+      heading: '跨章连贯审计、结构视图与安全排障',
+      text: '连贯性内核、伏笔结构图和创作资料库共同守住全书一致性；出错时用 novel_system 生成只含元数据的脱敏诊断报告。',
       points: [
-        '衔接 / OOC / 大纲走偏三路并行，外加伏笔生命周期与出场矩阵',
-        'WAL 模式 SQLite 派生缓存仅存指标与向量，随时可删重算',
-        '按书删除先预览后进回收站，支持一键原样恢复不覆盖新文件'
+        '衔接 / OOC / 大纲走偏与伏笔生命周期联合审查',
+        '512 维语义索引与测量缓存可随时删除重算',
+        '按书删除先预览进回收站，诊断报告不含正文'
       ],
-      cardTitle: '04_continuity_audit.report',
+      cardTitle: '04_structure_diagnose.json',
       cardState: '全书守护',
       rows: [
-        { k: '伏笔与人物出场图谱', v: 'action: graph' },
-        { k: '脱敏分享诊断包', v: '零正文元数据' },
-        { k: '按书删除与回收站', v: '12 处位置同步清理' }
+        { k: '结构视图', v: 'novel_plot(graph)' },
+        { k: '脱敏诊断', v: 'novel_system' },
+        { k: '按书维护', v: 'novel_library(delete)' }
       ],
       docs: [
-        { name: 'novel_continuity_check', href: 'tools/novel-continuity-check.html' },
-        { name: 'novel_diagnose', href: 'tools/novel-diagnose.html' }
+        { name: 'novel_plot', href: 'tools/novel-plot.html' },
+        { name: 'novel_system', href: 'tools/novel-system.html' }
       ]
     }
   ];
@@ -748,7 +748,7 @@
     });
   }
 
-  /* -------------------------------------------- 7. 12 维氛围光谱预设切换 */
+  /* -------------------------------------------- 7. 同书语义锚段集合示意切换 */
   var VIBE_PRESETS = {
     rain: [0.82, 0.61, 0.18, 0.12, 0.44, 0.55, 0.73, 0.30, 0.09, 0.67, 0.38, 0.14],
     action: [0.22, 0.41, 0.14, 0.06, 0.35, 0.48, 0.39, 0.89, 0.15, 0.28, 0.24, 0.08],

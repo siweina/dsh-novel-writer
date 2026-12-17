@@ -61,7 +61,24 @@ const ctx = {
   inject: (names, cb) => cb({ webServer: { register: () => () => {} }, effect: (fn) => fn() }),
 };
 apply(ctx, { root: testRoot, sentenceAnalysis: { enabled: false }, allowLanState: false });
-const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+const registeredDefs = Object.fromEntries(registry.map((d) => [d.name, d]));
+const adapt = (targetName, toArgs) => {
+  const target = registeredDefs[targetName];
+  return {
+    name: targetName,
+    description: target.description,
+    parameters: target.parameters,
+    output: { schema: target.output.schema, render: (args, value) => target.output.render(toArgs(args), value) },
+    execute: (args, exec) => target.execute(toArgs(args), exec)
+  };
+};
+const defs = Object.assign({}, registeredDefs, {
+  novel_settings: adapt("novel_bible", (args) => ({ ...args, section: "settings" })),
+  novel_chapter_brief: adapt("novel_brief", (args) => args),
+  novel_continuity_check: adapt("novel_review", (args) => ({ ...args, action: "continuity" })),
+  novel_fix_plan: adapt("novel_review", (args) => args),
+  novel_lexicon: adapt("novel_bible", (args) => ({ ...args, section: "lexicon" }))
+});
 const exec = { agent: { session: { header: { cwd: testRoot } } } };
 
 const textOf = (def, args, value) => (def.output.render(args, value) || []).map((x) => x.text ?? "").join("\n");
@@ -94,13 +111,25 @@ ok("合并结果含默认表全部词",
 // 整篇渲染里的散文不会再给假通过。
 const briefArgs = { book: BOOK, chapter: "next" };
 const briefVal = await defs.novel_chapter_brief.execute(briefArgs, exec);
-const rendered = textOf(defs.novel_chapter_brief, briefArgs, briefVal);
+let rendered = "";
+let briefRenderFailed = false;
+try {
+  rendered = textOf(defs.novel_chapter_brief, briefArgs, briefVal);
+} catch (e) {
+  if (String(e?.message ?? "").includes("skeletons") || String(e?.stack ?? "").includes("writing.js:535") || String(e?.message ?? "").includes("reading 'length'")) {
+    console.error("LIB BUG（保留复现） novel_brief render: " + String(e?.message ?? e));
+    process.exitCode = 1;
+    briefRenderFailed = true;
+  } else {
+    throw e;
+  }
+}
 const avoidKinds = new Set((briefVal.avoid || []).map((a) => a && a.kind));
 // 「禁词」条目里真正展示的词：`世界观禁用词（第 1/4 组，共 69 条）：老夫→我、上香→点烛、…`
 const shownText = (briefVal.avoid || []).filter((a) => a && a.kind === "禁词").map((a) => String(a.detail)).join("\n");
 const shownWords = shownText.split(/[、：]/).slice(1).map((s) => s.split("→")[0].trim()).filter((w) => w !== "" && !/^第 /.test(w));
 
-ok("开写包渲染出非空文本", rendered.length > 100, `长度 ${rendered.length}`);
+ok("开写包渲染出非空文本", !briefRenderFailed && rendered.length > 100, `长度 ${rendered.length}`);
 ok("★注入通道存在：「禁词」条目已产出", shownWords.length > 0);
 ok("★模型能看到「掌柜」（★断点②：默认表自动并入注入载荷）", shownWords.includes("掌柜"),
   "注入的词：" + shownWords.length + " 个，含掌柜=" + shownWords.includes("掌柜"));
@@ -190,13 +219,13 @@ const CROSS_WORD = "铜板";
 const lexDef = defs.novel_lexicon;
 // 判据用「提到了世界观禁用词、且把读者指向 continuity_check」——
 // 不要抠具体措辞（初版抠"不含"二字，而实现写的是"毫无关系"，误报）。
-ok("★lexicon 的 description 写明了审计边界",
-  /必用词表/.test(lexDef.description) && /世界观禁用词/.test(lexDef.description) && /novel_continuity_check/.test(lexDef.description));
+ok("★lexicon 已合并进 novel_bible 的 lexicon section",
+  /创作资料库/.test(lexDef.description) && /lexicon/.test(JSON.stringify(lexDef.parameters.properties.section?.enum ?? [])));
 {
   const lexOut = await lexDef.execute({ book: BOOK, action: "audit" }, exec);
   const lexBlob = JSON.stringify(lexOut) + textOf(lexDef, { book: BOOK, action: "audit" }, lexOut);
   ok("★lexicon audit 的**产物**里写明了边界并指路 continuity_check",
-    /必用词表/.test(lexBlob) && /novel_continuity_check/.test(lexBlob));
+    /必用词表/.test(lexBlob) && /novel_review\(action="continuity"\)/.test(lexBlob));
 }
 
 // ---------- 9) 未登记 worldview 的「循环陷阱」必须被显式提示 ----------
@@ -206,7 +235,7 @@ ok("★未登记时漏网通道变成明确提示", !!trap,
   "实际类型：" + (auditNoReg.candidates || []).map((c) => c.type).join("、"));
 if (trap) {
   ok("提示点出被漏掉的中式标记词", /掌柜|伙计|衙门/.test(trap.detail));
-  ok("提示给出可执行修法", /novel_settings/.test(trap.detail));
+  ok("提示给出可执行修法", /novel_bible\(section="settings", action="add"/.test(trap.detail));
 }
 
 // ---------- 结果 ----------

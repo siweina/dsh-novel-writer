@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novel_system — 系统与诊断｜dsh-novel-writer 技术文档</title>
+<meta name="description" content="novel_system 的 config/diagnose 双模式、完整参数、9 工具开关与脱敏诊断。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="docs.css">
+<link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-system.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dsh-novel-writer">
+<meta property="og:title" content="novel_system — 系统与诊断｜dsh-novel-writer 技术文档">
+<meta property="og:description" content="novel_system 的 config/diagnose 双模式、完整参数、9 工具开关与脱敏诊断。">
+<meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/novel-system.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="novel_system — 系统与诊断｜dsh-novel-writer 技术文档">
+<meta name="twitter:description" content="novel_system 的 config/diagnose 双模式、完整参数、9 工具开关与脱敏诊断。">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_system","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-system.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_system — 系统与诊断｜dsh-novel-writer 技术文档","description":"novel_system 的 config/diagnose 双模式、完整参数、9 工具开关与脱敏诊断。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-system.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_system, dsh-novel-writer, MCP 工具文档, v9.0"}</script>
+</head>
+<body class="docs" id="top">
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
+<header class="docs__top">
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_system</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
+<div class="docs__layout">
+  <aside class="docs__side" id="docsSide"></aside>
+  <main class="docs__main">
+    <article class="doc">
+      <h1>novel_system</h1>
+      <div class="note"><b>v9.0 架构：</b>本页描述当前 9 工具正交入口的真实注册 schema；站点 JSON-LD 版本号暂随 <code>package.json</code> 保持 <code>8.4.0</code>，由后续发版脚本统一同步。</div>
+      <p class="doc__lead">系统配置与诊断入口。<code>config</code> 查看或修改 9 工具与功能开关；<code>diagnose</code> 生成脱敏体检报告、查看事件日志或清空日志。报告只含元数据，不含正文。</p>
+      <div class="note"><b>防死锁常驻。</b>MCP 每个预设都保留 <code>novel_system</code>；即使其他工具全部关闭，也仍可通过它恢复配置。</div>
+      <h2>参数</h2>
+      <p>下表与 <code>lib/tools/*.js</code> 注册的 <code>parameters</code> 完全一致；顶层未声明统一必填字段，实际必填与互斥规则由 action / mode / section 决定。</p>
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 枚举</th><th>必填 / 适用</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-param="action"><th><code>action</code></th><td>string<br><code>config</code> / <code>diagnose</code></td><td>否</td><td>分发动作；省略按 <code>config</code>。</td></tr>
+          <tr data-param="configAction"><th><code>configAction</code></th><td>string<br><code>get</code> / <code>set</code></td><td>否</td><td>配置子动作；<code>get</code> / <code>set</code>，省略按 <code>get</code>。</td></tr>
+          <tr data-param="diagnoseAction"><th><code>diagnoseAction</code></th><td>string<br><code>report</code> / <code>events</code> / <code>clear</code></td><td>否</td><td>诊断子动作；<code>report</code> / <code>events</code> / <code>clear</code>，省略按 <code>report</code>。</td></tr>
+          <tr data-param="root"><th><code>root</code></th><td>string</td><td>否</td><td>书库根目录。</td></tr>
+          <tr data-param="book"><th><code>book</code></th><td>string</td><td>否</td><td>按书过滤诊断。</td></tr>
+          <tr data-param="days"><th><code>days</code></th><td>integer</td><td>否</td><td>诊断统计窗口；合法范围 1~365，省略按实现默认。</td></tr>
+          <tr data-param="enabled"><th><code>enabled</code></th><td>boolean</td><td>否</td><td>插件总开关。</td></tr>
+          <tr data-param="autoAnalyze"><th><code>autoAnalyze</code></th><td>boolean</td><td>否</td><td>自动分析开关。</td></tr>
+          <tr data-param="chatThreshold"><th><code>chatThreshold</code></th><td>number</td><td>否</td><td>聊天写作提问阈值。</td></tr>
+          <tr data-param="tools"><th><code>tools</code></th><td>object</td><td>否</td><td>9 工具开关对象。</td></tr>
+          <tr data-param="features"><th><code>features</code></th><td>object</td><td>否</td><td>功能开关对象。</td></tr>
+          <tr data-param="styleTolerance"><th><code>styleTolerance</code></th><td>object</td><td>否</td><td>风格容差配置对象。</td></tr>
+          <tr data-param="creationProfile"><th><code>creationProfile</code></th><td>object</td><td>否</td><td>单书原创设定配置。</td></tr>
+          <tr data-param="creationProfiles"><th><code>creationProfiles</code></th><td>object</td><td>否</td><td>多书原创设定配置。</td></tr>
+        </tbody>
+      </table>
+      <h2><code>action</code> 取值</h2>
+      <table>
+        <thead><tr><th>取值</th><th>子动作参数</th><th>语义</th><th>返回要点</th></tr></thead>
+        <tbody>
+<tr><td><code>config</code></td><td><code>configAction</code></td><td>读取或保存插件、9 工具与功能配置</td><td>脱敏配置快照或保存结果</td></tr>
+<tr><td><code>diagnose</code></td><td><code>diagnoseAction</code></td><td>体检报告 / 事件明细 / 清空日志</td><td>元数据报告、聚合统计与建议</td></tr>
+        </tbody>
+      </table>
+      <h2>典型调用示例</h2>
+      <h3>读取当前配置</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;config&quot;,
+  &quot;configAction&quot;: &quot;get&quot;
+}</code></pre>
+      <h3>开启自动分析</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;config&quot;,
+  &quot;configAction&quot;: &quot;set&quot;,
+  &quot;autoAnalyze&quot;: true
+}</code></pre>
+      <h3>生成 7 天脱敏诊断</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;diagnose&quot;,
+  &quot;diagnoseAction&quot;: &quot;report&quot;,
+  &quot;days&quot;: 7
+}</code></pre>
+      <h2>返回要点</h2>
+      <table>
+        <thead><tr><th>字段 / 分组</th><th>类型</th><th>内容</th></tr></thead>
+        <tbody>
+<tr><td>配置快照</td><td>object</td><td>总开关、9 工具开关、功能开关、风格容差与原创设定；不含正文。</td></tr>
+<tr><td>诊断报告</td><td>object</td><td>书库根、书库内容、数据目录、语义引擎与开关状态的体检结果。</td></tr>
+<tr><td>聚合统计</td><td>object</td><td>近期调用、降级、失败、高频错误类型与「工具 × 书名」重复问题组合。</td></tr>
+<tr><td><code>report</code></td><td>string</td><td>可直接分享的中文报告；自由文本在分享层整体剔除。</td></tr>
+<tr><td>事件明细</td><td>object[]</td><td>仅元数据；本地日志与分享层权限不同。</td></tr>
+        </tbody>
+      </table>
+      <h2>注意事项</h2>
+      <ul>
+        <li><strong>诊断绝不包含正文。</strong>可安全贴入公开 Issue；不要直接分享本机原始日志文件。</li>
+        <li><strong>days 范围 1~365。</strong>超范围会被拒绝，不会静默钳制。</li>
+        <li><strong>config set 只写声明字段。</strong>未提供的开关保持原值；对象字段会按配置白名单校验。</li>
+        <li><strong>清空日志不可恢复。</strong><code>diagnoseAction="clear"</code> 只清事件日志，不删除书库资料。</li>
+      </ul>
+      <h2>源码位置</h2>
+      <ul>
+        <li><span class="src">lib/tools/system.js</span> — <code>registerNovelSystem</code> 与 config/diagnose 分发。</li>
+        <li><span class="src">lib/diagnose.js</span> — 健康体检、日志聚合与分享层脱敏。</li>
+        <li><span class="src">lib/log.js</span> — 本地事件日志、轮转与字段白名单。</li>
+        <li><span class="src">lib/core/state.js</span> — 配置校验、状态读写与跨进程锁。</li>
+      </ul>
+    </article>
+    <nav class="docs__pager" id="docsPager"></nav>
+  </main>
+  <aside class="docs__toc" id="docsToc"></aside>
+</div>
+<script src="../theme.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

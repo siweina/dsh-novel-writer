@@ -231,7 +231,7 @@ test("#26-e2e 插件数据目录有损坏 JSON 时，体检清单的数据目录
   }
 });
 
-test("#26-e2e state.json 损坏时，体检清单的开关快照项为 warn", async () => {
+test("(#26-e2e): state.json 损坏时 diagnose 必须标记 readable=false 且 checklist=warn", async () => {
   await writeFile(STATE, "{broken", "utf8");
   const result = await buildDiagnosis({ root: LIB }, { root: LIB, days: 7 }, null);
   const item = itemOf(result.checklist, "开关与状态快照");

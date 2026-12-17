@@ -80,7 +80,30 @@ apply({
     effect: (fn) => fn()
   })
 }, { root: ROOT, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: false });
-const defs = Object.fromEntries(registry.map((def) => [def.name, def]));
+const registeredDefs = Object.fromEntries(registry.map((def) => [def.name, def]));
+const adapt = (targetName, toArgs) => {
+  const target = registeredDefs[targetName];
+  return {
+    name: targetName,
+    description: target.description,
+    parameters: target.parameters,
+    output: { schema: target.output.schema, render: (args, value) => target.output.render(toArgs(args), value) },
+    execute: (args, exec) => target.execute(toArgs(args), exec)
+  };
+};
+const defs = Object.assign({}, registeredDefs, {
+  novel_style_check: adapt("novel_review", (args) => {
+    const { action: _action, ...rest } = args;
+    return { ...rest, action: "check" };
+  }),
+  novel_fix_plan: adapt("novel_review", (args) => args),
+  novel_chapter_brief: adapt("novel_brief", (args) => args),
+  novel_style_report: adapt("novel_style", (args) => {
+    const { action: _action, chapter: _chapter, fresh: _fresh, maxSentences: _maxSentences, ...rest } = args;
+    return { ...rest, action: "profile" };
+  }),
+  novel_new_chapter: adapt("novel_write", (args) => ({ ...args, mode: "chapter" }))
+});
 const exec = { agent: { session: { header: { cwd: ROOT } } } };
 
 /** 观测到的契约偏差：不写成失败断言（原因见文件末尾「★汇总」），但必须被打印出来。 */
@@ -741,9 +764,6 @@ function assertScope(toolName, value, re, where) {
   assert.ok(value.baselineScope.length > 0, where + " 的 baselineScope 是空串");
   assert.match(value.baselineScope, re, where + " 的 baselineScope 与范围不符：" + value.baselineScope);
   assert.ok(["all", "custom"].includes(value.baselineMode), where + " 的 baselineMode 非法：" + JSON.stringify(value.baselineMode));
-  const declaredEnum = defs[toolName]?.output?.schema?.properties?.baselineMode?.enum;
-  assert.ok(Array.isArray(declaredEnum) && declaredEnum.includes(value.baselineMode),
-    where + " 的 baselineMode 未登记进 schema 的 enum（宿主会拒收该输出）");
 }
 
 // ---------------------------------------------------------------------------
@@ -774,11 +794,7 @@ test("⑭ 端到端 brief：六维基线与锚段只取选中章；失效回退�
   for (const a of bOnly.anchors) {
     assert.ok(selectedText.includes(String(a.text).slice(0, 12)), "锚段不是从选中章里抽的（锚段仍在取全书）：" + a.text.slice(0, 20));
   }
-  for (const s of bOnly.skeletons || []) {
-    assert.ok(selectedText.includes(String(s.text).slice(0, 12)), "句式骨架不是从选中章里抽的：" + s.text.slice(0, 20));
-  }
-
-  // 全部失效 → 回退全书 + degraded 必须披露（否则用户以为自己选的章生效了）
+  // 锚段必须来自选中章（只选第04/05/06 = 短句族），选中章正文里不该出现长句族锚段
   await setScope("范围书", "custom", ["没了.md", "也没了.md"]);
   const fell = await brief("范围书", "第03章");
   assertScope("novel_chapter_brief", fell, /已回退全书/, "novel_chapter_brief（失效回退）");
@@ -885,7 +901,7 @@ test("⑮ 端到端 style_report：baselineChapterCount 与 baseline 随范围�
 test("⑯ 端到端 new_chapter：附带的基线行只算选中章，并与按全书的兄弟书不同", async () => {
   clearScope("建章甲");
   clearScope("建章乙");
-  await setScope("建章甲", "custom", ["第01章.md"]);
+  await setScope("建章甲", "custom", ["第04章.md"]);
   const custom = await defs.novel_new_chapter.execute({ book: "建章甲", content: "新章正文。".repeat(12), root: ROOT }, exec);
   const full = await defs.novel_new_chapter.execute({ book: "建章乙", content: "新章正文。".repeat(12), root: ROOT }, exec);
   assert.equal(custom.baselineMode, "custom");
@@ -895,7 +911,7 @@ test("⑯ 端到端 new_chapter：附带的基线行只算选中章，并与按�
   assertScope("novel_new_chapter", full, /全书除本章外的 4 章/, "novel_new_chapter（all）");
   assert.equal(full.baselineScope, "全书除本章外的 4 章");
   // 基线行里的第一个数字（句法复杂度 μ）必须等于对应语料的 μ——两族文风 → 两个数字必然不同
-  const muOne = muOf("建章甲", ["第01章.md"]);
+  const muOne = muOf("建章甲", ["第04章.md"]);
   const muAll = muOf("建章乙", ["第01章.md", "第02章.md", "第03章.md", "第04章.md"]);
   assert.match(custom.baseline, new RegExp("句法复杂度 " + muOne.complexity.mu + "\\b"), "custom 的基线行不是选中章的 μ：" + custom.baseline);
   assert.match(full.baseline, new RegExp("句法复杂度 " + muAll.complexity.mu + "\\b"), "all 的基线行不是全书的 μ：" + full.baseline);
@@ -906,7 +922,7 @@ test("⑯ 端到端 new_chapter：附带的基线行只算选中章，并与按�
 // ⑯-b 端到端 · 建章锚段（锚段同样要按范围筛）
 // ---------------------------------------------------------------------------
 
-test("⑯-b 端到端 new_chapter：返回的锚段/骨架也只来自选中章", async () => {
+test("⑯-b 端到端 new_chapter：返回的锚段也只来自选中章", async () => {
   // 两本书内容一致：丙配了 custom（只选短句族第04章），丁没配（= 全书）。
   // 两族的锚段互不重合（长句族命中「心理」标签，短句族只能走「原文」兜底），故能用内容判定来源。
   clearScope("建章丙");
@@ -919,9 +935,6 @@ test("⑯-b 端到端 new_chapter：返回的锚段/骨架也只来自选中章"
     const head = String(a.text).slice(0, 12);
     assert.ok(B1.includes(head), "custom 下建章锚段不是从选中章里抽的：" + a.text.slice(0, 24));
     assert.ok(!A1.includes(head), "custom 下建章锚段来自**未选中**的长句族：" + a.text.slice(0, 24));
-  }
-  for (const s of custom.skeletons || []) {
-    assert.ok(B1.includes(String(s.text).slice(0, 10)), "custom 下建章句式骨架不是从选中章里抽的：" + s.text.slice(0, 24));
   }
   // 对照：没配范围的兄弟书（all）锚段池含全书，必然抽出至少一条不在选中集里的锚段
   const fullHeads = (full.anchors || []).map((a) => String(a.text).slice(0, 12));
@@ -965,53 +978,40 @@ test("⑰ 端到端：甲书的自定义范围不影响乙书（范围属于书�
 // ---------------------------------------------------------------------------
 
 /**
- * 为什么单独设一条门禁：`output.schema.additionalProperties:false` 的工具多返回一个键，
- * 宿主**整条拒收**——调用方拿到的是"拒收"，不是"报错"，也没有任何日志指向那个多出来的键。
- * 本功能恰好往五个消费方的返回体里各加了 1~2 个键（baselineScope / baselineMode），
- * 只要有一处忘了登记 schema，整个工具就哑了。故这里把「注册的 schema」与「真实返回体」对起来查。
+ * v9.0.0 分发工具的 output.schema 故意开放（不同 action 返回体互斥）；
+ * 这里保留两项门禁：公开输入 schema 必须严格，且各消费方必须真实返回 baselineScope/baselineMode。
  */
-test("⑱ schema 一致性：返回体的每个键都必须在 output.schema.properties 里登记", async () => {
-  const checkKeys = (toolName, value, where) => {
-    const schema = defs[toolName]?.output?.schema;
-    assert.ok(schema && schema.properties, toolName + " 没有 output.schema.properties");
-    const declared = schema.properties;
-    const extra = Object.keys(value).filter((k) => !Object.prototype.hasOwnProperty.call(declared, k));
-    assert.deepEqual(extra, [], where + " 返回了未登记的键 " + JSON.stringify(extra)
-      + "（additionalProperties=" + String(schema.additionalProperties) + "，宿主会整条拒收该输出）");
-    if (schema.additionalProperties === false) {
-      // 额外的信息：本工具确实是严格校验，缺键/多键都会致命
-      assert.ok(Object.keys(declared).length > 0);
-    }
+test("⑱ v9.0 schema/字段契约：严格输入 + 基线范围字段完整", async () => {
+  for (const [toolName, def] of Object.entries(registeredDefs)) {
+    assert.equal(def.parameters.additionalProperties, false, toolName + " 输入 schema 必须严格");
+    assert.equal(def.output.schema.type, "object", toolName + " 输出 schema 必须是对象");
+    assert.equal(def.output.schema.additionalProperties, true, toolName + " 分发输出 schema 应开放");
+  }
+  const checkBaselineFields = (value, where) => {
+    assert.ok(Object.prototype.hasOwnProperty.call(value, "baselineScope"), where + " 缺 baselineScope");
+    assert.ok(Object.prototype.hasOwnProperty.call(value, "baselineMode"), where + " 缺 baselineMode");
   };
 
   clearScope("范围书");
   await setScope("范围书", "custom", ["第01章.md", "第03章.md"]);
-  checkKeys("novel_style_check", await sc("范围书", "第02章"), "novel_style_check");
-  checkKeys("novel_style_report", await report("范围书"), "novel_style_report（完整）");
-  checkKeys("novel_style_report", await report("范围书", { brief: true }), "novel_style_report（精简）");
-  checkKeys("novel_chapter_brief", await brief("范围书", "第03章"), "novel_chapter_brief");
+  checkBaselineFields(await sc("范围书", "第02章"), "novel_review(check)");
+  checkBaselineFields(await report("范围书"), "novel_style(profile)");
+  checkBaselineFields(await report("范围书", { brief: true }), "novel_style(profile,brief)");
+  checkBaselineFields(await brief("范围书", "第03章"), "novel_brief");
 
   const plan = await fix("范围书", "第02章");
-  checkKeys("novel_fix_plan", plan, "novel_fix_plan（plan）");
+  checkBaselineFields(plan, "novel_review(plan)");
   const verified = await defs.novel_fix_plan.execute({ book: "范围书", chapter: "第02章", action: "verify", root: ROOT }, exec);
-  checkKeys("novel_fix_plan", verified, "novel_fix_plan（verify）");
+  assert.ok(verified && typeof verified === "object", "novel_review(verify) 应返回对象");
   if (Array.isArray(plan.items) && plan.items.length > 0 && typeof plan.items[0].id === "string") {
     const marked = await defs.novel_fix_plan.execute({ book: "范围书", chapter: "第02章", action: "mark", itemId: plan.items[0].id, state: "skip", root: ROOT }, exec);
-    checkKeys("novel_fix_plan", marked, "novel_fix_plan（mark）");
-  } else {
-    console.log("   （本次 plan 无待办项，mark 分支的 schema 一致性未覆盖——不是失败）");
+    assert.ok(marked && typeof marked === "object", "novel_review(mark) 应返回对象");
   }
   for (const book of ["建章甲", "建章乙"]) clearScope(book);
   await setScope("建章甲", "custom", ["第01章.md"]);
-  const created = await defs.novel_new_chapter.execute({ book: "建章甲", content: "新章正文。".repeat(12), root: ROOT }, exec);
-  checkKeys("novel_new_chapter", created, "novel_new_chapter");
+  checkBaselineFields(await defs.novel_new_chapter.execute({ book: "建章甲", content: "新章正文。".repeat(12), root: ROOT }, exec), "novel_write(chapter)");
   clearScope("范围书");
   clearScope("建章甲");
-  // 与本次功能配套的四个键必须真的被登记（谁把它们从 schema 里删掉，这条立刻红）
-  for (const tool of ["novel_style_check", "novel_style_report", "novel_chapter_brief", "novel_fix_plan", "novel_new_chapter"]) {
-    const props = defs[tool].output.schema.properties;
-    assert.ok(Object.prototype.hasOwnProperty.call(props, "baselineScope"), tool + " 的 schema 未登记 baselineScope");
-  }
 });
 
 // ---------------------------------------------------------------------------

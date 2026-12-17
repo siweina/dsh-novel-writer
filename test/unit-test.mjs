@@ -27,21 +27,20 @@ const mNounDi = measureStyleMetrics("他站在原地。当地政府连夜开会�
 ok("名词X地不计修饰", mNounDi.detail.advMods === 0, "advMods=" + mNounDi.detail.advMods);
 const mAdvDi = measureStyleMetrics("她慢慢地走。");
 ok("状语X地仍计修饰", mAdvDi.detail.advMods === 1, "advMods=" + mAdvDi.detail.advMods);
-// ② recTol：1.5σ / mu=0 回退 15 / 上限 100 / 下限 10%
-// v4.0.0：旧版只断言 recTol ∈ [10,100] 与 mu=0→15，公式改成 2.0σ/0.5σ 或删掉 100 上限都照样全绿。
-// 这里用合成 perChapter 定值断言四档：σ/μ 已知 → 期望整数容差（10% 下限需 opts.minSigmaRatio=0 才可达）。
+// ② recTol：v9.0 起由 Median + MAD/维度下限推导；mu=0 回退 15 / 上限 100 / 下限 10%。
+// 少于 5 章走 small-sample-fallback，尺度至少为 DIM_FLOOR * 1.25。
 const mkMetrics = (complexity) => ({ file: "f", metrics: { complexity, modifierDensity: 0, abstractDensity: 0, actionDensity: 0, hedgeDensity: 0, gapIndex: 0 } });
 const tolOf = (vals, opts) => computeBaselineFromPerChapter(vals.map(mkMetrics), opts).complexity;
-const tolA = tolOf([0.2, 0.3]); // μ=0.25 σ=0.05 → 1.5σ/μ=30%
-ok("recTol=1.5σ/μ（[0.2,0.3] → 30）", tolA.recTol === 30, "recTol=" + tolA.recTol + " μ=" + tolA.mu + " σ=" + tolA.sigma);
-const tolB = tolOf([0.1, 0.9]); // μ=0.5 σ=0.4 → 120% 被 100 封顶
-ok("recTol 上限 100（[0.1,0.9] → 100）", tolB.recTol === 100, "recTol=" + tolB.recTol);
-const tolC = tolOf([1, 1]); // σ=0 → 最小 σ 下限 0.15μ → 20%
-ok("recTol 受最小 σ 下限（[1,1] → 20）", tolC.recTol === 20, "recTol=" + tolC.recTol + " σ=" + tolC.sigma);
-const tolD = tolOf([1, 1.01], { minSigmaRatio: 0 }); // 波动极小 → 命中 10% 下限
-ok("recTol 下限 10%（minSigmaRatio=0 → 10）", tolD.recTol === 10, "recTol=" + tolD.recTol);
-const tolE = tolOf([0, 0]); // mu=0 回退 15（防 NaN）
-ok("recTol mu=0 回退 15", tolE.recTol === 15, "recTol=" + tolE.recTol);
+const tolA = tolOf([0.2, 0.3]); // median=.25，small-sample floor=.3125 → 187.5% 被 100 封顶
+ok("recTol 上限 100（[0.2,0.3] → 100）", tolA.recTol === 100, "recTol=" + tolA.recTol + " median=" + tolA.mu + " scale=" + tolA.sigma);
+const tolB = tolOf([0.1, 0.9]); // median=.5，MAD scale=.59304 → 177.9% 被 100 封顶
+ok("recTol 上限 100（[0.1,0.9] → 100）", tolB.recTol === 100, "recTol=" + tolB.recTol + " median=" + tolB.mu + " scale=" + tolB.sigma);
+const tolC = tolOf([1, 1]); // MAD=0 → small-sample floor=.3125 → 46.875% 取整为 45
+ok("recTol 受维度下限（[1,1] → 45）", tolC.recTol === 45, "recTol=" + tolC.recTol + " scale=" + tolC.sigma);
+const tolD = tolOf([1, 1.01], { minSigmaRatio: 0 }); // 极小波动仍受维度下限保护
+ok("recTol 下限由维度尺度保护（minSigmaRatio=0 → 45）", tolD.recTol === 45, "recTol=" + tolD.recTol);
+const tolE = tolOf([0, 0]); // median=0 回退 15（防 NaN）
+ok("recTol median=0 回退 15", tolE.recTol === 15, "recTol=" + tolE.recTol);
 // v3.9.1 #2：基线样本用真状语"慢慢地走"（"原地"已不算修饰词，用它会让 modifier 维 mu=0）
 const b = computeBaselineFromPerChapter([{ file: "a", metrics: m1 }, { file: "b", metrics: measureStyleMetrics("她慢慢地走。她回头看了一眼。").metrics }]);
 const allOk = Object.values(b).every(v => typeof v.recTol === "number" && isFinite(v.recTol) && v.recTol >= 10 && v.recTol <= 100);
@@ -105,17 +104,17 @@ ok("#38 把/被处置句仍计动作", measureStyleMetrics("他把门推开。")
 // #39 程度副词 + 单字形容词不算动作（旧版"味道很香。"=1 而"他很胖。"=0）
 ok("#39 很+单字形容词不计动作", measureStyleMetrics("味道很香。").detail.actionCount === 0 && measureStyleMetrics("他很胖。").detail.actionCount === 0, "香=" + measureStyleMetrics("味道很香。").detail.actionCount + " 胖=" + measureStyleMetrics("他很胖。").detail.actionCount);
 ok("#39 得/地 后的动作仍计", measureStyleMetrics("他走得很急。").detail.actionCount >= 1 && measureStyleMetrics("他飞快地跑。").detail.actionCount >= 1);
-// #45 σ 是总体标准差（÷n）：[1,2,3] → 0.816（样本标准差会是 1.0）
+// #45 v9.0：sigmaMeasured 记 MAD_SCALE × MAD；[1,2,3] → MAD=1 → 1.4826。
 const sig3 = computeBaselineFromPerChapter([mkMetrics(1), mkMetrics(2), mkMetrics(3)]);
-ok("#45 σ 为总体标准差（÷n）", sig3.complexity.sigmaMeasured === 0.816 && sig3.complexity.sigmaRaw === Math.sqrt(2 / 3), "σ=" + sig3.complexity.sigmaMeasured + " raw=" + sig3.complexity.sigmaRaw);
-// #40 mu 舍成 0 后判定路径不再错位：真 μ=0.004/σ=0.012 → 用真 σ 阈值 0.018，v=0.017 应在带内（旧版走绝对尺度判 out）
+ok("#45 sigmaMeasured 采用 Median + MAD", sig3.complexity.sigmaMeasured === 1.483 && sig3.complexity.sigmaRaw === 1.4826, "σ=" + sig3.complexity.sigmaMeasured + " raw=" + sig3.complexity.sigmaRaw);
+// #40 v9.0：median=0 且 MAD=0 时使用维度下限，判定仍统一 robust-z，不再回退绝对尺度。
 const zeroMu = [{ file: "c", metrics: { complexity: 1, modifierDensity: 1, abstractDensity: 1, actionDensity: 1, hedgeDensity: 0.04, gapIndex: 1 } }];
 for (let i = 1; i < 10; i += 1) zeroMu.push({ file: "c" + i, metrics: { complexity: 1, modifierDensity: 1, abstractDensity: 1, actionDensity: 1, hedgeDensity: 0, gapIndex: 1 } });
 const zBase = computeBaselineFromPerChapter(zeroMu);
-ok("#40 基线保留未舍入 muRaw/sigmaRaw", zBase.hedgeDensity.mu === 0 && zBase.hedgeDensity.muRaw === 0.004 && zBase.hedgeDensity.sigmaRaw > 0.011, "mu=" + zBase.hedgeDensity.mu + " muRaw=" + zBase.hedgeDensity.muRaw + " sigmaRaw=" + zBase.hedgeDensity.sigmaRaw);
+ok("#40 基线保留 Median/MAD 与维度下限", zBase.hedgeDensity.mu === 0 && zBase.hedgeDensity.muRaw === 0 && zBase.hedgeDensity.sigmaRaw === 0 && zBase.hedgeDensity.scaleUsedRaw === 1.2, "median=" + zBase.hedgeDensity.mu + " mad=" + zBase.hedgeDensity.sigmaRaw + " scale=" + zBase.hedgeDensity.scaleUsedRaw);
 const zIn = judgeAgainstBaseline({ hedgeDensity: 0.017 }, zBase).verdicts.find(v => v.metric === "hedgeDensity");
 const zOut = judgeAgainstBaseline({ hedgeDensity: 0.02 }, zBase).verdicts.find(v => v.metric === "hedgeDensity");
-ok("#40 mu 舍成 0 仍走相对判定（不误用绝对尺度）", zIn && zIn.basis === void 0 && zIn.devPct === 325 && zOut && zOut.devPct > zIn.devPct, "0.017 devPct=" + (zIn && zIn.devPct) + " basis=" + (zIn && zIn.basis) + " | 0.02 devPct=" + (zOut && zOut.devPct));
+ok("#40 median=0 仍走统一 robust-z", zIn && zOut && zIn.basis === "robust-z" && zOut.basis === "robust-z" && zIn.devPct === null && zOut.devPct === null && zOut.robustZ > zIn.robustZ, "0.017 z=" + (zIn && zIn.robustZ) + " basis=" + (zIn && zIn.basis) + " | 0.02 z=" + (zOut && zOut.robustZ));
 // #42 基线缺失 / 取值非数值的维度必须登记 skippedDims（旧版静默丢弃却宣称"全部维度在容差带内"）
 const partialBase = Object.fromEntries(METRIC_ORDER.map(k => [k, { mu: 1, sigma: 0.5, recTol: 25 }]));
 delete partialBase.hedgeDensity; // 缺该维基线（真·no-baseline）

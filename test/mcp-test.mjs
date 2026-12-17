@@ -228,12 +228,12 @@ const schemaOk = tools.every((tool) => tool
   && tool.inputSchema.type === "object"
   && tool.inputSchema.properties && typeof tool.inputSchema.properties === "object");
 ok("每个工具含 name/description/inputSchema(object)", schemaOk);
-const booksSchema = tools.find((tool) => tool.name === "novel_books")?.inputSchema;
-ok("inputSchema 原样透传 d.parameters（novel_books.root 为 string）", booksSchema?.properties?.root?.type === "string", JSON.stringify(booksSchema?.properties?.root ?? null));
-ok("inputSchema 保留 required/additionalProperties", booksSchema?.additionalProperties === false, JSON.stringify(booksSchema?.additionalProperties ?? null));
+const librarySchema = tools.find((tool) => tool.name === "novel_library")?.inputSchema;
+ok("inputSchema 原样透传 d.parameters（novel_library.root 为 string）", librarySchema?.properties?.root?.type === "string", JSON.stringify(librarySchema?.properties?.root ?? null));
+ok("inputSchema 保留 required/additionalProperties", librarySchema?.additionalProperties === false, JSON.stringify(librarySchema?.additionalProperties ?? null));
 
 // tools/call：不传 root，由服务器注入 --root
-const call = await a.request("tools/call", { name: "novel_books", arguments: {} });
+const call = await a.request("tools/call", { name: "novel_library", arguments: { action: "books" } });
 ok("tools/call 成功（isError 未置位）", call.result !== undefined && call.result.isError !== true, JSON.stringify(call.error ?? call.result ?? null));
 const content = call.result?.content;
 ok("content = [{type:'text',text}]", Array.isArray(content) && content.length === 1 && content[0].type === "text" && typeof content[0].text === "string" && content[0].text.length > 0, JSON.stringify(content?.[0]?.type ?? null));
@@ -259,7 +259,7 @@ ok("输出走插件 render 精修文本（不是 JSON 兜底）",
   booksText.slice(0, 100).replace(/\n/g, " "));
 
 // v4.3.0：novel_import 的 src 越界必须被拦（--allow-external-src 未开）
-const importBlocked = await a.request("tools/call", { name: "novel_import", arguments: { src: outsideRoot, mode: "scan" } });
+const importBlocked = await a.request("tools/call", { name: "novel_library", arguments: { action: "import", src: outsideRoot, mode: "scan" } });
 ok("novel_import src 越界被拒（默认限根内）",
   importBlocked.result?.isError === true && toolText(importBlocked).includes("src 必须位于书库根"),
   toolText(importBlocked).slice(0, 140));
@@ -268,7 +268,7 @@ ok("越界拦截提示 --allow-external-src 开关", toolText(importBlocked).inc
 // 调用方显式传 root 时不得被服务器默认值覆盖
 // v6.3.0（清单第 92 条）：`<path>` 统一为书库根相对路径，两个书库都渲染成 `novels`，
 // 无法再用路径值区分 → 改用**返回内容**区分：显式 root（空书库）必须显示空库文案且不列任何作品。
-const explicitCall = await a.request("tools/call", { name: "novel_books", arguments: { root: emptyRoot } });
+const explicitCall = await a.request("tools/call", { name: "novel_library", arguments: { action: "books", root: emptyRoot } });
 const explicitValue = parseJsonOrNull(toolText(explicitCall));
 {
   const explicitText = toolText(explicitCall);
@@ -279,30 +279,30 @@ const explicitValue = parseJsonOrNull(toolText(explicitCall));
     explicitValue !== null ? JSON.stringify(explicitValue) : explicitText.slice(0, 120).replace(/\n/g, " "));
 }
 
-const readCall = await a.request("tools/call", { name: "novel_read", arguments: { book: BOOK, chapter: "1" } });
+const readCall = await a.request("tools/call", { name: "novel_library", arguments: { action: "read", book: BOOK, chapter: "1" } });
 ok("novel_read 成功", readCall.result !== undefined && readCall.result.isError !== true, JSON.stringify(readCall.result ?? null).slice(0, 160));
 ok("novel_read 正文含第01章内容", toolText(readCall).includes("她站在窗前"), toolText(readCall).slice(0, 120));
 
-const cfgCall = await a.request("tools/call", { name: "novel_sentence_config", arguments: { action: "get" } });
+const cfgCall = await a.request("tools/call", { name: "novel_system", arguments: { action: "config", configAction: "get" } });
 // v4.3.0：render 快速路径生效后这里收到的是插件精修文本（旧断言查 "enabled" 只在 JSON 兜底输出里出现）
-ok("novel_sentence_config 可用（工具链完整）",
-  cfgCall.result?.isError !== true && toolText(cfgCall).includes("<type>novel-sentence-config</type>") && toolText(cfgCall).includes("写作助手功能"),
+ok("novel_system 配置可用（工具链完整）",
+  cfgCall.result?.isError !== true && toolText(cfgCall).includes("<type>novel-system-config</type>") && toolText(cfgCall).includes("写作助手功能"),
   toolText(cfgCall).slice(0, 120).replace(/\n/g, " "));
 
-const analysisCall = await a.request("tools/call", { name: "novel_sentence_analysis", arguments: { book: BOOK, brief: true } });
+const analysisCall = await a.request("tools/call", { name: "novel_style", arguments: { action: "analyze", book: BOOK, brief: true } });
 // v4.3.0：同上——精修文本里没有 JSON 字段名 totalChars。断言只依赖 render 格式标记与 brief 标题，
 // 不依赖插件 brief 文案的具体措辞（lib/ 正被并行修改，措辞属实现细节）
-ok("novel_sentence_analysis 全书分析成功",
-  analysisCall.result?.isError !== true && toolText(analysisCall).includes("<type>novel-sentence-analysis</type>") && toolText(analysisCall).includes("【句式分析·精简】"),
+ok("novel_style 全书分析成功",
+  analysisCall.result?.isError !== true && toolText(analysisCall).includes("<type>novel-style-analysis</type>") && toolText(analysisCall).includes("全书 2 章"),
   toolText(analysisCall).slice(0, 100).replace(/\n/g, " "));
-const reportCall = await a.request("tools/call", { name: "novel_style_report", arguments: { book: BOOK, brief: true } });
+const reportCall = await a.request("tools/call", { name: "novel_style", arguments: { action: "profile", book: BOOK, brief: true } });
 // v4.3.0：brief 输出的精修文本标题为「【风格画像·精简】」，旧断言查 JSON 字段名 baseline
 ok("novel_style_report 生成六维基线",
   reportCall.result?.isError !== true && toolText(reportCall).includes("【风格画像·精简】《" + BOOK + "》"),
   toolText(reportCall).slice(0, 100).replace(/\n/g, " "));
 
 // 工具抛错 → isError，且进程存活
-const errCall = await a.request("tools/call", { name: "novel_chapters", arguments: { book: "不存在的书" } });
+const errCall = await a.request("tools/call", { name: "novel_library", arguments: { action: "chapters", book: "不存在的书" } });
 ok("工具抛错返回 isError:true", errCall.result?.isError === true, JSON.stringify(errCall.result ?? null).slice(0, 160));
 ok("错误文本以「错误：」开头", toolText(errCall).startsWith("错误："), toolText(errCall).slice(0, 120));
 const pingAfterError = await a.request("ping");
@@ -377,7 +377,7 @@ ok("行长按 UTF-8 字节计，拒绝超限多字节行",
 
 const linkedOutside = join(testRoot, "linked-outside");
 symlinkSync(outsideRoot, linkedOutside, process.platform === "win32" ? "junction" : "dir");
-const linkedRoot = await a.request("tools/call", { name: "novel_books", arguments: { root: linkedOutside } });
+const linkedRoot = await a.request("tools/call", { name: "novel_library", arguments: { action: "books", root: linkedOutside } });
 // v6.3.0（清单第 92 条）：`<path>` 已是书库根相对路径，输出里不再出现本机绝对路径，
 // 判据相应改为「要么被越界拦截（isError），要么给出的相对路径必须落在库内（只认 novels）」——
 // 无论哪条分支，都不能把库外目录当书库根成功列出。
@@ -391,13 +391,13 @@ const linkedRoot = await a.request("tools/call", { name: "novel_books", argument
     linkedPath !== null && (linkedRoot.result?.isError === true || !escaped),
     `isError=${linkedRoot.result?.isError === true} path=${String(linkedPath)}`);
 }
-const linkedSrc = await a.request("tools/call", { name: "novel_import", arguments: { src: linkedOutside } });
+const linkedSrc = await a.request("tools/call", { name: "novel_library", arguments: { action: "import", src: linkedOutside } });
 ok("novel_import 的 src 目录联接被拒绝", linkedSrc.result?.isError === true && toolText(linkedSrc).includes("src 必须位于书库根"));
-const futureSrc = await a.request("tools/call", { name: "novel_import", arguments: { src: join(linkedOutside, "future.md") } });
+const futureSrc = await a.request("tools/call", { name: "novel_library", arguments: { action: "import", src: join(linkedOutside, "future.md") } });
 ok("尚不存在的 src 子路径仍检查真实祖先", futureSrc.result?.isError === true && toolText(futureSrc).includes("src 必须位于书库根"));
 const dotDotDrafts = join(testRoot, "..drafts");
 mkdirSync(dotDotDrafts);
-const draftsRoot = await a.request("tools/call", { name: "novel_books", arguments: { root: dotDotDrafts } });
+const draftsRoot = await a.request("tools/call", { name: "novel_library", arguments: { action: "books", root: dotDotDrafts } });
 // v6.3.0（清单第 92 条）：输出改相对路径后，无法再用「含 ..drafts 绝对路径」证明没被误判越界；
 // 改用返回内容证明调用**真的成功执行到了列书库那一步**，并且用的就是那个空目录作为根。
 // v6.3.0（独立校验）：旧写的 `|| draftsText.includes("- ")` 对任何非空书库都成立——
@@ -411,12 +411,12 @@ const draftsRoot = await a.request("tools/call", { name: "novel_books", argument
 }
 const linkedBook = join(testRoot, "novels", "外部联接书");
 symlinkSync(outsideRoot, linkedBook, process.platform === "win32" ? "junction" : "dir");
-const linkedBookRead = await a.request("tools/call", { name: "novel_read", arguments: { book: "外部联接书", chapter: "第01章.md" } });
+const linkedBookRead = await a.request("tools/call", { name: "novel_library", arguments: { action: "read", book: "外部联接书", chapter: "第01章.md" } });
 ok("novel_read 拒绝 novels 下指向外部的书目录联接", linkedBookRead.result?.isError === true && toolText(linkedBookRead).includes("派生路径"), JSON.stringify(linkedBookRead.result ?? null));
 const dataDir = join(testRoot, ".novel-writer");
 rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 symlinkSync(outsideRoot, dataDir, process.platform === "win32" ? "junction" : "dir");
-const linkedDataWrite = await a.request("tools/call", { name: "novel_settings", arguments: { book: BOOK, category: "character", action: "add", name: "不应写入" } });
+const linkedDataWrite = await a.request("tools/call", { name: "novel_bible", arguments: { section: "settings", book: BOOK, category: "character", action: "add", name: "不应写入" } });
 ok("写入 .novel-writer 外部联接被拒绝", linkedDataWrite.result?.isError === true && toolText(linkedDataWrite).includes("派生路径"), JSON.stringify(linkedDataWrite.result ?? null));
 rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 mkdirSync(dataDir, { recursive: true });
@@ -431,7 +431,7 @@ const framesBefore = a.frames.length;
 a.rawLine(JSON.stringify([
   { jsonrpc: "2.0", id: BATCH_ID_A, method: "ping" },
   { jsonrpc: "2.0", method: "notifications/initialized" },
-  { jsonrpc: "2.0", id: BATCH_ID_B, method: "tools/call", params: { name: "novel_books", arguments: {} } }
+  { jsonrpc: "2.0", id: BATCH_ID_B, method: "tools/call", params: { name: "novel_library", arguments: { action: "books" } } }
 ]));
 const pingAfterBatch = await a.request("ping"); // 串行保证：ping 的响应一定排在批量响应之后
 ok("批量后连接仍可用", pingAfterBatch.result !== undefined, JSON.stringify(pingAfterBatch));
@@ -455,6 +455,30 @@ ok("全测结束：无游离/无人认领的响应帧（仅批量数组 + 预期
 
 const exitA = await a.stop();
 ok("关闭 stdin 后 exit=0", exitA.code === 0, JSON.stringify(exitA));
+
+// ---------------------------------------------------------------------------
+// ①-d v9.0.0：--preset 暴露精确 9 工具子集，预设外调用明确拒绝
+// ---------------------------------------------------------------------------
+console.log("\n=== MCP 服务器：--preset writing/all ===");
+const presetWriting = startServer({ args: ["--root", testRoot, "--preset", "writing"] });
+await presetWriting.request("initialize", { protocolVersion: "2024-11-05", capabilities: {} });
+const writingList = await presetWriting.request("tools/list");
+const writingNames = (writingList.result?.tools ?? []).map((tool) => tool.name);
+ok("--preset writing 返回精确 7 工具子集",
+  JSON.stringify(writingNames) === JSON.stringify(["novel_library", "novel_brief", "novel_write", "novel_bible", "novel_plot", "novel_search", "novel_system"]),
+  writingNames.join(","));
+const blockedPresetCall = await presetWriting.request("tools/call", { name: "novel_style", arguments: { action: "profile", book: BOOK } });
+ok("预设外工具调用返回 isError 并提示 --preset",
+  blockedPresetCall.result?.isError === true && toolText(blockedPresetCall).includes("--preset writing"),
+  toolText(blockedPresetCall).slice(0, 140));
+ok("--preset writing 服务器 exit=0", (await presetWriting.stop()).code === 0);
+
+const presetAll = startServer({ args: ["--root", testRoot, "--preset", "all"] });
+await presetAll.request("initialize", { protocolVersion: "2024-11-05", capabilities: {} });
+const allList = await presetAll.request("tools/list");
+const allNames = (allList.result?.tools ?? []).map((tool) => tool.name).sort();
+ok("--preset all 返回精确 9 工具", JSON.stringify(allNames) === JSON.stringify([...EXPECTED_TOOLS].sort()), allNames.join(","));
+ok("--preset all 服务器 exit=0", (await presetAll.stop()).code === 0);
 
 // ---------------------------------------------------------------------------
 // ①-c v4.3.0：协议版本协商 + batching 按**协商版本**拒绝
@@ -491,7 +515,7 @@ ok("版本回退服务器 exit=0", (await e.stop()).code === 0);
 console.log("\n=== MCP 服务器：环境变量 DSH_NOVEL_WRITER_ROOT ===");
 const b = startServer({ args: [], env: { DSH_NOVEL_WRITER_ROOT: testRoot }, cwd: tmpdir() });
 await b.request("initialize", { protocolVersion: "2024-11-05", capabilities: {} });
-const bCall = await b.request("tools/call", { name: "novel_books", arguments: {} });
+const bCall = await b.request("tools/call", { name: "novel_library", arguments: { action: "books" } });
 const bValue = parseJsonOrNull(toolText(bCall));
 // v6.3.0（清单第 92 条）：`<path>` 已是相对路径（两个书库都渲染成 `novels`），
 // 无法再用绝对路径区分根目录 → 改用「列出的作品」证明生效的确实是 env 指的那本书库。
@@ -509,7 +533,7 @@ ok("env 服务器 exit=0", (await b.stop()).code === 0);
 console.log("\n=== MCP 服务器：--root= 形式且优先于环境变量 ===");
 const c = startServer({ args: ["--root=" + testRoot], env: { DSH_NOVEL_WRITER_ROOT: emptyRoot }, cwd: emptyRoot });
 await c.request("initialize", { protocolVersion: "2024-11-05", capabilities: {} });
-const cCall = await c.request("tools/call", { name: "novel_books", arguments: {} });
+const cCall = await c.request("tools/call", { name: "novel_library", arguments: { action: "books" } });
 const cValue = parseJsonOrNull(toolText(cCall));
 // v6.3.0（清单第 92 条）：同 ② —— 两个候选根目录（--root 与 env）都渲染成 `novels`，
 // 用「是否列出了那本书」判断优先级：命令行 --root 赢 → 看到 测试书；env 赢 → 只剩空库文案。
@@ -611,7 +635,7 @@ const runBroken = (extraArgs) => new Promise((resolve) => {
   if (extraArgs.includes("--ignore-plugin-load-error")) {
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {} } }) + "\n");
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "novel_books", arguments: {} } }) + "\n");
+    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "novel_library", arguments: { action: "books" } } }) + "\n");
     setTimeout(() => { child.kill("SIGKILL"); resolve({ exited, out, err: err.join("") }); }, 8000);
   }
 });

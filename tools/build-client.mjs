@@ -279,6 +279,211 @@ function assembleClient(sources) {
   ].join("\n");
 }
 
+function isPreservedClientComment(text) {
+  return text.startsWith("/* AUTO-GENERATED FILE")
+    || /^\/\* ===== (?:client:|\/client:)/.test(text)
+    || /^\/\* === module: .+ === \*\/$/.test(text)
+    || /^\/\* --- [\s\S]* --- \*\/$/.test(text);
+}
+
+/** 收集 JS 词法范围；模板整体视为字面量，插值只用于定位模板结束。 */
+function collectClientLexicalRanges(src) {
+  const n = src.length;
+  const literalAt = new Map();
+  const commentAt = new Map();
+  const REGEX_PREV = new Set("(,=:[!&|?{};+-*%~^<>".split(""));
+  const REGEX_KW = new Set(["return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "case", "do", "else", "yield", "await", "throw"]);
+  let regexOK = true;
+
+  function scanString(i, isTemplate) {
+    const start = i;
+    const q = isTemplate ? "`" : src[i];
+    let j = i + 1;
+    while (j < n) {
+      const c = src[j];
+      if (c === "\\") { j += 2; continue; }
+      if (!isTemplate && c === "\n") break;
+      if (c === q) { j += 1; break; }
+      if (isTemplate && c === "$" && src[j + 1] === "{") {
+        const prevRegexOK = regexOK;
+        regexOK = true;
+        j = scanCode(j + 2, true);
+        regexOK = prevRegexOK;
+        if (j < n && src[j] === "}") j += 1;
+        continue;
+      }
+      j += 1;
+    }
+    literalAt.set(start, j);
+    return j;
+  }
+
+  function scanRegex(i) {
+    const start = i;
+    let j = i + 1;
+    let inClass = false;
+    while (j < n) {
+      const c = src[j];
+      if (c === "\\") { j += 2; continue; }
+      if (c === "\n") break;
+      if (inClass) {
+        if (c === "]") inClass = false;
+        j += 1;
+        continue;
+      }
+      if (c === "[") { inClass = true; j += 1; continue; }
+      if (c === "/") { j += 1; break; }
+      j += 1;
+    }
+    while (j < n && /[a-z]/i.test(src[j])) j += 1;
+    literalAt.set(start, j);
+    return j;
+  }
+
+  function scanCode(start, stopOnBrace) {
+    let i = start;
+    let depth = 0;
+    while (i < n) {
+      const c = src[i];
+      if (c === "/" && src[i + 1] === "/") {
+        const e = src.indexOf("\n", i);
+        const end = e === -1 ? n : e;
+        commentAt.set(i, { end, text: src.slice(i, end) });
+        i = end;
+        continue;
+      }
+      if (c === "/" && src[i + 1] === "*") {
+        const e = src.indexOf("*/", i + 2);
+        const end = e === -1 ? n : e + 2;
+        commentAt.set(i, { end, text: src.slice(i, end) });
+        i = end;
+        continue;
+      }
+      if (c === '"' || c === "'") { i = scanString(i, false); regexOK = false; continue; }
+      if (c === "`") { i = scanString(i, true); regexOK = false; continue; }
+      if (c === "/" && regexOK) { i = scanRegex(i); regexOK = false; continue; }
+      if (stopOnBrace) {
+        if (c === "{") depth += 1;
+        else if (c === "}") {
+          if (depth === 0) return i;
+          depth -= 1;
+        }
+      }
+      if (!/\s/.test(c)) {
+        if (/[A-Za-z_$]/.test(c)) {
+          let w = i;
+          while (w < n && /[A-Za-z0-9_$]/.test(src[w])) w += 1;
+          regexOK = REGEX_KW.has(src.slice(i, w));
+          i = w;
+          continue;
+        }
+        if (/[0-9]/.test(c)) { regexOK = false; i += 1; continue; }
+        regexOK = REGEX_PREV.has(c);
+      }
+      i += 1;
+    }
+    return n;
+  }
+
+  scanCode(0, false);
+  return { literalAt, commentAt };
+}
+
+/** 去除非结构性注释、冗余空行、行尾空白与缩进；字面量内容原样保留。 */
+function minifyClient(src) {
+  const firstBreak = src.indexOf("\n");
+  const header = firstBreak < 0 ? src : src.slice(0, firstBreak + 1);
+  const body = firstBreak < 0 ? "" : src.slice(firstBreak + 1);
+  const { literalAt, commentAt } = collectClientLexicalRanges(body);
+  const out = [];
+  let i = 0;
+  let atLineStart = true;
+  let newlineRun = 0;
+  let pendingSpace = false;
+
+  function tailChar() {
+    if (out.length === 0) return "";
+    const tail = out[out.length - 1];
+    return typeof tail === "string" ? tail.slice(-1) : "";
+  }
+
+  function trimTrailingSpaces() {
+    while (out.length && (out[out.length - 1] === " " || out[out.length - 1] === "\t")) out.pop();
+  }
+
+  function emitNewline() {
+    trimTrailingSpaces();
+    pendingSpace = false;
+    if (out.length > 0 && newlineRun === 0) out.push("\n");
+    newlineRun += 1;
+    atLineStart = true;
+  }
+
+  function flushPendingSpace() {
+    if (!pendingSpace) return;
+    if (out.length > 0 && !/\s/.test(tailChar())) out.push(" ");
+    pendingSpace = false;
+  }
+
+  while (i < body.length) {
+    const literalEnd = literalAt.get(i);
+    if (literalEnd !== void 0) {
+      flushPendingSpace();
+      out.push(body.slice(i, literalEnd));
+      i = literalEnd;
+      atLineStart = false;
+      newlineRun = 0;
+      continue;
+    }
+
+    const comment = commentAt.get(i);
+    if (comment) {
+      if (isPreservedClientComment(comment.text)) {
+        flushPendingSpace();
+        out.push(comment.text);
+        atLineStart = comment.text.endsWith("\n");
+        newlineRun = atLineStart ? 1 : 0;
+      } else {
+        const newlines = (comment.text.match(/\n/g) || []).length;
+        if (newlines > 0) {
+          for (let k = 0; k < newlines; k += 1) emitNewline();
+        } else if (!atLineStart) {
+          pendingSpace = true;
+        }
+      }
+      i = comment.end;
+      continue;
+    }
+
+    const c = body[i];
+    if (c === "\n") {
+      emitNewline();
+      i += 1;
+      continue;
+    }
+    if (c === " " || c === "\t") {
+      if (atLineStart) { i += 1; continue; }
+      let j = i + 1;
+      while (j < body.length && (body[j] === " " || body[j] === "\t")) j += 1;
+      if (j === body.length || body[j] === "\n") { i = j; continue; }
+      out.push(c);
+      i += 1;
+      continue;
+    }
+
+    flushPendingSpace();
+    out.push(c);
+    atLineStart = false;
+    newlineRun = 0;
+    i += 1;
+  }
+
+  trimTrailingSpaces();
+  while (out.length && out[out.length - 1] === "\n") out.pop();
+  out.push("\n");
+  return header + out.join("");
+}
+
 /** 剥离注释、字符串/模板文本与正则字面量（保留模板插值内代码与换行符），供代码级计数使用 */
 function stripCommentsAndStrings(src) {
   const n = src.length;
@@ -392,6 +597,11 @@ function assertInvariants(text) {
     return;
   }
 
+  const expectedFirstLine = FILE_HEADER.split("\n", 1)[0];
+  if (text.split("\n", 1)[0] !== expectedFirstLine) problems.push("产物首行与 AUTO-GENERATED 契约不一致");
+  if (!text.includes("window.__ModuleLoader__.load({")) problems.push("产物缺少 window.__ModuleLoader__.load 结构");
+  if (!text.includes("factory: (require) => {")) problems.push("产物缺少 factory: (require) => 结构");
+
   for (const name of ["icons", "uikit", "css"]) {
     const begin = `/* ===== client:${name} ===== */`;
     const end = `/* ===== /client:${name} ===== */`;
@@ -452,10 +662,17 @@ if (problems.length) {
   process.exit(1);
 }
 
-const out = assembleClient(sources);
+const assembled = assembleClient(sources);
+assertInvariants(assembled);
+if (problems.length) {
+  console.error("✗ 源码装配产物不变量违例（未写盘）：\n" + problems.map((p) => "  - " + p).join("\n"));
+  process.exit(1);
+}
+
+const out = minifyClient(assembled);
 assertInvariants(out);
 if (problems.length) {
-  console.error("✗ 产物不变量违例（未写盘）：\n" + problems.map((p) => "  - " + p).join("\n"));
+  console.error("✗ 瘦身后产物不变量违例（未写盘）：\n" + problems.map((p) => "  - " + p).join("\n"));
   process.exit(1);
 }
 

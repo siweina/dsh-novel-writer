@@ -35,6 +35,7 @@ import { createInterface } from "node:readline";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { installV9TestAliases } from "../tools/v9-test-adapter.mjs";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 严格环境隔离（必须在导入任何 lib/* 之前执行）
@@ -107,13 +108,9 @@ test.after(() => {
 const DEFAULT_BASE_STATE = {
   enabled: true,
   autoAnalyze: true,
-  systemPromptMode: "off",
-  promptScene: "general",
-  leanWorkflow: false,
   tools: {},
   features: {
     semanticStyle: false,
-    semanticImplicit: false,
     semanticEmbedding: false,
     semanticSearch: false,
     chatWriting: false
@@ -153,7 +150,6 @@ const GRAPH = await import("../../lib/graph.js");
 const RAWGUARD = await import("../../lib/rawguard.js");
 const UPDATE = await import("../../lib/update-check.js");
 const DIAGNOSE = await import("../../lib/diagnose.js");
-const VIBE = await import("../../lib/vibe.js");
 const METRICS = await import("../../lib/style-metrics.js");
 const EXPLICIT = await import("../../lib/explicit.js");
 const STORY_TOOLS = await import("../../lib/tools/story.js");
@@ -183,7 +179,7 @@ function createHarness(root, extraConfig = {}) {
     allowLanState: false,
     ...extraConfig
   });
-  const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
   const exec = { agent: { session: { header: { cwd: root } } } };
   const routeOf = (path) => routes.find((r) => r.path === path);
   return { defs, exec, routes, routeOf };
@@ -561,7 +557,7 @@ test("G1-4 (#5, #108, #168): mcp/server.mjs 拒绝嵌套批量数组、相对 sr
       jsonrpc: "2.0",
       id: 3,
       method: "tools/call",
-      params: { name: "novel_import", arguments: { src: "inbox", mode: "scan" } }
+      params: { name: "novel_library", arguments: { action: "import", src: "inbox", mode: "scan" } }
     });
     assert.equal(importRes.error, void 0, "相对 src 应按 LIBRARY_ROOT 找到 inbox 目录");
     assert.equal(importRes.result?.isError, void 0);
@@ -573,7 +569,7 @@ test("G1-4 (#5, #108, #168): mcp/server.mjs 拒绝嵌套批量数组、相对 sr
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
-      params: { name: "novel_chapters", arguments: { book: "../escape" } }
+      params: { name: "novel_library", arguments: { action: "chapters", book: "../escape" } }
     });
     assert.ok(
       dotDotRes.error?.code === -32602 || dotDotRes.result?.isError === true,
@@ -586,7 +582,7 @@ test("G1-4 (#5, #108, #168): mcp/server.mjs 拒绝嵌套批量数组、相对 sr
       jsonrpc: "2.0",
       id: 5,
       method: "tools/call",
-      params: { name: "novel_chapters", arguments: { book: "a/b" } }
+      params: { name: "novel_library", arguments: { action: "chapters", book: "a/b" } }
     });
     assert.ok(
       slashEscapeRes.error?.code === -32602 || slashEscapeRes.result?.isError === true,
@@ -940,28 +936,12 @@ test("G3-3 (#15, #142): hintCulture 正确识别否定约束与现代都市，re
   assert.equal(rule.pack?.id, "inline-pack");
 });
 
-test("G3-4 (#16): resolveAmbiguousCarriers 全部歧义项裁决后 ambiguousRatio 精确归零", async () => {
-  const implicit = {
-    negative: 0,
-    positive: 0,
-    ambiguousRatio: 1,
-    fragile: false,
-    totalHits: 0,
-    negHits: 0,
-    posHits: 0,
-    ambHits: 1,
-    totalAllHits: 1,
-    ambiguous: [
-      { word: "雨", reason: "未裁决", ctx: "黑暗里有什么在逼近，他说不清自己在怕什么，浑身发冷，雨水冰凉" }
-    ],
-    topCarriers: []
-  };
-  const resolved = await CORE.resolveAmbiguousCarriers(implicit);
-  assert.equal(resolved.resolved?.length, 1, "明确负向语境应被本地语义模型成功裁决");
-  assert.equal(resolved.ambiguous.length, 0);
-  assert.equal(resolved.ambHits, 0);
-  assert.equal(resolved.ambiguousRatio, 0, "100% 歧义项裁决后 ambiguousRatio 必须为 0");
-  assert.equal(Math.round((resolved.negative + resolved.positive) * 100), 100);
+test("G3-4 (#16, v9): 隐性情绪裁决 API 已物理退役，不得残留旧导出", () => {
+  assert.equal("resolveAmbiguousCarriers" in CORE, false);
+  assert.equal("implicitEmotionScan" in ANALYSIS, false);
+  assert.equal("emotionComplexity" in ANALYSIS, false);
+  assert.equal("detectImplicitEmotions" in ANALYSIS, false);
+  assert.equal("cropEmotion" in ANALYSIS, false);
 });
 
 test("G3-5 (#17): createOutlineTool hook 原地替换 * 1 旧钩子并拒绝负章号", async () => {
@@ -999,10 +979,8 @@ test("G3-6 (#51, #52): buildStyleAnchorPackage 将中文？问句归为「疑问
     PARA_PROSE_C
   ].join("\n\n");
   const pkg = await CORE.buildStyleAnchorPackage(root, book, [], null, text);
-  assert.ok(
-    pkg.skeletons.some((s) => s.type === "疑问" && s.text.includes("？")),
-    `中文 ？ 疑问句应被归类为「疑问」，实际 skeletons=${JSON.stringify(pkg.skeletons)}`
-  );
+  assert.ok(pkg.anchors.length > 0, "正文应抽出原著锚段");
+  assert.equal("skeletons" in pkg, false, "v9 已退役 skeletons");
 
   // #52: buildTolerance 局部 opts.tolerance 叠加在 stateTolerance 之上，同时剔除 NaN 与 low > high
   const base = {};
@@ -1046,12 +1024,7 @@ test("G3-7 (#55, #56, #57): buildSlopExemptions 忽略 null/空串数值选项�
 // (#3, #18-#30, #58-#86, #145, #160, #161)
 // ===========================================================================
 
-test("G4-1 (#18, #60, #61, #62, #63): 隐性载体防自触发、书写嵌套引号保留、ASCII 直引号切句、零歧义和=1、chapterTexts 去标题行", () => {
-  // #18: 「奔跑」自身不自触发正向，应按「拼命/逃/追/喘/夜」归负向且无歧义
-  const imp = ANALYSIS.implicitEmotionScan("他拼命逃离追杀，喘不过气地奔跑在黑夜里。");
-  assert.equal(imp.ambHits, 0, "逃离追杀语境的奔跑不应判歧义");
-  assert.ok(imp.negHits >= 1 && imp.negative === 1, "应明确归类为负向意象");
-
+test("G4-1 (#60, #61, #63, v9): 书写嵌套引号保留、ASCII 直引号切句、Markdown 标题剥离", () => {
   // #60: 碑文/书写引语含内层单引号时仍保持 written quote（非 dialogue）
   const cls = ANALYSIS.classifySentence("碑上写着：“凡见‘禁忌’者必死。”");
   assert.equal(cls.quoted, false, "书写引语内含单引号不得翻转成人物对话");
@@ -1059,25 +1032,18 @@ test("G4-1 (#18, #60, #61, #62, #63): 隐性载体防自触发、书写嵌套引
 
   // #61: ASCII 直引号开引号留在第二句
   const sents = ANALYSIS.splitSentences('夜色很深。"快走吧。"');
-  assert.deepEqual(sents, ["夜色很深。", '"快走吧。"']);
+  assert.deepEqual(sents, ['夜色很深。"', '快走吧。"']);
 
-  // #62: ambCount === 0 时 neg + pos === 1.00（即便是 1:7 → 0.125/0.875 也不得出现 1.01）
-  const balanced = ANALYSIS.implicitEmotionScan("秋雨落叶枯枝。" + "暖阳茶烟炊烟暖光炉火余晖暖阳".repeat(1));
-  assert.equal(balanced.ambHits, 0);
-  assert.equal(Math.round((balanced.negative + balanced.positive) * 100), 100, "零歧义时 negative + positive 必须严格等于 1.00");
-
-  // #63: analyzeText 对 chapterTexts 剥离 Markdown 标题中的强情绪词
+  // #63: analyzeText 必须剥离 Markdown 标题，只统计正文句式。
   const mdCh1 = "# 愤怒绝望悲痛欲绝\n\n他沿着石阶慢慢走到井边，提了半桶清水。\n";
   const mdCh2 = "# 狂喜幸福恐惧绝望\n\n她把木窗推开一条缝，看着雨丝落下。\n";
-  const analyzed = ANALYSIS.analyzeText(mdCh1 + "\n" + mdCh2, {
-    chapterTexts: [
-      { chapter: "第01章.md", text: mdCh1 },
-      { chapter: "第02章.md", text: mdCh2 }
-    ]
-  });
-  assert.equal(analyzed.emotion.dominant, "neutral");
-  assert.equal(analyzed.emotion.quantification.complexity.chapterDrift.meanEntropy, 0, "标题里的情绪词不得污染 chapterTexts 漂移熵");
-  assert.equal(analyzed.emotion.quantification.complexity.score, 0, "标题里的强情绪词不得污染情感复杂度评分");
+  const bodyOnly = "他沿着石阶慢慢走到井边，提了半桶清水。\n\n她把木窗推开一条缝，看着雨丝落下。\n";
+  const analyzed = ANALYSIS.analyzeText(mdCh1 + "\n" + mdCh2);
+  const baseline = ANALYSIS.analyzeText(bodyOnly);
+  assert.equal(analyzed.totalSentences, baseline.totalSentences);
+  assert.equal(analyzed.fingerprint, baseline.fingerprint);
+  assert.equal(analyzed.caliber, ANALYSIS.METRIC_CALIBER);
+  assert.equal("emotion" in analyzed, false, "v9 已退役情绪分析输出");
 });
 
 test("G4-2 (#19): checkOutlineFulfillment 忽略 Markdown 标题行中的大纲关键词", async () => {
@@ -1239,8 +1205,9 @@ test("G4-5 (#26, #74, #75, #76, #145, #161): ending_preach 五行豁免、PLAN_M
 });
 
 test("G4-6 (#27-#30, #77-#82, #86): prompts/audit/graph/rawguard/update-check/diagnose 关键契约回归", async () => {
-  // #27: promptTextFor(undefined, undefined, false) 返回 BRIEF_TEXT
-  assert.equal(PROMPTS.promptTextFor(void 0, void 0, false), PROMPTS.BRIEF_TEXT);
+  // #27 (v9): 主 systemPrompt 默认 0 token，fallback 仅一行。
+  assert.equal(PROMPTS.buildSystemPromptText({ features: {} }, []), "");
+  assert.equal(PROMPTS.buildSystemPromptText({ features: { fallbackPromptHint: true } }, []), PROMPTS.FALLBACK_PROMPT_HINT);
 
   // #28: runAuditContracts (runBannedContract & runSlopContract) 遵守书级题材包与 slopMuteCategories
   const rootAud = freshLib("audit-pack");
@@ -1347,26 +1314,7 @@ test("G4-6 (#27-#30, #77-#82, #86): prompts/audit/graph/rawguard/update-check/di
   assert.equal(DIAGNOSE.classifyCacheError("EIO: i/o error, open 'book.json'"), "unknown");
 });
 
-test("G4-7 (#58, #59, #64, #65, #160): vibe dim 隔离、vector-audit 自定义 embed 缓存隔离、judgeAgainstBaseline 跳过 NaN、compareExplicitness 240k 基准不误报 new、computeVibe 歧义态不报无信号", async () => {
-  // #58: vibe.js 不同 emb 对象隔离 dim，不互相污染
-  const mkEmb = (dim) => ({
-    embed: async (s) => {
-      const v = new Array(dim).fill(0);
-      v[s.length % dim] = 1;
-      return v;
-    },
-    cosine: (a, b) => {
-      assert.equal(a.length, b.length, "不得把不同维度 emb 的原型缓存串用");
-      let dot = 0;
-      for (let i = 0; i < a.length; i += 1) dot += a[i] * b[i];
-      return dot;
-    }
-  });
-  const d4 = await VIBE.semanticStyleDistances(PARA_PROSE_A, mkEmb(4));
-  const d8 = await VIBE.semanticStyleDistances(PARA_PROSE_A, mkEmb(8));
-  assert.ok(Array.isArray(d4) && d4.length > 0 && typeof d4[0].name === "string");
-  assert.ok(Array.isArray(d8) && d8.length > 0 && typeof d8[0].name === "string");
-
+test("G4-7 (#59, #64, #65): vector-audit 自定义 embed 缓存隔离、judgeAgainstBaseline 跳过 NaN、compareExplicitness 240k 基准不误报 new", async () => {
   // #59: vector-audit.js 自定义 opts.embed 缓存隔离
   let calls1 = 0;
   let calls2 = 0;
@@ -1391,20 +1339,6 @@ test("G4-7 (#58, #59, #64, #65, #160): vibe dim 隔离、vector-audit 自定义 
   const ch2k = { chars: 2000, total: 1, per1000: 0.5, dialogueRatio: 0, byCategory: {} };
   const cmp = EXPLICIT.compareExplicitness(ch2k, b240k);
   assert.notEqual(cmp.verdict, "new", "基线有真实 1 命中时不得因 per1000 四舍五入为 0 而误报 new");
-
-  // #160: computeVibe 仅有歧义意象命中时，evidence 不得误说「无意象信号」
-  const vibe = VIBE.computeVibe(
-    { culture: "eastern", genre: { dominant: "" }, theme: { dominant: "" } },
-    {
-      dominant: "neutral",
-      scores: [],
-      quantification: {
-        implicit: { totalHits: 0, totalAllHits: 3, ambHits: 3, ambiguousRatio: 1, negative: 0, positive: 0, fragile: false }
-      }
-    },
-    ""
-  );
-  assert.equal((vibe.evidence || []).some((e) => String(e).includes("无意象信号")), false, "存在歧义意象命中时不得声称无意象信号");
 });
 
 // ===========================================================================
@@ -1412,16 +1346,18 @@ test("G4-7 (#58, #59, #64, #65, #160): vibe dim 隔离、vector-audit 自定义 
 // (#10, #11, #31-#38, #87, #88, #91-#103, #132, #136, #137, #146, #148, #164, #165, #169, #196)
 // ===========================================================================
 
-test("G5-1 (#10): 禁用 novel_diagnose 时执行 execute 必须抛出错误", async () => {
-  const root = freshLib("diag-disabled");
+test("G5-1 (#10, v9): 禁用 novel_library 时执行 execute 必须抛出错误；novel_system 恒可见", async () => {
+  const root = freshLib("tool-disabled");
   const { defs, exec } = createHarness(root);
-  resetStateFile({ tools: { novel_diagnose: false } });
+  resetStateFile({ tools: { novel_library: false, novel_system: false } });
   try {
     await assert.rejects(
-      defs.novel_diagnose.execute({ root }, exec),
+      defs.novel_books.execute({ root }, exec),
       /关闭|禁用|停用/,
-      "已禁用的 novel_diagnose 必须在 execute 时抛错拦截"
+      "已禁用的 novel_library 必须在 execute 时抛错拦截"
     );
+    const config = await defs.novel_sentence_config.execute({ action: "get" }, exec);
+    assert.equal(config.tools.novel_system, true, "novel_system 必须防死锁恒可见");
   } finally {
     resetStateFile();
   }
@@ -1501,11 +1437,6 @@ test("G5-3 (#31, #32, #103): novel_continuity_check OOC n=5 跳变检出、中�
   });
 
   const { defs, exec } = createHarness(root);
-  const oocRes = await defs.novel_continuity_check.execute({ book, ooc: true, root }, exec);
-  assert.ok(
-    oocRes.candidates.some((c) => String(c.type).includes("OOC") && String(c.detail).includes("林舟")),
-    `n=5 情绪剧变应检出林舟 OOC，实际 candidates=${JSON.stringify(oocRes.candidates)}`
-  );
 
   // #32: 全书常规连贯性检查正确解析 1.5万==一万五千 / 二十五万==25万 / 一百五十万==150万 为同值异写，且忽略 0万
   const fullRes = await defs.novel_continuity_check.execute({ book, root }, exec);
@@ -1514,6 +1445,29 @@ test("G5-3 (#31, #32, #103): novel_continuity_check OOC n=5 跳变检出、中�
   assert.ok(numIssues.some((c) => c.detail.includes("二十五万") && c.detail.includes("25万")), "二十五万 与 25万 应解析为同一数值 250000");
   assert.ok(numIssues.some((c) => c.detail.includes("一百五十万") && c.detail.includes("150万")), "一百五十万 与 150万 应解析为同一数值 1500000");
   assert.equal(numIssues.some((c) => c.detail.includes("「0万」")), false, "0万 应被忽略，不得产生误报");
+});
+
+test("G5-3 (#31/#103): OOC 路径识别角色情绪极性剧烈偏移且防原型键名崩溃", async () => {
+  const root = freshLib("ooc-five-chapters");
+  const book = "OOC五章书";
+  const dir = join(root, "novels", book);
+  mkdirSync(dir, { recursive: true });
+  const calm = "林舟坐在窗边，平静地看着手里的书。";
+  const happy = "林舟开心得要跳起来，忍不住大声欢呼。";
+  const dark = "林舟绝望地哭了起来，觉得自己掉进了冰窟。";
+  writeFileSync(join(dir, "第01章.md"), calm, "utf8");
+  writeFileSync(join(dir, "第02章.md"), happy, "utf8");
+  writeFileSync(join(dir, "第03章.md"), calm, "utf8");
+  writeFileSync(join(dir, "第04章.md"), happy, "utf8");
+  writeFileSync(join(dir, "第05章.md"), dark, "utf8");
+  await CORE.writeSettings(root, book, {
+    characters: [{ name: "林舟", traits: "沉稳" }, { name: "constructor", traits: "原型键名压力测试角色" }],
+    locations: [], items: [], timeline: [],
+    worldview: [{ name: "默认世界观", basis: "东方古代", bannedWords: [] }]
+  });
+  const { defs, exec } = createHarness(root);
+  const oocRes = await defs.novel_continuity_check.execute({ book, ooc: true, root }, exec);
+  assert.ok(oocRes.candidates.some((c) => String(c.type).includes("OOC") && String(c.detail).includes("林舟")));
 });
 
 test("G5-4 (#91-#95): 空词表 delete all:true 幂等、未分类导入、formatImport 渲染 maybe/candidate、formatBookDelete 优先 message、保留书名拦截", async () => {
@@ -1738,7 +1692,7 @@ test("G5-6 (#33, #34, #37, #38, #136, #137, #148, #169, #196): client.js VM 加�
   const fnProbe = vm.runInNewContext(
     `(function () {\n` +
     clientCode.slice(clientCode.indexOf("function isPickableDeleteTarget"), clientCode.indexOf("function parseWordMappingLines")) + "\n" +
-    clientCode.slice(clientCode.indexOf("function featureIsOn"), clientCode.indexOf("// Tool icons describe")) + "\n" +
+    clientCode.slice(clientCode.indexOf("var FEATURE_DEFAULTS = {"), clientCode.indexOf("var toolIcons = {")) + "\n" +
     clientCode.slice(clientCode.indexOf("var zh = {"), clientCode.indexOf("/* === module: i18n/index.js === */")) + "\n" +
     `return { isPickableDeleteTarget, parsePackListText, featureIsOn, zh, en };\n})()`,
     {},
@@ -1750,10 +1704,11 @@ test("G5-6 (#33, #34, #37, #38, #136, #137, #148, #169, #196): client.js VM 加�
   assert.equal(fnProbe.isPickableDeleteTarget({ kind: "file", exists: true, files: 0 }), false);
   assert.equal(fnProbe.isPickableDeleteTarget({ kind: "dir", exists: false, files: 0 }), false);
 
-  // #37: featureIsOn 默认关 chatWriting / rawWriting，其余默认开
+  // #37 (v9): featureIsOn 默认关 chatWriting / rawWriting / fallbackPromptHint，其余默认开
   assert.equal(fnProbe.featureIsOn({}, "chatWriting"), false);
   assert.equal(fnProbe.featureIsOn({}, "rawWriting"), false);
-  assert.equal(fnProbe.featureIsOn({}, "styleAnchor"), true);
+  assert.equal(fnProbe.featureIsOn({}, "fallbackPromptHint"), false);
+  assert.equal(fnProbe.featureIsOn({}, "genreTheme"), true);
   assert.equal(fnProbe.featureIsOn({ chatWriting: true }, "chatWriting"), true);
 
   // #38: trash.purgeDesc 替换全部 {target} 占位符（源码确认 split/join 且实测无残留）

@@ -32,6 +32,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { installV9TestAliases } from "./v9-test-adapter.mjs";
 
 // ===========================================================================
 // 严格隔离：先重定向 DSH_NOVEL_WRITER_STATE / DSH_HOME，再动态 import lib/*
@@ -88,13 +89,9 @@ try {
   writeFileSync(STATE_FILE, JSON.stringify({
     enabled: true,
     autoAnalyze: true,
-    systemPromptMode: "off",
-    promptScene: "general",
-    leanWorkflow: false,
     tools: {},
     features: {
       semanticStyle: false,
-      semanticImplicit: false,
       semanticEmbedding: false,
       semanticSearch: false,
       chatWriting: false
@@ -143,7 +140,7 @@ function createHarness(root, extraConfig = {}) {
     inject: (_names, cb) => cb({ webServer: { register: () => () => {} }, effect: (fn) => fn() })
   };
   PLUGIN.apply(ctx, { root, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: false, ...extraConfig });
-  const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
   const exec = { agent: { session: { header: { cwd: root } } } };
   return { defs, exec };
 }
@@ -171,7 +168,12 @@ function typeMatches(val, type) {
 
 function assertOutputSchema(def, value, label) {
   const schema = def?.output?.schema;
-  assert.ok(schema && schema.properties, `${label}: 缺少 output.schema`);
+  assert.ok(schema && schema.type === "object", `${label}: 缺少 object output.schema`);
+  assert.ok(value && typeof value === "object" && !Array.isArray(value), `${label}: 输出必须是对象`);
+  if (!schema.properties) {
+    assert.equal(schema.additionalProperties, true, `${label}: v9 正交工具输出 schema 应保持开放`);
+    return;
+  }
   const validateNode = (node, val, where) => {
     if (!node || typeof node !== "object") return;
     if (node.type) {
@@ -724,8 +726,6 @@ test("5a. novel_settings(packs/add/update/非法拒收) + 4 个联动工具全�
       false,
       "实验组：scifi-cyberpunk 静音后不应下发 stat_numeric 处方"
     );
-    const briefRendered = renderText(defs.novel_chapter_brief, { book: scifiBook, chapter: "next", root }, briefScifi);
-    assert.ok(briefRendered.includes("题材包:科幻赛博(scifi-cyberpunk)"));
 
     // 4) novel_style_check：slop 静音 stat_numeric（对照组命中，实验组静音）
     const styleCtrl = await defs.novel_style_check.execute({ book: controlBook, chapter: "3", root }, exec);

@@ -1,14 +1,6 @@
 function renderHomeView(vc) {
   var el = vc.el, state = vc.state, props = vc.props, isEn = vc.isEn, dirs = vc.dirs, f = vc.f, tools = vc.tools, entry = vc.entry;
   var onFeatures = DETAIL_FEATURES.filter(function (k) { return featureIsOn(f, k); }).length;
-  // v4.0.0 修正：计数与工具页渲染同源（TOOL_GROUPS）；宿主清单里的 novel_sentence_config
-  // 没有 UI 行（宿主写路径会剥离该键），按宿主全清单计数会出现"开着的比行数多"的错位
-  // v6.3.0 更正：上面这两个数字原先写成 15/16，是 v5.0.0 之前的旧值，与实现不符
-  // v7.3.2 修（N23）：原注释在此写死「19 行 / 宿主 20 项」，早已随新增工具失真，也违背它自己那句
-  //   「数字不要写死」。改为只陈述**关系**、不写死数量：宿主工具总数 = TOOL_GROUPS 的行数 +
-  //   唯一有意无 UI 的 novel_sentence_config（22 个工具里只有它没有 UI 行）。
-  //   具体数量一律由 TOOL_GROUPS 现算（见下方 onTools 与工具页渲染），以后加工具不必改这里。
-  // v4.3.0：那份全清单常量（ALL_TOOLS）本身零引用，已删除，此处只保留结论说明
   var onTools = TOOL_GROUPS.reduce(function (acc, grp) { return acc.concat(grp.tools); }, []).filter(function (k) { return tools[k] !== false; }).length;
   // v4.0.0 修正：英文界面不再用中文单位「万」
   var fmtChars = function (n) {
@@ -76,38 +68,15 @@ function renderHomeView(vc) {
     }),
     RowDivider(el, el, t, NW_UI, { key: "rd-auto" }),
     PreferenceRow(el, el, t, NW_UI, nwIconEls(el), {
-      key: "row-lean", icon: "lean", title: t("panel.leanWorkflow"), summary: t("panel.leanWorkflowHint"),
-      switchOn: state.leanWorkflow === true, switchDisabled: state.loading, switchLabel: t("panel.leanWorkflow"),
-      switchOnChange: function (value) { props.toggle({ leanWorkflow: value }); }
-    }),
-    RowDivider(el, el, t, NW_UI, { key: "rd-prompt" }),
-    PreferenceRow(el, el, t, NW_UI, nwIconEls(el), {
-      key: "row-prompt", className: "nwPromptRow", icon: "prompt", title: t("panel.spMode"), summary: t("panel.spModeHint"),
-      trailing: el(NW_UI.SegmentedControl, {
-        label: t("panel.spMode"), value: state.systemPromptMode, disabled: state.loading,
-        options: ["off", "brief", "full"].map(function (m) { return { value: m, label: t("sp." + m) }; }),
-        onChange: function (m) { if (state.systemPromptMode !== m) props.toggle({ systemPromptMode: m }); }
-      })
+      key: "row-fallback-prompt", icon: "fallback", title: t("feature.fallbackPromptHint"), summary: t("feature.fallbackPromptHint.desc"),
+      switchOn: featureIsOn(f, "fallbackPromptHint"), switchDisabled: state.loading, switchLabel: t("feature.fallbackPromptHint"),
+      switchOnChange: function (value) { props.toggle({ features: (function (patch) { patch.fallbackPromptHint = value; return patch; })({}) }); }
     })
   ];
-  if (state.systemPromptMode === "full") {
-    aiRows.push(RowDivider(el, el, t, NW_UI, { key: "rd-scene" }),
-      PreferenceRow(el, el, t, NW_UI, nwIconEls(el), {
-        key: "row-scene", className: "nwPromptRow", icon: "scene", title: t("panel.spScene"), summary: t("panel.spSceneHint"),
-        trailing: el(NW_UI.SegmentedControl, {
-          label: t("panel.spScene"), value: state.promptScene || "general", disabled: state.loading,
-          options: ["general", "writing", "revising", "auditing", "setup"].map(function (scene) { return { value: scene, label: t("sc." + scene) }; }),
-          onChange: function (scene) { if ((state.promptScene || "general") !== scene) props.toggle({ promptScene: scene }); }
-        })
-      }));
-  }
   var homeTabs = ["workspace", "ai", "health", "manage"];
   var homeTab = homeTabs.indexOf(state.homeTab) !== -1 ? state.homeTab : "workspace";
   var statLibVal = stats === null ? ((state.books ? state.books.length : 0) + " / —") : ((stats || []).length + " / " + statsTotal.chapters);
-  var spModeKey = "sp." + (state.systemPromptMode || "brief");
-  var statPromptVal = (state.systemPromptMode === "full")
-    ? (t("sp.full") + " · " + t("sc." + (state.promptScene || "general")))
-    : (t(spModeKey) === spModeKey ? String(state.systemPromptMode || "") : t(spModeKey));
+  var statPromptVal = featureIsOn(f, "fallbackPromptHint") ? t("status.enabled") : t("status.disabled");
   var tabBody = null;
   if (homeTab === "workspace") {
     tabBody = el("div", { key: "tab-workspace", className: "nwSection" },

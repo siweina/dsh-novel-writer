@@ -1,7 +1,7 @@
 /* ============================================================================
    dsh-novel-writer 技术文档交互引擎（零依赖）
    核心能力：
-   1. 22 个工具单一事实源（侧栏 / 过滤 / Ctrl+K 命令搜索 / 上下页）
+   1. 9 个工具单一事实源（侧栏 / 过滤 / Ctrl+K 命令搜索 / 上下页）
    2. 悬停预取 + 内存缓存 + PJAX 软导航（HTTP/HTTPS 下点击切换 <15ms，file:// 自动降级原生跳转）
    3. 响应式表格包裹、代码块一键复制、移动端抽屉、右侧目录高亮（零 Observer 泄漏）
    ========================================================================== */
@@ -9,31 +9,18 @@
   'use strict';
 
   var TOOLS = [
-    { g: '章节与文稿', file: 'novel-books',        name: 'novel_books',        title: '列出作品',   kw: '书库 作品列表 目录 字数 books' },
-    { g: '章节与文稿', file: 'novel-chapters',     name: 'novel_chapters',     title: '列出章节',   kw: '章节清单 章号 标题 行数 chapters' },
-    { g: '章节与文稿', file: 'novel-read',         name: 'novel_read',         title: '阅读正文',   kw: '读取 分段 行号 原文 read' },
-    { g: '章节与文稿', file: 'novel-new-chapter',  name: 'novel_new_chapter',  title: '新建章节',   kw: '建章 保存 定稿 plan postWriteAudit' },
-    { g: '章节与文稿', file: 'novel-chapter-brief', name: 'novel_chapter_brief', title: '开写包',   kw: '动笔前 承接口 锚段 骨架 基线 伏笔 brief' },
-    { g: '章节与文稿', file: 'novel-draft',        name: 'novel_draft',        title: '草稿镜像',   kw: '实时写作 逐段 阈值 chatWriting draft' },
-    { g: '章节与文稿', file: 'novel-import',       name: 'novel_import',       title: '批量导入',   kw: '导入 扫描 外部稿件 分组 import' },
-    { g: '章节与文稿', file: 'novel-keywords',     name: 'novel_keywords',     title: '关键词统计', kw: '高频词 二字组 三字组 keywords' },
+    { g: '书库与写作', file: 'novel-library', name: 'novel_library', title: '书库与章节', kw: '书库 作品 章节 阅读 导入 删除 回收站 library' },
+    { g: '书库与写作', file: 'novel-brief',   name: 'novel_brief',   title: '开写包',     kw: '动笔前 承接口 锚段 基线 伏笔 资料 brief' },
+    { g: '书库与写作', file: 'novel-write',   name: 'novel_write',   title: '正文写入',   kw: '建章 正式章节 草稿镜像 逐段 阈值 write draft' },
 
-    { g: '分析与测量', file: 'novel-style-report',      name: 'novel_style_report',      title: '风格画像报告', kw: '六维基线 氛围光谱 12维 题材 风格判断 report' },
-    { g: '分析与测量', file: 'novel-style-check',       name: 'novel_style_check',       title: '风格自检',     kw: '相似度 偏差清单 场景分带 直白度 check' },
-    { g: '分析与测量', file: 'novel-fix-plan',          name: 'novel_fix_plan',          title: '改稿台',       kw: '待办 复测 对抗审计 套话 原地打转 大纲漏写 audit fix' },
-    { g: '分析与测量', file: 'novel-sentence-analysis', name: 'novel_sentence_analysis', title: '句式模式分析', kw: '九类句式 句长 情感曲线 情感量化 矛盾指数 sentence' },
-    { g: '分析与测量', file: 'novel-semantic-search',   name: 'novel_semantic_search',   title: '语义检索',     kw: '向量 离线 ONNX bge-small-zh 检索 search' },
+    { g: '质检与文风', file: 'novel-review', name: 'novel_review', title: '质检与改稿台', kw: '改稿 待办 复测 风格自检 连贯性 审计 OOC review' },
+    { g: '质检与文风', file: 'novel-style',  name: 'novel_style',  title: '文风画像',   kw: 'Median MAD 六维基线 场景分带 句式 密度 气质云 style' },
 
-    { g: '设定、剧情与资料', file: 'novel-plot',     name: 'novel_plot',     title: '伏笔登记表', kw: '伏笔 钩子 graph 结构视图 生命周期 出场矩阵 plot' },
-    { g: '设定、剧情与资料', file: 'novel-settings', name: 'novel_settings', title: '设定五张表', kw: '人物 地点 道具 时间线 世界观 题材包 packs settings' },
-    { g: '设定、剧情与资料', file: 'novel-lexicon',  name: 'novel_lexicon',  title: '必用词表',   kw: '专有名词 惯用词 替身词 词表 lexicon' },
-    { g: '设定、剧情与资料', file: 'novel-summary',  name: 'novel_summary',  title: '章节摘要',   kw: '摘要 前情 回忆 summary' },
-    { g: '设定、剧情与资料', file: 'novel-outline',  name: 'novel_outline',  title: '创作资料',   kw: '原创模式 大纲 钩子 设定库 creationProfile outline' },
+    { g: '资料与检索', file: 'novel-bible', name: 'novel_bible', title: '创作资料库', kw: '设定 人物 地点 道具 时间线 世界观 大纲 词表 摘要 bible' },
+    { g: '资料与检索', file: 'novel-plot',  name: 'novel_plot',  title: '伏笔与结构图', kw: '伏笔 钩子 graph 结构视图 生命周期 出场矩阵 plot' },
+    { g: '资料与检索', file: 'novel-search', name: 'novel_search', title: '语义检索',   kw: '向量 离线 512维 原著锚段 检索 search' },
 
-    { g: '审计与配置', file: 'novel-continuity-check', name: 'novel_continuity_check', title: '连贯性审计', kw: '衔接 OOC 大纲走偏 时间硬跳 人物缺场 continuity' },
-    { g: '审计与配置', file: 'novel-sentence-config',  name: 'novel_sentence_config',  title: '开关配置',   kw: '工具开关 预设 preset 容差 提示词档位 UI config' },
-    { g: '审计与配置', file: 'novel-diagnose',         name: 'novel_diagnose',         title: '诊断报告',   kw: '排障 日志 体检 脱敏 分享 diagnose' },
-    { g: '审计与配置', file: 'novel-delete-book',      name: 'novel_delete_book',      title: '按书删除',   kw: '删除 回收站 恢复 彻底删除 trash delete' }
+    { g: '系统与诊断', file: 'novel-system', name: 'novel_system', title: '系统与诊断', kw: '配置 开关 预设 诊断 日志 脱敏 排障 system' }
   ];
 
   var TOOL_MAP = Object.create(null);
@@ -90,10 +77,10 @@
 
     var html =
       '<div class="docs__side-search">' +
-        '<input type="search" class="docs__side-input" id="sideFilter" placeholder="筛选 22 个工具…" aria-label="筛选工具导航" autocomplete="off">' +
+        '<input type="search" class="docs__side-input" id="sideFilter" placeholder="筛选 9 个工具…" aria-label="筛选工具导航" autocomplete="off">' +
       '</div>' +
       '<a class="docs__side-home" href="index.html" data-doc-key="index">' +
-        '<span>文档总览</span><span class="docs__side-count">22</span>' +
+        '<span>文档总览</span><span class="docs__side-count">9</span>' +
       '</a>';
 
     for (var g = 0; g < groups.length; g++) {
@@ -166,7 +153,7 @@
     var next = idx >= 0 && idx < TOOLS.length - 1 ? TOOLS[idx + 1] : null;
     var html = prev
       ? '<a class="spotlight" href="' + prev.file + '.html"><span>← 上一个</span><b>' + prev.name + '</b><em>' + prev.title + '</em></a>'
-      : '<a class="spotlight" href="index.html"><span>← 返回总览</span><b>技术文档总览</b><em>全部 22 个工具</em></a>';
+      : '<a class="spotlight" href="index.html"><span>← 返回总览</span><b>技术文档总览</b><em>全部 9 个工具</em></a>';
     html += next
       ? '<a class="spotlight is-next" href="' + next.file + '.html"><span>下一个 →</span><b>' + next.name + '</b><em>' + next.title + '</em></a>'
       : '<span></span>';
@@ -370,7 +357,7 @@
           '<span class="cmdk__esc">ESC</span>' +
         '</div>' +
         '<div class="cmdk__list" id="cmdkList" role="listbox"></div>' +
-        '<div class="cmdk__foot"><span>↑↓ 移动 · Enter 打开 · Esc 关闭</span><span>共 22 个工具 + 总览</span></div>' +
+        '<div class="cmdk__foot"><span>↑↓ 移动 · Enter 打开 · Esc 关闭</span><span>共 9 个工具 + 总览</span></div>' +
       '</div>';
     document.body.appendChild(cmdkEl);
 
@@ -419,7 +406,7 @@
 
   function renderCmdk(query) {
     var q = (query || '').trim().toLowerCase();
-    var all = [{ href: 'index.html', name: '技术文档总览', title: '22 个工具索引、选型对照表与共同约定', g: '总览', search: 'index 总览 工具列表 版本 约定' }];
+    var all = [{ href: 'index.html', name: '技术文档总览', title: '9 个工具索引、迁移对照表与共同约定', g: '总览', search: 'index 总览 工具列表 版本 约定' }];
     for (var i = 0; i < TOOLS.length; i++) {
       var t = TOOLS[i];
       all.push({

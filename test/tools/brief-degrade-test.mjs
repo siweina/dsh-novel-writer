@@ -12,7 +12,7 @@
  *   ② 文件读不出来（EISDIR / 非 ENOENT）→ **必须**报，且带路径与非空原因
  *   ③ 文件不存在（ENOENT）→ 只能说「未初始化/没有」，**不许**说「读取失败」
  *
- * 判定全部基于 `novel_chapter_brief` 的真实返回 `degraded[]`，不 mock 内部函数。
+ * 判定全部基于 `novel_brief` 的真实返回 `degraded[]`，不 mock 内部函数。
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -36,7 +36,7 @@ mkdirSync(bookDir, { recursive: true });
 mkdirSync(creationDir, { recursive: true });
 writeFileSync(join(bookDir, "第01章.md"), "# 第一章\n\n他推开门，雨声灌了进来。\n", "utf8");
 mkdirSync(base, { recursive: true });
-writeFileSync(stateFile, JSON.stringify({ enabled: true, tools: {}, features: {}, systemPromptMode: "brief" }), "utf8");
+writeFileSync(stateFile, JSON.stringify({ enabled: true, tools: {}, features: {} }), "utf8");
 
 const { apply } = await import(LIB + "/index.js");
 
@@ -48,7 +48,7 @@ const ctx = {
 };
 apply(ctx, { root });
 
-const brief = (book) => reg.get("novel_chapter_brief").execute({ book, chapter: "next", root }, undefined);
+const brief = (book) => reg.get("novel_brief").execute({ book, chapter: "next", root }, undefined);
 const failedLines = (value) => (value.degraded || []).filter((d) => String(d).includes("读取失败"));
 
 // 三份创作资料：剧情大纲 / 钩子记录 / 主要人物设定（次要人物设定故意不建，用来同时覆盖「缺失」态）

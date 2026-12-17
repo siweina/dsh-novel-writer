@@ -1,6 +1,6 @@
     // ---- 与宿主端同步 ----
     var STATE_ROUTE = "/api/dsh-novel-writer/state";
-    // v6.8.0：按书删除 / 回收站（宿主端与 novel_delete_book 同一实现，见 lib/bookdelete.js）
+    // v6.8.0：按书删除 / 回收站（宿主端与删书路由同一实现，见 lib/bookdelete.js）
     var DELETE_ROUTE = "/api/dsh-novel-writer/delete-book";
     // v7.0.0：度量口径探测 + 旧口径缓存重建（GET 只读 / POST 删派生缓存）
     var CALIBER_ROUTE = "/api/dsh-novel-writer/metric-caliber";

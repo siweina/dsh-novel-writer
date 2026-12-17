@@ -1,7 +1,7 @@
 function renderDiagnoseView(vc) {
   var el = vc.el, state = vc.state, props = vc.props;
   // v6.6.0：诊断报告（只读）。
-  // 展示口径：直接用接口给的 report（宿主分享层渲染，与 novel_diagnose 同一实现），
+  // 展示口径：直接用接口给的 report（宿主分享层渲染，与诊断接口同一实现），
   // 面板**不重拼报告**；状态量 pill 与 issues 行都取结构化字段，纯展示、不改写。
   var diagData = state.diag;
   var diagDays = state.diagDays || "7";

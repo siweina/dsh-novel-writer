@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novel_library — 书库与章节｜dsh-novel-writer 技术文档</title>
+<meta name="description" content="novel_library 的完整参数、action 分发、导入与删除安全语义、返回要点和源码位置。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="docs.css">
+<link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-library.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dsh-novel-writer">
+<meta property="og:title" content="novel_library — 书库与章节｜dsh-novel-writer 技术文档">
+<meta property="og:description" content="novel_library 的完整参数、action 分发、导入与删除安全语义、返回要点和源码位置。">
+<meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/novel-library.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="novel_library — 书库与章节｜dsh-novel-writer 技术文档">
+<meta name="twitter:description" content="novel_library 的完整参数、action 分发、导入与删除安全语义、返回要点和源码位置。">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_library","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-library.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_library — 书库与章节｜dsh-novel-writer 技术文档","description":"novel_library 的完整参数、action 分发、导入与删除安全语义、返回要点和源码位置。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-library.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_library, dsh-novel-writer, MCP 工具文档, v9.0"}</script>
+</head>
+<body class="docs" id="top">
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
+<header class="docs__top">
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_library</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
+<div class="docs__layout">
+  <aside class="docs__side" id="docsSide"></aside>
+  <main class="docs__main">
+    <article class="doc">
+      <h1>novel_library</h1>
+      <div class="note"><b>v9.0 架构：</b>本页描述当前 9 工具正交入口的真实注册 schema；站点 JSON-LD 版本号暂随 <code>package.json</code> 保持 <code>8.4.0</code>，由后续发版脚本统一同步。</div>
+      <p class="doc__lead">书库与章节的统一入口。以 <code>action</code> 分发作品列表、章节清单、分段阅读、原稿导入与按书删除；所有路径最终都落在书库根内，删除默认只预览。</p>
+      <div class="note"><b>定位。</b>它是长篇工作流的定位与维护入口：先用 <code>books</code> 选书，再用 <code>chapters</code> / <code>read</code> 核对上下文；存量稿件用 <code>import</code>，整书清理用 <code>delete</code>。工具本身不生成正文。</div>
+      <h2>参数</h2>
+      <p>下表与 <code>lib/tools/*.js</code> 注册的 <code>parameters</code> 完全一致；顶层未声明统一必填字段，实际必填与互斥规则由 action / mode / section 决定。</p>
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 枚举</th><th>必填 / 适用</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-param="action"><th><code>action</code></th><td>string<br><code>books</code> / <code>chapters</code> / <code>read</code> / <code>import</code> / <code>delete</code></td><td>否</td><td>分发动作；省略时按 <code>books</code>。</td></tr>
+          <tr data-param="root"><th><code>root</code></th><td>string</td><td>否</td><td>书库根目录；MCP 形态下必须位于启动 <code>--root</code> 之内。</td></tr>
+          <tr data-param="book"><th><code>book</code></th><td>string</td><td>条件必填</td><td>书名，即 <code>novels/</code> 下的子目录名；<code>chapters</code> / <code>read</code> / 删除预览与执行时必填。</td></tr>
+          <tr data-param="chapter"><th><code>chapter</code></th><td>string</td><td>条件必填</td><td>章号、文件名或标题；<code>read</code> 时必填。</td></tr>
+          <tr data-param="offset"><th><code>offset</code></th><td>integer</td><td>否</td><td>读取起始行，从 1 开始；仅 <code>read</code> 使用。</td></tr>
+          <tr data-param="limit"><th><code>limit</code></th><td>integer</td><td>否</td><td>读取行数上限；仅 <code>read</code> 使用。</td></tr>
+          <tr data-param="src"><th><code>src</code></th><td>string</td><td>条件必填</td><td>原稿目录；<code>import</code> 时必填，默认限书库根内。</td></tr>
+          <tr data-param="mode"><th><code>mode</code></th><td>string<br><code>scan</code> / <code>apply</code></td><td>否</td><td>导入模式；<code>scan</code> 只预览，<code>apply</code> 才落盘，省略按 <code>scan</code>。</td></tr>
+          <tr data-param="files"><th><code>files</code></th><td>string[]</td><td>否</td><td>指定导入的相对文件路径；仅 <code>import</code> 使用。</td></tr>
+          <tr data-param="move"><th><code>move</code></th><td>boolean</td><td>否</td><td>导入后移动源文件而非复制；仅 <code>import</code> 使用，需谨慎。</td></tr>
+          <tr data-param="recursive"><th><code>recursive</code></th><td>boolean</td><td>否</td><td>是否递归扫描源目录；仅 <code>import</code> 使用。</td></tr>
+          <tr data-param="deleteAction"><th><code>deleteAction</code></th><td>string<br><code>preview</code> / <code>apply</code> / <code>list</code> / <code>restore</code> / <code>purge</code> / <code>trash</code></td><td>否</td><td>删除子动作；省略按 <code>preview</code>。<code>trash</code> 等价于 <code>list</code>。</td></tr>
+          <tr data-param="trashId"><th><code>trashId</code></th><td>string</td><td>条件必填</td><td>回收站条目 id；<code>restore</code> / <code>purge</code> 时必填。</td></tr>
+          <tr data-param="keys"><th><code>keys</code></th><td>string[]</td><td>否</td><td>选择性清理的位置键；仅删除预览 / 执行使用。</td></tr>
+        </tbody>
+      </table>
+      <h2><code>action</code> 取值</h2>
+      <table>
+        <thead><tr><th>取值</th><th>语义</th><th>前置要求</th><th>返回形态</th></tr></thead>
+        <tbody>
+<tr><td><code>books</code></td><td>列出全部作品、章数与总字数（默认）</td><td>无</td><td><code>root</code> + <code>books[]</code></td></tr>
+<tr><td><code>chapters</code></td><td>列出某书章节、标题、字数、行数与更新时间</td><td><code>book</code></td><td><code>book</code> + <code>chapters[]</code></td></tr>
+<tr><td><code>read</code></td><td>按行号分段读取章节正文</td><td><code>book</code> + <code>chapter</code></td><td>文件定位 + 行号正文 + 截断标志</td></tr>
+<tr><td><code>import</code></td><td>扫描或导入原稿</td><td><code>src</code></td><td>分组预览或导入执行账</td></tr>
+<tr><td><code>delete</code></td><td>预览、执行、列出、恢复或彻底清理回收站</td><td>按 <code>deleteAction</code> 要求 <code>book</code> / <code>trashId</code></td><td>目标清单、体积、告警与剩余内容</td></tr>
+        </tbody>
+      </table>
+      <h2>典型调用示例</h2>
+      <h3>列出书库</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;books&quot;
+}</code></pre>
+      <h3>分段阅读第 12 章</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;read&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;,
+  &quot;offset&quot;: 1,
+  &quot;limit&quot;: 120
+}</code></pre>
+      <h3>先预览导入，再执行</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;import&quot;,
+  &quot;src&quot;: &quot;./incoming&quot;,
+  &quot;mode&quot;: &quot;scan&quot;
+}</code></pre>
+      <h3>安全删除：预览后再执行</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;delete&quot;,
+  &quot;deleteAction&quot;: &quot;preview&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;
+}</code></pre>
+      <h2>返回要点</h2>
+      <table>
+        <thead><tr><th>字段 / 分组</th><th>类型</th><th>内容</th></tr></thead>
+        <tbody>
+<tr><td><code>books</code></td><td>object</td><td><code>root</code>、<code>books[{name,chapters,chars}]</code>，按字数排序。</td></tr>
+<tr><td><code>chapters</code></td><td>object</td><td><code>book</code>、<code>chapters[{file,number?,title,chars,lines,updated}]</code>；撞号由章节解析与审计链路提示。</td></tr>
+<tr><td><code>read</code></td><td>object</td><td><code>file</code> / <code>path</code> / <code>offset</code> / <code>totalLines</code> / <code>chars</code> / <code>truncated</code> / <code>hitLineCap</code> / <code>lines[{number,text}]</code>。</td></tr>
+<tr><td><code>import</code></td><td>object</td><td>扫描返回文件分组、章号识别与冲突；执行返回复制/移动结果、失败项与统计。</td></tr>
+<tr><td><code>delete</code></td><td>object</td><td><code>targets</code> / <code>totals</code> / <code>warnings</code> / <code>notTouched</code> / <code>trash</code> / <code>remaining</code> / <code>partial</code> / <code>failed</code> 等执行账。</td></tr>
+        </tbody>
+      </table>
+      <h2>注意事项</h2>
+      <ul>
+        <li><strong>删除默认安全侧。</strong><code>deleteAction</code> 省略即 <code>preview</code>；只有显式 <code>apply</code> 才移入回收站，<code>purge</code> 才彻底删除。</li>
+        <li><strong>导入先 scan。</strong><code>apply</code> 可能写盘，<code>move:true</code> 还会移动源文件；MCP 默认拒绝根外 <code>src</code>。</li>
+        <li><strong>参数互斥。</strong><code>deleteAction="restore"</code> / <code>"purge"</code> 使用 <code>trashId</code>，不使用 <code>book</code>。</li>
+        <li><strong>root 边界由 MCP 层兜底。</strong>越界 root 会被拒绝并回退到启动根，同时写 stderr。</li>
+      </ul>
+      <h2>源码位置</h2>
+      <ul>
+        <li><span class="src">lib/tools/library.js</span> — 9 工具分发注册与 5 个内部动作实现。</li>
+        <li><span class="src">lib/bookdelete.js</span> — 按书删除计划、回收站迁移、恢复与彻底清理。</li>
+        <li><span class="src">lib/core/text.js</span> — 章节扫描、章号解析、阅读与文本统计。</li>
+        <li><span class="src">mcp/server.mjs</span> — root 注入、越界回退与 src 限制。</li>
+      </ul>
+    </article>
+    <nav class="docs__pager" id="docsPager"></nav>
+  </main>
+  <aside class="docs__toc" id="docsToc"></aside>
+</div>
+<script src="../theme.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

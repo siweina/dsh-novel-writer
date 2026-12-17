@@ -8,7 +8,7 @@ function attachDiagnoseController(api) {
   Object.assign(api, {
     // ---- v6.6.0 诊断（GET /api/dsh-novel-writer/diagnose）：只读通道，与词表/基线同族 ----
     // 语义要点：响应的 report 由宿主「分享层」渲染（自由文本已整体剔除），面板**只展示不重拼**，
-    // 否则面板与 novel_diagnose 工具的报告会各写一份、随时间分叉。
+    // 否则面板与诊断接口的报告会各写一份、随时间分叉。
     diagReqId: 0,
     diagDaysNum: function () {
       var n = Number(api.getSnapshot().diagDays);
@@ -332,7 +332,7 @@ function attachDiagnoseController(api) {
     setToolGroupOpen: function (patch) { api.set({ toolGroupOpen: Object.assign({}, api.getSnapshot().toolGroupOpen || {}, patch) }, { silent: true }); },
     setAllToolGroupsOpen: function (open) {
       var on = Boolean(open);
-      api.setToolGroupOpen({ library: on, writing: on, style: on, story: on, system: on });
+      api.setToolGroupOpen({ library: on, writing: on, style: on, story: on });
     }
   });
 }

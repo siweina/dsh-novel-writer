@@ -14,6 +14,7 @@
 
 | 版本 | 日期 | 摘要 |
 | --- | --- | --- |
+| 9.0.0-alpha.1 | 2026-12-17 | **v9.0 架构断舍离与彻底瘦身预览版（`npm --tag next`，Breaking Change：`22 → 9` 正交工具合并 + 物理退役伪客观模块 + 默认 0 token 系统提示 + `Median+MAD` 与 512 维无标签同书向量云）**：22 个重叠工具一步收束为 `novel_library`、`novel_brief`、`novel_write`、`novel_review`、`novel_style`、`novel_bible`、`novel_plot`、`novel_search`、`novel_system`（MCP schema 总长 `14,933 → 6,752` 字符，直降 54.8%；MCP `-32602` 调用旧工具名附精确 `旧→新` 迁移指路）；物理删除 `lib/vibe.js`（12 轴主观氛围光谱，901 行）与 `lib/lexicons/dutir_seven.json.gz`（154 KB），瘦身 `lib/analysis.js`（128 KB → 26.5 KB）去掉复杂情绪派生与 `skeletons` 骨架，保留随包离线 ONNX 并升级 `EMBED_DIM = 512`、新增无标签同书语义气质云 `auditChapterToneDrift`；废除 `prompts.js` 3 档 × 5 场景 × `leanWorkflow` 矩阵，工作流收归 `SKILL.md` 单一事实源（默认系统提示 **0 token**，写入 `state.json` 时自动清理旧版僵尸键）；新增零依赖 Layer 0 `lib/core/text-frame.js` 统一单遍归一/切段/切句/引号掩码，六维同书自比升级为 `Median + MAD`（`MIN_ROBUST_CHAPTERS = 5`、`ROBUST_Z_OUT = 2.5`、`ROBUST_REL_FLOOR = 0.10`、`METRIC_CALIBER = "v9.0.0"`）；前端 `client/` 同步减负且 `lib/client.js` 压缩瘦身 `515.6 KB → 382.4 KB`（-25.8%），官网重整为 9 篇工具文档站并附 `22 → 9` 迁移对照表，全量测试与全部 6 项发版门禁全绿 |
 | 8.4.0 | 2026-12-06 | 核心分析热路径提速、长篇氛围情绪公式纠偏、测试目录分域收编与文档站焕新（0 新增工具，保持 22 工具与 13 路由零兼容破坏）：`lib/analysis.js`（`scanEmotionHits`/`valenceSeries`/`emotionOf` DUTIR 27k 兜底）与 `lib/vibe.js`（`WEB_NOVEL_SIGNALS` 网文词群扫描）改用模块级预编译 Trie、`Set` 查找与 `dutirMaxLenByChar` 首字长度表（10 万字 `analyzeText` 185ms→131ms、`computeVibe` ~20ms→~6–7ms 约 3× 提速，逐位等价）；修复 `lib/vibe.js` 情绪直给词密度绝对次数 `×0.04` 导致长篇恒饱和 `1.0` 的缺陷，改为千字密度归一化 `emoScaleK = Math.max(2.5, text.length / 1000)`；升级 `test/run-tests.mjs` 递归发现并按域收编 51 套测试（8 顶层入口 + `engines/` 19 + `tools/` 15 + `storage/` 4 + `regressions/` 5，含新增第 51 套 `test/regressions/v840-perf-vibe-test.mjs`）；同步记录宣传主页与 22 工具文档站双主题、微软商店风格悬停浮卡/转场、`Ctrl+K` 搜索与 PJAX 软导航重构 |
 | 8.3.1 | 2026-11-29 | v8.3.0 审计缺陷修复与边界加固版（0 新增工具，保持 22 工具与 13 路由不变）：重构 `measureDialogueRatio` 逐行 `O(N)` 引号配对与 GB/T 15834 跨段对白逻辑；重写 `scanCadenceMonotony` 栈式引号掩码、省略号切句、代理对安全截断与 `verifyFixPlan` 豁免项 `pending` 保真；收敛 `ai_ese`「当…时」与 `SOFTENING_RULES` `skipPhrase` 误报，补全中文小数量词与空标题大纲行过滤；修复 `novel_lexicon`/`novel_settings` 字段更新、`plotKeywords` 分层采样、只读 `semanticStyleDistances` 禁删缓存、`buildAuditBrief` `1..N` 行号硬约束对齐及诊断面板交互竞态；加固 `acquireFileLock` 临时文件原子 `link` 锁、章节尾号分隔符校验、`novel_import` `withFileTx`+`COPYFILE_EXCL`、`/metric-caliber` `POST` 回环隔离、自定义题材包大小写 ID/文件名规范化与 MCP/Web UI 错误兜底；清理 `draftFileFor`、`LOCK_TIMEOUT_MS`、`LIBRARY_DATA_SUBDIRS` 等死代码并新增第 50 套回归测试 `test/v831-audit-fixes-test.mjs` |
 | 8.3.0 | 2026-11-24 | 去 AI 味高价值能力融入既有诊断与改稿链路（0 新增工具，保持 22 工具与 13 路由不变）：套话词表 `ai_ese` 补强（10→14 条，总计 73→77 条，新增翻案腔否定对举、评述对举、欧化前置时间从句、欧化多层「的」嵌套长前置定语并温和扩展前置话题壳，天然享受引号静音、原著高频词自豁免与 `validatePattern` 正则门禁，四链路自动同步生效）；新增纯规则零依赖 `scanCadenceMonotony(text)` 识别连续三句高度同构与单分句顿号密集并列，以保守优先级接入 `novel_fix_plan` `cadence` 检查域并支持稳定 `issueIdentity` 复测核销与按书基线自豁免（不破 `diagnoseChapterSymptoms` 既有 7 键契约）；在 `lib/prompts.js`、`skills/novel-writing/SKILL.md`、`lib/tools/style.js` 补齐「最小改动 + 信息守恒」改稿护栏；扩充 `test/slop-regex-safety-test.mjs` 并新增第 49 套回归测试 `test/v830-anti-ai-tone-test.mjs` |
@@ -90,6 +91,34 @@
 | 0.4.0 | 2026-08-16 | 新增批量导入：整个文件夹的稿件一次扫进来，按书名自动分组 |
 | 0.3.0 | 2026-08-16 | 新增句式模式分析：统计九类句式占比与排列规律，看清一本书的行文节奏 |
 | 0.2.0 | 2026-08-16 | 章节库管理：列出作品、查看章节、按章阅读，全程在对话里完成 |
+
+---
+
+## [9.0.0-alpha.1] - 2026-12-17
+
+**v9.0 预览版（面向 `npm publish --tag next`，含显式 Breaking Change：`22 → 9` 工具合并、`METRIC_CALIBER = "v9.0.0"`、`EMBED_DIM = 512`）**。核心指导原则改为「插件只做大模型做不到的事」：做强跨章记忆、同书稳健自比、原著锚段与确定性防 AI 味，果断切掉跨书伪客观氛围/情绪打分、重叠工具入口与重复工作流提示词。纯文本书库目录格式（`novels/<书名>/` 与 `.novel-writer/`）完全兼容，旧 SQLite 派生缓存随 `caliber = v9.0.0` / `dim = 512` 自动失效重算；MCP 调用旧工具名时返回 `-32602` 并附带精确的「旧 → 新」迁移指引，`state.json` 在下次写盘时自动清理旧版僵尸键。
+
+### 重大架构变更（Breaking Changes）
+
+- **22 工具一步收束为 9 个正交领域工具（MCP schema `14,933 → 6,752` 字符，直降 54.8%）**：
+  - `novel_library`（合并 `books / chapters / read / import / delete`）
+  - `novel_brief`（原 `novel_chapter_brief`）
+  - `novel_write`（合并 `new_chapter` 与 `draft`）
+  - `novel_review`（合并 `fix_plan`、`style_check` 与 `continuity_check`）
+  - `novel_style`（合并精简版 `style_report` 与 `sentence_analysis`）
+  - `novel_bible`（合并 `settings / outline / lexicon / summary`）
+  - `novel_plot`（伏笔与跨章结构图）
+  - `novel_search`（原 `semantic_search`，淘汰独立 `novel_keywords`）
+  - `novel_system`（合并 `sentence_config` 与 `diagnose`，恒可见防死锁）
+- **物理退役跨书伪客观模块**：删除 `lib/vibe.js`（901 行 12 轴氛围光谱）与 `lib/lexicons/dutir_seven.json.gz`（154 KB），移除 `emotionComplexity`、29 项 `detectImplicitEmotions` 隐性情绪原型与 `skeletons` 句式骨架；`lib/analysis.js` 从 128 KB 瘦身至 26.5 KB（专注客观句式/节奏/密度分析）。
+- **系统提示词矩阵退场，规则收归 `SKILL.md` 单一事实源**：废除 `systemPromptMode`（3 档）× `promptScene`（5 场景）× `leanWorkflow` 重复文案；主 `systemPrompt` 默认 **0 token**，保留 `rawWriting` / `chatWriting` 按需运行时闸门及可选 1 行 `features.fallbackPromptHint` 兜底开关。
+
+### 核心升级与体验优化
+
+- **单遍共享文本帧 `lib/core/text-frame.js`（Layer 0 零依赖）**：统一 CRLF 归一、行偏移、Markdown 标题/分隔线切段、保留闭引号切句（`splitRawSentences`）与惰性 `O(N)` 栈式引号掩码，解除 `style-metrics.js` 对 `analysis.js` 的旧依赖。
+- **六维同书稳健基线升级为 `Median + MAD`（`METRIC_CALIBER = "v9.0.0"`）**：设定 `MIN_ROBUST_CHAPTERS = 5`（不含本章）、`ROBUST_Z_OUT = 2.5` 与 `ROBUST_REL_FLOOR = 0.10`（防小场景带 MAD 聚集塌缩），小样本（`n < 5`）与零离散（`MAD = 0`）均显式回退、绝不除零；实测 27 章真实长篇全书误报章数从 52% 降至 18.5%。
+- **无标签 512 维同书语义气质云（`lib/vector-audit.js` + `lib/embedding.js`）**：保留随包离线 ONNX 模型，去除 `512 → 128` 1/4 有损抽样，新增 `auditChapterToneDrift` 以无监督质心 + Median/MAD 检测同书语义漂移并直接召回 Top-3 原著锚段交由宿主大模型体悟氛围。
+- **前端面板与文档站同步瘦身**：`client/` 对齐 9 工具与单一 `fallbackPromptHint`，`tools/build-client.mjs` 增加词法安全去注释瘦身使 `lib/client.js` 从 **515.6 KB 降至 382.4 KB（-25.8%）**；`docs/` 重整为 9 篇工具技术文档并附 `22 → 9` 迁移对照表，52 套测试与全部 6 项发布门禁全绿。
 
 ---
 

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novel_review — 质检与改稿台｜dsh-novel-writer 技术文档</title>
+<meta name="description" content="novel_review 的 8 个 action、完整参数、连贯性互斥模式、审计契约与复测返回。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="docs.css">
+<link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dsh-novel-writer">
+<meta property="og:title" content="novel_review — 质检与改稿台｜dsh-novel-writer 技术文档">
+<meta property="og:description" content="novel_review 的 8 个 action、完整参数、连贯性互斥模式、审计契约与复测返回。">
+<meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/novel-review.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="novel_review — 质检与改稿台｜dsh-novel-writer 技术文档">
+<meta name="twitter:description" content="novel_review 的 8 个 action、完整参数、连贯性互斥模式、审计契约与复测返回。">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_review","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-review.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_review — 质检与改稿台｜dsh-novel-writer 技术文档","description":"novel_review 的 8 个 action、完整参数、连贯性互斥模式、审计契约与复测返回。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-review.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_review, dsh-novel-writer, MCP 工具文档, v9.0"}</script>
+</head>
+<body class="docs" id="top">
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
+<header class="docs__top">
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_review</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
+<div class="docs__layout">
+  <aside class="docs__side" id="docsSide"></aside>
+  <main class="docs__main">
+    <article class="doc">
+      <h1>novel_review</h1>
+      <div class="note"><b>v9.0 架构：</b>本页描述当前 9 工具正交入口的真实注册 schema；站点 JSON-LD 版本号暂随 <code>package.json</code> 保持 <code>8.4.0</code>，由后续发版脚本统一同步。</div>
+      <p class="doc__lead">质检与改稿的统一工作台。把风格自检、连贯性审计、改稿待办、三态复测、严格对账、独立审计任务书与证据复核收敛到一个正交入口。</p>
+      <div class="note"><b>边界。</b>工具只定位问题、给出方向与复核证据，不生成改写后的正文。向量气质云与原地打转审计只在这条改稿链路运行，避免拖慢开写与常规读取。</div>
+      <h2>参数</h2>
+      <p>下表与 <code>lib/tools/*.js</code> 注册的 <code>parameters</code> 完全一致；顶层未声明统一必填字段，实际必填与互斥规则由 action / mode / section 决定。</p>
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 枚举</th><th>必填 / 适用</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-param="action"><th><code>action</code></th><td>string<br><code>plan</code> / <code>verify</code> / <code>mark</code> / <code>check</code> / <code>continuity</code> / <code>audit</code> / <code>audit_brief</code> / <code>audit_verify</code></td><td>否</td><td>分发动作；省略按 <code>plan</code>。</td></tr>
+          <tr data-param="book"><th><code>book</code></th><td>string</td><td>是</td><td>书名；必填。</td></tr>
+          <tr data-param="chapter"><th><code>chapter</code></th><td>string</td><td>条件必填</td><td>目标章节；除 <code>continuity</code> 外均必填。</td></tr>
+          <tr data-param="root"><th><code>root</code></th><td>string</td><td>否</td><td>书库根目录。</td></tr>
+          <tr data-param="outline"><th><code>outline</code></th><td>boolean</td><td>否</td><td>连贯性审计的大纲对照模式；与 <code>chapter</code> / <code>ooc</code> 互斥。</td></tr>
+          <tr data-param="ooc"><th><code>ooc</code></th><td>boolean</td><td>否</td><td>连贯性审计的 OOC 模式；与 <code>chapter</code> / <code>outline</code> 互斥。</td></tr>
+          <tr data-param="itemId"><th><code>itemId</code></th><td>string</td><td>条件必填</td><td>改稿待办 id；<code>mark</code> 时必填。</td></tr>
+          <tr data-param="state"><th><code>state</code></th><td>string<br><code>done</code> / <code>skip</code></td><td>条件必填</td><td>标记状态；<code>mark</code> 时必填。</td></tr>
+          <tr data-param="claims"><th><code>claims</code></th><td>object[]</td><td>条件必填</td><td>待复核证据数组；<code>audit_verify</code> 时必填。每项必须含 <code>contract</code> / <code>line</code> / <code>text</code>，可选 <code>why</code>。</td></tr>
+        </tbody>
+      </table>
+      <h3><code>claims[]</code> 嵌套结构</h3>
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><th><code>contract</code></th><td>string</td><td>是</td><td>被复核的机器契约名称。</td></tr>
+          <tr><th><code>line</code></th><td>number</td><td>是</td><td>证据所在的 1-based 行号。</td></tr>
+          <tr><th><code>text</code></th><td>string</td><td>是</td><td>声称存在于原文的片段。</td></tr>
+          <tr><th><code>why</code></th><td>string</td><td>否</td><td>复核理由或补充说明。</td></tr>
+        </tbody>
+      </table>
+      <h2><code>action</code> 取值</h2>
+      <table>
+        <thead><tr><th>取值</th><th>语义</th><th>前置要求</th><th>返回要点</th></tr></thead>
+        <tbody>
+<tr><td><code>plan</code></td><td>生成按严重度、代价与行号排序的改稿待办</td><td><code>book</code> + <code>chapter</code></td><td><code>items</code> / <code>summary</code> / 基线豁免</td></tr>
+<tr><td><code>verify</code></td><td>复测当前待办是否回到带内</td><td><code>book</code> + <code>chapter</code></td><td>已恢复 / 仍偏离 / 新增偏离</td></tr>
+<tr><td><code>mark</code></td><td>标记待办为完成或跳过</td><td><code>itemId</code> + <code>state</code></td><td>更新后的待办状态</td></tr>
+<tr><td><code>check</code></td><td>单章风格自检</td><td><code>book</code> + <code>chapter</code></td><td>相似度、偏差、六维对照、气质云</td></tr>
+<tr><td><code>continuity</code></td><td>衔接 / 大纲 / OOC 连贯性审计</td><td><code>book</code>；三种模式互斥</td><td>候选、行号、引用与降级说明</td></tr>
+<tr><td><code>audit</code></td><td>严格对账可机器判定契约</td><td><code>book</code> + <code>chapter</code></td><td>每条契约的 ran / 违约证据</td></tr>
+<tr><td><code>audit_brief</code></td><td>生成独立 AI 审计任务书</td><td><code>book</code> + <code>chapter</code></td><td>判据、取证格式与正文</td></tr>
+<tr><td><code>audit_verify</code></td><td>复核独立 AI 返回的证据</td><td><code>claims</code></td><td>accepted / corrected / rejected 与可信分</td></tr>
+        </tbody>
+      </table>
+      <h2>典型调用示例</h2>
+      <h3>生成改稿清单</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;plan&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;
+}</code></pre>
+      <h3>单章风格自检</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;check&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;
+}</code></pre>
+      <h3>连贯性：只查本章衔接</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;continuity&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;
+}</code></pre>
+      <h3>复核一条审计证据</h3>
+      <pre><code>{
+  &quot;action&quot;: &quot;audit_verify&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;,
+  &quot;claims&quot;: [
+    {
+      &quot;contract&quot;: &quot;必用词&quot;,
+      &quot;line&quot;: 5,
+      &quot;text&quot;: &quot;林昭把铜钱放在灯下。&quot;,
+      &quot;why&quot;: &quot;核对专名是否出现&quot;
+    }
+  ]
+}</code></pre>
+      <h2>返回要点</h2>
+      <table>
+        <thead><tr><th>字段 / 分组</th><th>类型</th><th>内容</th></tr></thead>
+        <tbody>
+<tr><td>改稿待办</td><td>object</td><td>每条含稳定 <code>id</code>、严重度、难度、行号、现状、目标、方向与锚段。</td></tr>
+<tr><td>风格自检</td><td>object</td><td><code>similarity</code> / <code>verdict</code> / <code>diffs</code> / <code>semantic</code> / <code>fixAnchors</code>；语义部分可含 <code>toneDrift</code>。</td></tr>
+<tr><td>连贯性审计</td><td>object</td><td>按类型分组的候选、章节与行号区间、引用、<code>checklist</code> 与 <code>degraded</code>。</td></tr>
+<tr><td>严格对账</td><td>object</td><td>只评可机器判定契约；未运行的契约明确 <code>ran:false</code>，不伪装成查过没问题。</td></tr>
+<tr><td>证据复核</td><td>object</td><td>原文存在但行号错 → <code>corrected</code>；原文不存在 → <code>rejected</code>；附可信证据占比。</td></tr>
+        </tbody>
+      </table>
+      <h2>注意事项</h2>
+      <ul>
+        <li><strong>continuity 三模式互斥。</strong><code>chapter</code> / <code>outline:true</code> / <code>ooc:true</code> 一次只能传一种。</li>
+        <li><strong>先改高严重度。</strong>同段同类合并，每轮只处理最必要的少数问题；改完最多跑一次 <code>verify</code>。</li>
+        <li><strong>指标轻微偏离不强制改。</strong>先判断场景与叙事意图，读着顺畅时保留；明显失真才局部修正。</li>
+        <li><strong>审计不是文学评论。</strong>抽象度、物件偏少等风格症状留在改稿建议，不进入严格对账结论。</li>
+      </ul>
+      <h2>源码位置</h2>
+      <ul>
+        <li><span class="src">lib/tools/style.js</span> — <code>registerNovelReview</code>、风格自检与改稿台分发。</li>
+        <li><span class="src">lib/tools/continuity.js</span> — 供 <code>novel_review</code> 复用的连贯性内核与用语扫描。</li>
+        <li><span class="src">lib/fixplan.js</span> — 待办生成、排序、豁免与复测。</li>
+        <li><span class="src">lib/vector-audit.js</span> — 512 维气质云、原地打转与大纲漏写审计。</li>
+        <li><span class="src">lib/audit.js</span> — 严格对账、独立审计任务书与证据复核。</li>
+      </ul>
+    </article>
+    <nav class="docs__pager" id="docsPager"></nav>
+  </main>
+  <aside class="docs__toc" id="docsToc"></aside>
+</div>
+<script src="../theme.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

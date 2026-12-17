@@ -25,10 +25,6 @@ function apply(ctx) {
       controller.set({
         enabled: revSame ? !!remote.enabled : snap.enabled,
         autoAnalyze: revSame ? !!remote.autoAnalyze : snap.autoAnalyze,
-        systemPromptMode: revSame ? (remote.systemPromptMode || "brief") : (snap.systemPromptMode || "brief"),
-        promptScene: revSame ? (remote.promptScene || "general") : (snap.promptScene || "general"),
-        // v5.0.0：精简工作流（首次加载同样不能漏读，否则刷新后开关显示回关闭态）
-        leanWorkflow: revSame ? remote.leanWorkflow === true : snap.leanWorkflow === true,
         tools: revSame ? (remote.tools || {}) : (snap.tools || {}),
         features: revSame ? (remote.features || {}) : (snap.features || {}),
         plotsDir: remote.plotsDir || "",
@@ -91,10 +87,6 @@ function apply(ctx) {
       controller.set({
         enabled: typeof local.enabled === "boolean" ? local.enabled : true,
         autoAnalyze: typeof local.autoAnalyze === "boolean" ? local.autoAnalyze : true,
-        systemPromptMode: typeof local.systemPromptMode === "string" ? local.systemPromptMode : "brief",
-        promptScene: typeof local.promptScene === "string" ? local.promptScene : "general",
-        // v5.0.0：精简工作流（宿主不可达时的 localStorage 降级路径；与核心一致只认布尔 true）
-        leanWorkflow: local.leanWorkflow === true,
         // v7.3.1 修（#80）：本地降级路径也恢复提问节奏（宿主不可达时本地值就是生效值）
         chatThreshold: Number(local.chatThreshold) > 0 ? Math.round(Number(local.chatThreshold)) : null,
         // v3.5.0 #38：完整恢复本地降级状态
@@ -147,10 +139,6 @@ function apply(ctx) {
         // v4.0.0 修正：与 tools/features 一致补上 revSame2 守卫——慢响应不再回退用户刚切的总开关
         enabled: revSame2 ? !!remote.enabled : !!snap2.enabled,
         autoAnalyze: revSame2 ? !!remote.autoAnalyze : !!snap2.autoAnalyze,
-        systemPromptMode: revSame2 ? (remote.systemPromptMode || "brief") : (snap2.systemPromptMode || "brief"),
-        promptScene: revSame2 ? (remote.promptScene || "general") : (snap2.promptScene || "general"),
-        // v5.0.0：精简工作流（保存成功后回读宿主 next，同样受 revSame2 守卫保护）
-        leanWorkflow: revSame2 ? remote.leanWorkflow === true : snap2.leanWorkflow === true,
         // v3.9.5 修正：保存成功后回读宿主完整 next（tools/features/容差/设定），
         // 前提是期间没有更新的用户操作（rev 未变）——避免服务端钳制/规范化与 UI 长期不一致
         tools: revSame2 && remote.tools ? remote.tools : (snap2.tools || {}),
@@ -195,10 +183,8 @@ function apply(ctx) {
     try {
       var snapshot = controller.getSnapshot();
       // v3.5.0 #38：宿主不可达时完整持久化（刷新不丢 tools/features/容差/设定）
-      // v4.3.0：补写 systemPromptMode——读路径一直会读它（load 的 local.systemPromptMode），
-      // 写路径却从不写 → 宿主不可达时切"关闭"，刷新后又变回"精简"（读写不对称）
       // v7.3.1 修（#80）：补写 chatThreshold（读路径同样恢复；否则本地降级也丢提问节奏）
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled: snapshot.enabled, autoAnalyze: snapshot.autoAnalyze, systemPromptMode: snapshot.systemPromptMode || "brief", promptScene: snapshot.promptScene || "general", leanWorkflow: snapshot.leanWorkflow === true, chatThreshold: snapshot.chatThreshold, tools: snapshot.tools || {}, features: snapshot.features || {}, styleTolerance: snapshot.styleTolerance || null, creationProfile: snapshot.creationProfile || null, creationProfiles: snapshot.creationProfiles || {} }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled: snapshot.enabled, autoAnalyze: snapshot.autoAnalyze, chatThreshold: snapshot.chatThreshold, tools: snapshot.tools || {}, features: snapshot.features || {}, styleTolerance: snapshot.styleTolerance || null, creationProfile: snapshot.creationProfile || null, creationProfiles: snapshot.creationProfiles || {} }));
     } catch { /* ignore */ }
   };
   var flushPendingTools = function () {

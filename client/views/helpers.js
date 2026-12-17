@@ -1,38 +1,42 @@
 var TOOL_GROUPS = [
-  { key: "library", tools: ["novel_books", "novel_chapters", "novel_read", "novel_import"] },
-  { key: "writing", tools: ["novel_chapter_brief", "novel_new_chapter", "novel_draft", "novel_outline"] },
-  { key: "style", tools: ["novel_sentence_analysis", "novel_style_check", "novel_style_report", "novel_fix_plan", "novel_keywords"] },
-  { key: "story", tools: ["novel_settings", "novel_lexicon", "novel_plot", "novel_summary", "novel_continuity_check", "novel_semantic_search"] },
-  // v3.9.0：novel_sentence_config 移出组开关（宿主会剥离该键，全关后 UI 显示与实际不一致）——config 仅由二级页/设置单独管理
-  // （5 组共 21 行 = 22 个工具减去有意无 UI 的 novel_sentence_config）
-  { key: "system", tools: ["novel_diagnose", "novel_delete_book"] }
+  { key: "library", tools: ["novel_library"] },
+  { key: "writing", tools: ["novel_brief", "novel_write"] },
+  { key: "style", tools: ["novel_review", "novel_style"] },
+  { key: "story", tools: ["novel_bible", "novel_plot", "novel_search"] }
 ];
 var ALL_PANEL_TOOLS = TOOL_GROUPS.reduce(function (acc, grp) { return acc.concat(grp.tools); }, []);
 var TOOL_PRESETS = [
   { key: "all", tools: ALL_PANEL_TOOLS },
-  { key: "writing", tools: ["novel_books", "novel_chapters", "novel_read", "novel_chapter_brief", "novel_new_chapter", "novel_draft", "novel_style_check", "novel_lexicon"] },
-  { key: "revising", tools: ["novel_books", "novel_chapters", "novel_read", "novel_fix_plan", "novel_style_check", "novel_continuity_check", "novel_lexicon"] },
-  { key: "auditing", tools: ["novel_books", "novel_chapters", "novel_read", "novel_style_report", "novel_style_check", "novel_sentence_analysis", "novel_continuity_check", "novel_plot", "novel_semantic_search"] },
-  { key: "setup", tools: ["novel_books", "novel_chapters", "novel_read", "novel_import", "novel_outline", "novel_settings", "novel_plot", "novel_summary", "novel_lexicon"] }
+  { key: "writing", tools: ["novel_library", "novel_brief", "novel_write", "novel_bible", "novel_plot", "novel_search"] },
+  { key: "revising", tools: ["novel_library", "novel_write", "novel_review", "novel_style", "novel_bible", "novel_search"] },
+  { key: "auditing", tools: ["novel_library", "novel_review", "novel_style", "novel_bible", "novel_plot", "novel_search"] },
+  { key: "setup", tools: ["novel_library", "novel_brief", "novel_bible", "novel_plot", "novel_search"] }
 ];
-// v2.6.0 修复：detailFeatures 提升到渲染函数顶部——二级页渲染与主面板计数共用同一列表（此前计数数组漏 webnovelVibe，5 个开关显示"4开"）
-var DETAIL_FEATURES = ["emotionCaveat", "emotionComplexity", "genreTheme", "webnovelVibe", "semanticEmbedding", "lexiconFirst", "chatWriting"];
+var DETAIL_FEATURES = ["genreTheme", "semanticEmbedding", "semanticSearch", "semanticStyle", "rawWriting", "lexiconFirst", "chatWriting", "fallbackPromptHint"];
+var FEATURE_DEFAULTS = {
+  genreTheme: true,
+  semanticEmbedding: true,
+  semanticSearch: true,
+  semanticStyle: true,
+  rawWriting: false,
+  lexiconFirst: true,
+  chatWriting: false,
+  fallbackPromptHint: false
+};
 function featureIsOn(features, name) {
-  if (name === "chatWriting" || name === "rawWriting") {
-    return Boolean(features && features[name] === true);
-  }
-  return !features || features[name] !== false;
+  var value = features && features[name];
+  return typeof value === "boolean" ? value : FEATURE_DEFAULTS[name] === true;
 }
 // Tool icons describe the action, not its storage location.
 var toolIcons = {
-  novel_books: "toolBooks", novel_chapters: "toolChapters", novel_read: "toolRead",
-  novel_keywords: "toolKeywords", novel_sentence_analysis: "toolSentences", novel_style_check: "toolStyleCheck",
-  novel_fix_plan: "toolRevise", novel_style_report: "toolProfile", novel_semantic_search: "toolSearch",
-  novel_continuity_check: "toolContinuity", novel_diagnose: "toolDiagnose", novel_settings: "toolSettings",
-  novel_plot: "toolPlot", novel_summary: "toolSummary", novel_import: "toolImport",
-  novel_chapter_brief: "toolBrief", novel_lexicon: "toolLexicon", novel_new_chapter: "toolNewChapter",
-  novel_draft: "toolRevise",
-  novel_outline: "toolOutline", novel_delete_book: "trash"
+  novel_library: "toolBooks",
+  novel_brief: "toolBrief",
+  novel_write: "toolNewChapter",
+  novel_review: "toolStyleCheck",
+  novel_style: "toolProfile",
+  novel_bible: "toolSettings",
+  novel_plot: "toolPlot",
+  novel_search: "toolSearch"
 };
 function formatSize(bytes) {
   if (!bytes || bytes <= 0) return "0 B";

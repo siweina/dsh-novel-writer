@@ -9,7 +9,7 @@
  *   · `looksLikeSoftStop` **只认**明示跳过 / 跳出场景的评论 / 英文淡化（时间跳与代称在正常叙事里也常见，
  *     按它们重试会把重试变成噪音）
  *
- * **写入口径**（`novel_chapter_brief` / `novel_new_chapter`）：
+ * **写入口径**（`novel_brief` / `novel_write(mode="chapter")`）：
  *   · 开关打开 → brief 返回 `rawMode`（含原著基线密度、目标带、checklist），渲染文本里出现【非净化模式·目标带】
  *   · 开关关闭 → 无该字段（不是空对象），建章返回也没有 rawMode
  *
@@ -26,6 +26,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { installV9TestAliases } from "./v9-test-adapter.mjs";
 
 // ---- 隔离：状态文件指向临时目录，不碰用户真实开关 ----
 const ROOT = join(tmpdir(), "dsh-raw-mode-" + process.pid + "-" + Date.now().toString(36));
@@ -178,20 +179,22 @@ test("②-d withRawNudge：system 不在首位时仍注入，且只动**第一�
   assert.equal(rg.withRawNudge(noMessages), noMessages, "没有 messages 时原样返回（同一引用）");
 });
 
-// 审查 #66：WORKFLOW_TEXT / LEAN_TEXT / SCENE_TEXTS 只由本文件内 promptTextFor 消费 → 取消对外导出
-test("②-e prompts 导出面：内部常量不再导出，promptTextFor 与其余符号仍可用（#66）", () => {
-  for (const name of ["WORKFLOW_TEXT", "LEAN_TEXT", "SCENE_TEXTS"]) {
-    assert.equal(prompts[name], void 0, name + " 属内部实现，不应再导出");
+// 审查 #66：旧 workflow/scene 提示词已退役；v9 只保留可选模式与一行兜底提示。
+test("②-e prompts 导出面：旧提示词常量退役，v9 符号可用", () => {
+  for (const name of ["WORKFLOW_TEXT", "LEAN_TEXT", "SCENE_TEXTS", "BRIEF_TEXT", "PROMPT_SCENES", "promptTextFor"]) {
+    assert.equal(prompts[name], void 0, name + " 属旧提示词实现，不应再导出");
   }
-  for (const name of ["RAW_WRITING_PROMPT", "RAW_MODE_HINT", "RAW_MODE_CHECKLIST", "BRIEF_TEXT", "PROMPT_SCENES", "promptTextFor"]) {
-    assert.notEqual(prompts[name], void 0, name + " 是外部消费者用到的符号，必须继续导出");
+  for (const name of ["RAW_WRITING_PROMPT", "RAW_MODE_HINT", "RAW_MODE_CHECKLIST", "CHAT_WRITING_PROMPT", "CHAT_MODE_CHECKLIST", "FALLBACK_PROMPT_HINT", "buildSystemPromptText"]) {
+    assert.notEqual(prompts[name], void 0, name + " 是 v9 外部契约，必须继续导出");
   }
-  assert.equal(prompts.promptTextFor("off", "writing"), "");
-  assert.ok(prompts.promptTextFor("brief", "writing").length > 0);
-  assert.ok(prompts.promptTextFor("full", "general").length > 0);
-  assert.ok(prompts.promptTextFor("full", "writing").length > 0, "场景表仍须生效");
-  assert.equal(prompts.promptTextFor("full", "writing", true), prompts.promptTextFor("brief", "writing", true), "lean 优先级不变");
-  assert.ok(prompts.promptTextFor("full", "writing", true).includes("工具按需调用"));
+  assert.equal(prompts.buildSystemPromptText({ features: {} }, []), "");
+  assert.equal(prompts.buildSystemPromptText({ features: { fallbackPromptHint: true } }, []), prompts.FALLBACK_PROMPT_HINT);
+  const disabled = prompts.buildSystemPromptText(
+    { features: { fallbackPromptHint: true } },
+    ["novel_library", "novel_system"],
+    () => false
+  );
+  assert.ok(disabled.includes("未提供的工具不要调用"));
 });
 
 test("②-b streamWithRawRetry：命中→丢弃并重试一次；未命中→原样透传", async () => {
@@ -345,16 +348,21 @@ test("③ 开写包：开关打开时给出原著基线与目标带", async () =
   const off = await briefMod.buildChapterBrief(LIB, "原始书", "next", { featState: { features: { rawWriting: false } } }, null);
   assert.equal(off.rawMode, null, "开关关闭时不得给目标带");
   assert.ok(!off.plan.checklist.some((c) => c.includes("非净化模式（硬约束）")));
+});
 
-  // 渲染文本才是模型真正读到的东西：只放结构化字段等于没给（旧版就是只有系统提示一句）
-  const defs = [];
-  plugin.apply({ tools: { register(def) { defs.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } }, { root: LIB });
-  const briefTool = defs.find((d) => d.name === "novel_chapter_brief");
-  assert.ok(briefTool, "novel_chapter_brief 必须已注册");
+test("novel_brief render 必须包含【非净化模式·目标带】", async () => {
+  seedBook("原始书", [
+    ["第01章.md", "他推开门。\n「进来。」她说。\n他走了进去，坐下。\n" + "他看着她，说了几句话。".repeat(12)],
+    ["第02章.md", "她抬头。\n「你来了。」\n他点头，把杯子放下。\n" + "窗外有风，窗帘动了一下。".repeat(12)]
+  ]);
+  const registry = [];
+  plugin.apply({ tools: { register(def) { registry.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } }, { root: LIB });
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
+  const briefTool = defs.novel_brief;
   setRaw(true);
   const onValue = await briefTool.execute({ book: "原始书", chapter: "next" }, {});
   const onText = briefTool.output.render({}, onValue)[0].text;
-  assert.ok(onText.includes("【非净化模式·目标带】"), "渲染文本里必须有【非净化模式·目标带】：" + onText.slice(0, 200));
+  assert.ok(onText.includes("【非净化模式·目标带】"), "渲染文本里必须有【非净化模式·目标带】");
   assert.ok(onText.includes("处/千字"), "渲染里必须带原著基线数字");
   setRaw(false);
   const offValue = await briefTool.execute({ book: "原始书", chapter: "next" }, {});
@@ -363,11 +371,12 @@ test("③ 开写包：开关打开时给出原著基线与目标带", async () =
 
 test("③-b 建章：开关打开时返回 rawMode 提示，关闭时没有该键", async () => {
   seedBook("建章书", [["第01章.md", "他推开门。\n" + "他坐下。".repeat(30)]]);
-  const defs = [];
-  const ctx = { tools: { register(def) { defs.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } };
+  const registry = [];
+  const ctx = { tools: { register(def) { registry.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } };
   plugin.apply(ctx, { root: LIB });
-  const newChapter = defs.find((d) => d.name === "novel_new_chapter");
-  assert.ok(newChapter, "novel_new_chapter 必须已注册");
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
+  const newChapter = defs.novel_write;
+  assert.ok(newChapter, "novel_write 必须已注册");
 
   setRaw(true);
   const on = await newChapter.execute({ book: "建章书" }, {});
@@ -386,11 +395,12 @@ test("④ 风格自检：开关打开时输出直白度对照，关闭时不输�
     ["第01章.md", "他推开门。\n「你来了。」她说。\n" + "他坐下，把杯子放下。".repeat(20)],
     ["第02章.md", "此处省略。\n一番云雨之后。\n不知过了多久。\n" + "她抬头看他。".repeat(20)]
   ]);
-  const defs = [];
-  const ctx = { tools: { register(def) { defs.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } };
+  const registry = [];
+  const ctx = { tools: { register(def) { registry.push(def); return () => {}; } }, inject() {}, systemPrompt: { section() {} } };
   plugin.apply(ctx, { root: LIB });
-  const styleCheck = defs.find((d) => d.name === "novel_style_check");
-  assert.ok(styleCheck, "novel_style_check 必须已注册");
+  const defs = installV9TestAliases(Object.fromEntries(registry.map((d) => [d.name, d])));
+  const styleCheck = defs.novel_style_check;
+  assert.ok(styleCheck, "novel_review(action=check) 必须已注册");
 
   setRaw(true);
   const on = await styleCheck.execute({ book: "自检书", chapter: "第02章" }, {});

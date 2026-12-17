@@ -64,7 +64,21 @@ apply({
   systemPrompt: { section: () => () => {} },
   inject: (names, cb) => cb({ webServer: { register: () => () => {} }, effect: (fn) => fn() })
 }, { root: ROOT, sentenceAnalysis: { enabled: false }, allowLanState: false });
-const defs = Object.fromEntries(registry.map((def) => [def.name, def]));
+const registeredDefs = Object.fromEntries(registry.map((def) => [def.name, def]));
+const adapt = (targetName, toArgs) => {
+  const target = registeredDefs[targetName];
+  return {
+    name: targetName,
+    description: target.description,
+    parameters: target.parameters,
+    output: { schema: target.output.schema, render: (args, value) => target.output.render(toArgs(args), value) },
+    execute: (args, exec) => target.execute(toArgs(args), exec)
+  };
+};
+const defs = Object.assign({}, registeredDefs, {
+  novel_settings: adapt("novel_bible", (args) => ({ ...args, section: "settings" })),
+  novel_continuity_check: adapt("novel_review", (args) => ({ ...args, action: "continuity" }))
+});
 const exec = { agent: { session: { header: { cwd: ROOT } } } };
 
 function writeChapter(book, file, lines) {

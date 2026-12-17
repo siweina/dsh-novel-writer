@@ -83,28 +83,20 @@ test("#63 单字「画」补齐搭配守卫：非物件的画系搭配必须为 
   }
 });
 
-test("#40 σ=0 时改用绝对容差判定，不再整体跳过（mu-zero 从 skippedDims 消失）", () => {
-  const zero = { mu: 0, muRaw: 0, sigma: 0, sigmaRaw: 0, recTol: 15, low: 0, high: 0 };
-  const base = Object.fromEntries(METRIC_ORDER.map((k) => [k, zero]));
+test("#40 v9.0：零方差基线走 robust-floor + robust-z，不再整体跳过", () => {
+  const base = computeBaselineFromPerChapter(Array.from({ length: 6 }, () => ({ metrics: mkMetrics(0) })));
 
-  // 旧行为（红）：value=50 被 skip 成 mu-zero，verdicts 里没有这一维
-  const high = judgeAgainstBaseline({ hedgeDensity: 50 }, base);
-  const highVerdict = high.verdicts.find((v) => v.metric === "hedgeDensity");
-  assert.ok(highVerdict, "|50| > recTol(15) 却未给 verdict（仍被整体跳过）");
-  assert.equal(highVerdict.status, "out", "绝对容差超限未判 out");
-  assert.equal(highVerdict.basis, "absolute", "绝对尺度判定应带 basis=absolute");
-  assert.ok(!high.skippedDims.some((s) => s.reason === "mu-zero"), "skippedDims 里仍有 mu-zero");
+  const edge = judgeAgainstBaseline({ hedgeDensity: 3.0 }, base).verdicts.find((v) => v.metric === "hedgeDensity");
+  assert.ok(edge, "零方差基线必须给出 verdict");
+  assert.equal(edge.basis, "robust-z");
+  assert.equal(edge.basisMode, "robust-floor");
+  assert.equal(edge.robustZ, 2.5);
+  assert.equal(edge.status, "warn");
 
-  // 带内值也必须给出 verdict（"判过且没问题" ≠ "没判"）
-  const low = judgeAgainstBaseline({ hedgeDensity: 5 }, base);
-  const lowVerdict = low.verdicts.find((v) => v.metric === "hedgeDensity");
-  assert.ok(lowVerdict, "带内值未给 verdict");
-  assert.equal(lowVerdict.status, "ok");
-  assert.ok(!low.skippedDims.some((s) => s.reason === "mu-zero"), "带内值仍被登记成 mu-zero 跳过");
-
-  // 边界：恰好等于容差不算超限（判据是严格大于）
-  const edge = judgeAgainstBaseline({ hedgeDensity: 15 }, base).verdicts.find((v) => v.metric === "hedgeDensity");
-  assert.equal(edge.status, "warn", "15 恰在容差上，不应判 out");
+  const extreme = judgeAgainstBaseline({ hedgeDensity: 3.0001 }, base).verdicts.find((v) => v.metric === "hedgeDensity");
+  assert.equal(extreme.status, "out");
+  assert.ok(Number.isFinite(extreme.robustZ));
+  assert.ok(!judgeAgainstBaseline({ hedgeDensity: 3.0 }, base).skippedDims.some((s) => s.reason === "mu-zero"));
 });
 
 test("#44 空数组基线的字段形状与非空输入一致（下游解构不再拿 undefined）", () => {

@@ -414,7 +414,7 @@ function runServerCall({ serverPath = SERVER, args = [], callArguments, timeout 
         let message;
         try { message = JSON.parse(line); } catch { continue; }
         if (message.id === 1) {
-          child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "novel_books", arguments: callArguments } }) + "\n");
+          child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "novel_library", arguments: { action: "books", ...callArguments } } }) + "\n");
         } else if (message.id === 2) {
           response = message;
           clearTimeout(timer);

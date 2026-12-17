@@ -202,7 +202,34 @@ const ctx = {
 };
 apply(ctx, CONFIG);
 applyFinished = true;
-const defs = Object.fromEntries(toolDefs.map((d) => [d.name, d]));
+const defsFor = (registry) => {
+  const registered = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const wrap = (targetName, toArgs) => {
+    const target = registered[targetName];
+    return {
+      name: targetName,
+      description: target.description,
+      parameters: target.parameters,
+      output: { schema: target.output.schema, render: (args, value) => target.output.render(toArgs(args), value) },
+      execute: (args, exec) => target.execute(toArgs(args), exec)
+    };
+  };
+  return Object.assign({}, registered, {
+    novel_books: wrap("novel_library", (args) => ({ ...args, action: "books" })),
+    novel_chapters: wrap("novel_library", (args) => ({ ...args, action: "chapters" })),
+    novel_read: wrap("novel_library", (args) => ({ ...args, action: "read" })),
+    novel_new_chapter: wrap("novel_write", (args) => ({ ...args, mode: "chapter" })),
+    novel_style_check: wrap("novel_review", (args) => ({ ...args, action: "check" })),
+    novel_fix_plan: wrap("novel_review", (args) => args),
+    novel_continuity_check: wrap("novel_review", (args) => ({ ...args, action: "continuity" })),
+    novel_lexicon: wrap("novel_bible", (args) => ({ ...args, section: "lexicon" })),
+    novel_diagnose: wrap("novel_system", (args) => {
+      const { action = "report", ...rest } = args;
+      return { ...rest, action: "diagnose", diagnoseAction: action };
+    })
+  });
+};
+const defs = defsFor(toolDefs);
 const exec = { agent: { session: { header: { cwd: LIB } } } };
 
 /** 用**审计包装**注册一个合成工具（apply 内部偷到的 auditedRegister） */
@@ -283,10 +310,17 @@ async function captureErr(fn) {
 }
 /** 通用 schema 遍历：返回键 ⊆ output.schema.properties（additionalProperties:false 的宿主会整条拒收） */
 function assertKeysDeclared(label, def, result) {
-  const props = new Set(Object.keys(def.output.schema.properties));
+  const schema = def.output.schema;
+  assert.ok(schema && schema.type === "object", `${label}: 缺少 output.schema`);
+  // v9.0.0 分发工具按 action 返回互斥结构，公开 output schema 故意开放。
+  if (schema.additionalProperties === true) {
+    assert.ok(result && typeof result === "object" && !Array.isArray(result), `${label}: 返回值不是对象`);
+    return;
+  }
+  const props = new Set(Object.keys(schema.properties));
   const extra = Object.keys(result ?? {}).filter((k) => !props.has(k));
   assert.deepEqual(extra, [], `${label} 返回了未登记字段（additionalProperties:false 的宿主会整条拒收）`);
-  for (const key of def.output.schema.required) {
+  for (const key of schema.required) {
     assert.ok(key in (result ?? {}), `${label} 缺必填字段：${key}`);
   }
 }
@@ -695,7 +729,7 @@ test("⑨ 审计包装装上且注册完立刻还原（不留副作用）", () =
 test("⑨-b 真实工具调用：一条 tool_call，status/degradedCount/ms/参数摘要与返回体一致", async () => {
   await log.clearLogs();
   const { out, ev } = await callLogged("novel_books", { root: LIB });
-  assert.equal(ev.tool, "novel_books");
+  assert.equal(ev.tool, "novel_library");
   assert.equal(ev.root, LIB, "参数摘要应带上定位字段 root");
   assert.ok(!("detail" in ev) && !("code" in ev), "成功调用不该有 detail/code（空值被净化层丢掉）");
   assert.ok(!("content" in ev) && !("text" in ev));
@@ -710,7 +744,7 @@ test("⑨-b 真实工具调用：一条 tool_call，status/degradedCount/ms/参�
 test("⑨-c 三态判定：成功→ok、degraded 非空→degraded、ok:false→failed、抛异常→failed", async () => {
   const bad = await callLoggedErr("novel_read", { book: "不存在的书XYZ", chapter: "1", root: LIB });
   assert.ok(String(bad.err.message).includes("未找到作品目录"));
-  assert.equal(bad.ev.tool, "novel_read");
+  assert.equal(bad.ev.tool, "novel_library");
   assert.equal(bad.ev.status, "failed");
   assert.ok(String(bad.ev.detail ?? "").includes("未找到作品目录"), "本地层 detail 应保留错误原文（分享层再剔除）");
 
@@ -765,7 +799,7 @@ test("⑨-d 异常原样抛出：与不装审计时逐字段一致，且是同�
   });
   apply({ tools: rawTools, systemPrompt: { section: () => () => {} }, inject: () => {} }, CONFIG);
   assert.equal(rawRegistry.length, ALL_TOOLS.length, "包裹失败也必须完成注册（不影响功能）");
-  const rawDefs = Object.fromEntries(rawRegistry.map((d) => [d.name, d]));
+  const rawDefs = defsFor(rawRegistry);
   assert.notEqual(rawDefs.novel_read.execute, defs.novel_read.execute, "对照组不该是同一个 execute（说明审计确实没装上）");
 
   // v6.6.0：包裹失败必须留痕 —— 否则"整场会话的 tool_call 审计静默关闭"在日志里表现为"什么都没有"，
@@ -845,7 +879,7 @@ test("⑨-f 辅助事件是有意的：写操作记 lastRoot 轨迹（首次记�
     systemPrompt: { section: () => () => {} },
     inject: (names, cb) => cb({})
   }, { root: LIB2, sentenceAnalysis: { enabled: true, autoAnalyze: false }, allowLanState: false });
-  const defs2 = Object.fromEntries(registry2.map((d) => [d.name, d]));
+  const defs2 = defsFor(registry2);
   const exec2 = { agent: { session: { header: { cwd: LIB } } } };   // cwd 刻意不是 LIB2（走 config.root 那条路）
 
   await log.clearLogs();
@@ -919,8 +953,8 @@ test("⑤-c 金丝雀端到端：本地层搜得到、分享层（readLogEvents/
   const localEvents = await log.readLogEvents({ limit: 500, forShare: false });
   const carried = localEvents.filter((e) => String(e.detail ?? "").includes(CANARY_CORE));
   assert.ok(carried.length >= 2, "应至少有两条事件的 detail 带金丝雀（现算：" + carried.length + "）");
-  assert.ok(carried.some((e) => e.tool === "novel_new_chapter" && e.status === "failed"));
-  assert.ok(carried.some((e) => e.tool === "novel_lexicon" && e.status === "failed"));
+  assert.ok(carried.some((e) => e.tool === "novel_write" && e.status === "failed"));
+  assert.ok(carried.some((e) => e.tool === "novel_bible" && e.status === "failed"));
   for (const ev of carried) {
     assert.ok(String(ev.detail).length <= log.LOG_FREE_TEXT_MAX + 1, "本地层自由文本仍受 160 字上限（" + ev.tool + " 实测 " + String(ev.detail).length + "）");
   }
@@ -936,10 +970,10 @@ test("⑤-c 金丝雀端到端：本地层搜得到、分享层（readLogEvents/
     for (const key of ["note", "detail", "suggestion"]) assert.ok(!(key in ev), "分享层事件不得带 " + key);
   }
   assert.ok(shareEvents.some((e) => e.redacted === true), "至少有一条分享层事件带 redacted 标记");
-  const failShareEvents = shareEvents.filter((e) => e.status === "failed" && (e.tool === "novel_lexicon" || e.tool === "novel_new_chapter"));
+  const failShareEvents = shareEvents.filter((e) => e.status === "failed" && (e.tool === "novel_bible" || e.tool === "novel_write"));
   assert.ok(failShareEvents.length >= 3, "分享层应仍能看到那三条失败事件本身（只是没有自由文本），实测 " + failShareEvents.length);
   for (const ev of failShareEvents) assertNoCanary(JSON.stringify(ev), "分享层·失败路径事件 " + ev.tool);
-  assert.ok(failShareEvents.some((e) => e.tool === "novel_lexicon" && e.book === BOOK), "失败路径的结构性字段（tool / book）必须留住，否则分享层只剩空壳");
+  assert.ok(failShareEvents.some((e) => e.tool === "novel_bible" && e.book === BOOK), "失败路径的结构性字段（tool / book）必须留住，否则分享层只剩空壳");
 
   // ── 分享层 2/4：novel_diagnose 的返回体 + 渲染文本 ──
   const rep = await defs.novel_diagnose.execute({ days: 7, root: LIB }, exec);
@@ -994,7 +1028,7 @@ test("⑤-d F1 边界：34 字无标点原句完整落在**本机**日志；分�
   const rawLocal = readFileSync(log.logFilePath(), "utf8");
   assert.ok(rawLocal.includes(F1_TERM), "F1 已知边界：本机日志里会出现这句 34 字原句");
   const localEvents = await log.readLogEvents({ limit: 500, forShare: false });
-  const localHits = localEvents.filter((e) => e.tool === "novel_lexicon" && String(e.detail ?? "").includes(F1_TERM));
+  const localHits = localEvents.filter((e) => e.tool === "novel_bible" && String(e.detail ?? "").includes(F1_TERM));
   assert.equal(localHits.length, 2, "两条失败都应在本地层读到（自由文本保留；⑩-c 的「重复失败」聚合也依赖它）");
   for (const e of localHits) {
     assert.equal(e.status, "failed");
@@ -1004,7 +1038,7 @@ test("⑤-d F1 边界：34 字无标点原句完整落在**本机**日志；分�
 
   // ② 分享层：本地层留着它，**离开本机的那一份必须一个 ≥6 字窗口都不含**
   const shareEvents = await log.readLogEvents({ limit: 500, forShare: true });
-  const shareHit = shareEvents.find((e) => e.tool === "novel_lexicon");
+  const shareHit = shareEvents.find((e) => e.tool === "novel_bible");
   assert.ok(shareHit, "失败事件本身在分享层必须还在（不得因为脱敏而整条消失）");
   assert.equal(shareHit.redacted, true, "分享层恒带 redacted");
   assert.ok(!("detail" in shareHit) && !("note" in shareHit) && !("suggestion" in shareHit), "分享层整体剔除自由文本");
@@ -1033,17 +1067,17 @@ test("⑤-d F1 边界：34 字无标点原句完整落在**本机**日志；分�
 // ⑩ novel_diagnose 工具契约
 // ===========================================================================
 
-test("⑩ ALL_TOOLS=22 且与注册表一致；schema 是 additionalProperties:false 且 required ⊆ properties", () => {
-  assert.equal(ALL_TOOLS.length, 22, "v7.3.0 起第 22 个工具是 novel_draft（第 21 个是 v6.8.0 的 novel_delete_book）");
-  assert.ok(ALL_TOOLS.includes("novel_diagnose"));
-  assert.ok(ALL_TOOLS.includes("novel_delete_book"));
-  assert.ok(ALL_TOOLS.includes("novel_draft"));
+test("⑩ v9.0.0 ALL_TOOLS=9 且与注册表一致；输入 schema 严格、分发输出开放", () => {
+  assert.equal(ALL_TOOLS.length, 9);
+  assert.ok(ALL_TOOLS.includes("novel_system"));
+  assert.ok(ALL_TOOLS.includes("novel_library"));
+  assert.ok(ALL_TOOLS.includes("novel_write"));
   assert.deepEqual([...toolDefs.map((d) => d.name)].sort(), [...ALL_TOOLS].sort(), "注册表与 ALL_TOOLS 单一事实源必须一致");
 
-  const def = defs.novel_diagnose;
-  assert.equal(def.output.schema.additionalProperties, false, "宿主严格校验：多一个未登记字段会整条拒收");
-  for (const key of def.output.schema.required) {
-    assert.ok(Object.prototype.hasOwnProperty.call(def.output.schema.properties, key), "required 必须在 properties 里：" + key);
+  for (const def of toolDefs) {
+    assert.equal(def.parameters.additionalProperties, false, def.name + " 输入 schema 必须严格");
+    assert.equal(def.output.schema.type, "object", def.name + " 输出 schema 必须是对象");
+    assert.equal(def.output.schema.additionalProperties, true, def.name + " 分发输出 schema 应开放");
   }
 });
 
@@ -1089,8 +1123,8 @@ test("⑩-c report：中文报告含「诊断报告」；issues 每条有 level/
     }
   }
   // 反复失败的模式（单次调用看不见的规律）应被聚合出来
-  const repeated = rep.problems.find((p) => p.tool === "novel_lexicon" && p.book === BOOK);
-  assert.ok(repeated && repeated.failed >= 2, "novel_lexicon × 紫晶书 的重复失败应被聚合：" + JSON.stringify(rep.problems));
+  const repeated = rep.problems.find((p) => p.tool === "novel_bible" && p.book === BOOK);
+  assert.ok(repeated && repeated.failed >= 2, "novel_bible × 紫晶书 的重复失败应被聚合：" + JSON.stringify(rep.problems));
   assert.ok(rep.issues.some((i) => i.title.includes("反复出问题")), "应给出「反复出问题」的结论");
 });
 
@@ -1139,8 +1173,8 @@ test("⑩-d report 的计数与聚合必须等于磁盘真值（现算），且�
   }
 
   // ③ 重复失败的模式必须在 problems 里（这就是"单次调用看不见的规律"）
-  const repeated = rep.problems.find((p) => p.tool === "novel_read" && p.book === badBook);
-  assert.ok(repeated && repeated.failed >= 2, "novel_read × " + badBook + " 的重复失败应被聚合：" + JSON.stringify(rep.problems));
+  const repeated = rep.problems.find((p) => p.tool === "novel_library" && p.book === badBook);
+  assert.ok(repeated && repeated.failed >= 2, "novel_library × " + badBook + " 的重复失败应被聚合：" + JSON.stringify(rep.problems));
   assert.ok(rep.issues.some((i) => i.title.includes("反复出问题")), "应给出「反复出问题」的结论");
 
   // ④ 日志体积也是现算的
@@ -1179,8 +1213,8 @@ test("⑩-f clear：清空日志，但 clear 自身也是一次工具调用 → 
   const remaining = diskToolCalls(7);
   assert.ok(remaining.length <= 1, "clear 之后磁盘上最多剩 1 条（clear 自身），实测 " + remaining.length);
   assert.equal(remaining.length, 1, "审计包装决定 clear 自身那条必然存在");
-  assert.equal(remaining[0].tool, "novel_diagnose");
-  assert.equal(remaining[0].action, "clear");
+  assert.equal(remaining[0].tool, "novel_system");
+  assert.equal(remaining[0].action, "diagnose");
   assert.equal(remaining[0].status, "ok");
   console.log("   [clear] 清空后磁盘剩余事件：" + remaining.length + " 条（= clear 自身的审计记录，符合契约的「≤1」）");
 });

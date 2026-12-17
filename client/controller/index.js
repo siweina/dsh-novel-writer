@@ -8,11 +8,6 @@ function createController() {
   var state = {
     enabled: true,
     autoAnalyze: true,
-    systemPromptMode: "brief",
-    // v5.0.0：提示词场景（与档位正交）；老宿主不返回该字段 → general，行为与 4.x 一致
-    promptScene: "general",
-    // v5.0.0：精简工作流（全局布尔，与档位/场景同级；老宿主不返回该字段 → false，行为与 5.0.0 之前一致）
-    leanWorkflow: false,
     // v7.3.1 修（#80）：提问节奏（chatThreshold）。v7.3.2 修（N21）：宿主 GET /state 与 POST 回包**都**下发
     // 该字段（core.js 无条件下发，无值时给 400）；此处的 null 只是"未确认"哨兵，仅覆盖老宿主不下发 /
     // 本地降级两条路径——那种情况下界面显示空，而不是拿默认 400 冒充"当前值"
@@ -155,7 +150,7 @@ function createController() {
     // v7.5.0：首页标签页 / 工具搜索与默认展开 / 题材规则包管理状态
     homeTab: "workspace",
     toolQuery: "",
-    toolGroupOpen: { library: true, writing: true, style: false, story: false, system: false },
+    toolGroupOpen: { library: true, writing: true, style: false, story: false },
     packsBook: "",
     packsData: null,
     packsBusy: false,
@@ -312,12 +307,6 @@ function createController() {
           // v3.7.0 ②：enabled/autoAnalyze 与 tools/features 同样受竞态守卫（慢请求不覆盖用户刚切的总开关）
           enabled: (stale ? api.getSnapshot().enabled : !!remote.enabled),
           autoAnalyze: (stale ? api.getSnapshot().autoAnalyze : !!remote.autoAnalyze),
-          // v4.3.0：补 systemPromptMode——load/toggle 都回读，唯独刷新漏读，三档提示词开关刷新后显示旧值
-          systemPromptMode: (stale ? (api.getSnapshot().systemPromptMode || "brief") : (remote.systemPromptMode || "brief")),
-          // v5.0.0：同步场景（刷新路径同样不能漏读，否则场景行显示旧值）
-          promptScene: (stale ? (api.getSnapshot().promptScene || "general") : (remote.promptScene || "general")),
-          // v5.0.0：精简工作流（刷新路径同样不能漏读；严格 === true——字符串/数字脏值不当成"开"）
-          leanWorkflow: (stale ? api.getSnapshot().leanWorkflow === true : remote.leanWorkflow === true),
           // v3.5.0 R4：请求期间版本未变（用户没操作）才用远端覆盖开关——慢请求不覆盖用户刚切的
           tools: (stale ? (api.getSnapshot().tools || {}) : (remote.tools || {})),
           features: (stale ? (api.getSnapshot().features || {}) : (remote.features || {})),

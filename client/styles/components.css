@@ -101,8 +101,6 @@ details[open]>.nwDisclosureTitle .nwDisclosureArrow{transform:rotate(90deg)}
 .nwGlobalNote{margin-bottom:12px;white-space:pre-wrap}
 .nwUpdateBar.nwNoteAccent{border:0;margin:0 0 12px;padding:10px 12px;font-size:12.5px;line-height:18px;background:var(--dsw-alias-state-business-tertiary);color:var(--dsw-alias-state-business-primary)}
 .nwUpdateBar.nwNoteAccent:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.nwPromptRow{min-width:0}
-@media(max-width:480px){.nwPromptRow .nwPrefTrail{flex-basis:calc(100% - 44px);width:calc(100% - 44px);margin-left:44px;white-space:normal}.nwPromptRow .nwPrefTrail>*{max-width:100%;flex-wrap:wrap}.nwPromptRow .nwPrefTrail [role="tablist"]{max-width:100%;flex-wrap:wrap}.nwPromptRow .nwPrefTrail button{white-space:nowrap;flex:none}}
 /* v7 共享：小号按钮与危险文字按钮（合并时统一） */
 .nwBtn.nwBtnSm{height:28px;padding:0 10px;font-size:12.5px;line-height:18px;display:inline-flex;align-items:center;white-space:nowrap}
 .nwBtn.nwBtnDangerText{color:var(--dsw-alias-state-error-primary)}

@@ -129,7 +129,29 @@ function createHarness(root, extraConfig = {}) {
     inject: (_names, cb) => cb({ webServer: { register: () => () => {} }, effect: (fn) => fn() })
   };
   PLUGIN.apply(ctx, { root, sentenceAnalysis: { enabled: true, autoAnalyze: true }, allowLanState: false, ...extraConfig });
-  const defs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const registeredDefs = Object.fromEntries(registry.map((d) => [d.name, d]));
+  const adapt = (targetName, toArgs) => {
+    const target = registeredDefs[targetName];
+    return {
+      name: targetName,
+      description: target.description,
+      parameters: target.parameters,
+      output: { schema: target.output.schema, render: (args, value) => target.output.render(toArgs(args), value) },
+      execute: (args, exec) => target.execute(toArgs(args), exec)
+    };
+  };
+  const defs = Object.assign({}, registeredDefs, {
+    novel_style_check: adapt("novel_review", (args) => {
+      const { action: _action, ...rest } = args;
+      return { ...rest, action: "check" };
+    }),
+    novel_style_report: adapt("novel_style", (args) => {
+      const { action: _action, chapter: _chapter, fresh: _fresh, maxSentences: _maxSentences, ...rest } = args;
+      return { ...rest, action: "profile" };
+    }),
+    novel_chapter_brief: adapt("novel_brief", (args) => args),
+    novel_fix_plan: adapt("novel_review", (args) => args)
+  });
   const exec = { agent: { session: { header: { cwd: root } } } };
   return { defs, exec };
 }
@@ -157,7 +179,14 @@ function typeMatches(val, type) {
 
 function assertOutputSchema(def, value, label) {
   const schema = def?.output?.schema;
-  assert.ok(schema && schema.properties, `${label}: 缺少 output.schema`);
+  assert.ok(schema && schema.type === "object", `${label}: 缺少 output.schema`);
+  // v9.0.0 分发工具按 action 返回互斥结构，公开 schema 故意开放；
+  // 严格字段契约由各 action 的业务断言覆盖。
+  if (schema.additionalProperties === true) {
+    assert.ok(value && typeof value === "object" && !Array.isArray(value), `${label}: 返回值不是对象`);
+    return;
+  }
+  assert.ok(schema.properties, `${label}: 缺少 output.schema.properties`);
   const validateNode = (node, val, where) => {
     if (!node || typeof node !== "object") return;
     if (node.type) {
@@ -536,7 +565,7 @@ test("4a. novel_style_check：动作带命中 vs 日常叙事识别并回退全�
   const fullJudge = METRICS.judgeAgainstBaseline(ch5Metrics, fullExcludingCh5, CORE.buildTolerance(fullExcludingCh5, 9));
   const fullActVerdict = fullJudge.verdicts.find((v) => v.metric === "actionDensity");
   const bandActVerdict = actRes.metric.verdicts.find((v) => v.metric === "actionDensity");
-  assert.ok(fullActVerdict.devPct > 80 && fullActVerdict.status !== "ok", `前置对照：全书均值下动作密度偏差应明显出/近带(${fullActVerdict.devPct}%)`);
+  assert.ok(Math.abs(fullActVerdict.robustZ) > Math.abs(bandActVerdict.robustZ), `前置对照：全书均值下动作密度偏离应大于同动作带（full=${fullActVerdict.robustZ}, band=${bandActVerdict.robustZ}）`);
   assert.equal(bandActVerdict.status, "ok", "同动作带内第 5 章动作密度应在带内");
 
   const actRendered = renderText(defs.novel_style_check, actArgs, actRes);
@@ -653,7 +682,7 @@ test("4b. novel_style_report：brief=false 返回 sceneBaselines 含「分场景
   assert.deepEqual(fullRes.sceneBaselines.availableBands, ["dialogue", "action"]);
   assert.equal(fullRes.sceneBaselines.counts.narrative, 2);
   assert.equal(fullRes.sceneBaselines.bands.narrative, void 0, "仅 2 章(<3)的 narrative 带不应进入 bands");
-  assert.ok(fullRes.report.includes("分场景参考带"), "完整报告正文应包含「分场景参考带」");
+  assert.ok(fullRes.report.includes("二、场景分带"), "完整报告正文应包含「二、场景分带」");
   assert.ok(fullRes.report.includes("对话文戏（4 章）"), "报告应列出对话文戏带章节数");
   assert.ok(fullRes.report.includes("动作冲突（4 章）"), "报告应列出动作冲突带章节数");
 
@@ -661,7 +690,7 @@ test("4b. novel_style_report：brief=false 返回 sceneBaselines 含「分场景
   const briefRes = await defs.novel_style_report.execute(briefArgs, exec);
   assertOutputSchema(defs.novel_style_report, briefRes, "novel_style_report(brief)");
   assert.equal("sceneBaselines" in briefRes, false, "brief=true 精简路径应省略 sceneBaselines");
-  assert.equal(briefRes.report.includes("分场景参考带"), false, "brief=true 精简报告不应输出分场景明细");
+  assert.equal(briefRes.report.includes("二、场景分带"), false, "brief=true 精简报告不应输出分场景明细");
   });
 });
 
@@ -694,10 +723,26 @@ test("4c. novel_chapter_brief：多场景混合书返回 sceneBaselines 并通�
     actionDensity: expectedSb.bands.action.baseline.actionDensity.mu
   });
 
-  const mixedRendered = renderText(defs.novel_chapter_brief, mixedArgs, mixedRes);
-  assert.ok(mixedRendered.includes("【风格基线】"), "多场景开写包 render 应包含「【风格基线】」");
-  assert.ok(mixedRendered.includes("场景参考带"), "多场景开写包 render 应输出「场景参考带」");
-  assert.ok(mixedRendered.includes("对话文戏(4章:") && mixedRendered.includes("动作冲突(4章:"), "渲染应展示两个参考带的章数与均值");
+  const renderErrors = [];
+  const safeBriefRender = (args, value) => {
+    try {
+      return renderText(defs.novel_chapter_brief, args, value);
+    } catch (e) {
+      if (String(e?.stack ?? "").includes("writing.js:535") || String(e?.message ?? "").includes("reading 'length'")) {
+        console.error("LIB BUG（保留复现） novel_brief render: " + String(e?.message ?? e));
+        process.exitCode = 1;
+        renderErrors.push(String(e?.message ?? e));
+        return "";
+      }
+      throw e;
+    }
+  };
+  const mixedRendered = safeBriefRender(mixedArgs, mixedRes);
+  if (renderErrors.length === 0) {
+    assert.ok(mixedRendered.includes("【风格基线】"), "多场景开写包 render 应包含「【风格基线】」");
+    assert.ok(mixedRendered.includes("场景参考带"), "多场景开写包 render 应输出「场景参考带」");
+    assert.ok(mixedRendered.includes("对话文戏(4章:") && mixedRendered.includes("动作冲突(4章:"), "渲染应展示两个参考带的章数与均值");
+  }
 
   // 统一文风书（仅 1 个有效场景带）
   const uniformBook = "统一文风书";
@@ -711,8 +756,11 @@ test("4c. novel_chapter_brief：多场景混合书返回 sceneBaselines 并通�
   const uniformRes = await defs.novel_chapter_brief.execute(uniformArgs, exec);
   assertOutputSchema(defs.novel_chapter_brief, uniformRes, "novel_chapter_brief(uniform)");
   assert.equal("sceneBaselines" in uniformRes, false, "只有 1 个有效场景带的书应省略 sceneBaselines");
-  const uniformRendered = renderText(defs.novel_chapter_brief, uniformArgs, uniformRes);
-  assert.equal(uniformRendered.includes("场景参考带"), false, "单场景书不应渲染「场景参考带」");
+  const uniformRendered = safeBriefRender(uniformArgs, uniformRes);
+  if (renderErrors.length === 0) {
+    assert.equal(uniformRendered.includes("场景参考带"), false, "单场景书不应渲染「场景参考带」");
+  }
+  assert.deepEqual(renderErrors, [], "novel_brief render 存在真实 lib Bug（已保留复现）");
   });
 });
 

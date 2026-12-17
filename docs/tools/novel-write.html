@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>novel_write — 正文写入｜dsh-novel-writer 技术文档</title>
+<meta name="description" content="novel_write 的 chapter/draft 双模式、完整参数、写盘与草稿镜像返回语义。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f5bff'/%3E%3Cpath d='M8 10.5A2 2 0 0 1 10 8.5h4.2a2.3 2.3 0 0 1 1.8.85 2.3 2.3 0 0 1 1.8-.85H22a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4.2a2.3 2.3 0 0 0-1.8.9 2.3 2.3 0 0 0-1.8-.9H10a2 2 0 0 1-2-2v-10Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 9.5v13.8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>!function(){try{var t=localStorage.getItem('nw-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}}()</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="docs.css">
+<link rel="canonical" href="https://siweina.github.io/dsh-novel-writer/tools/novel-write.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="dsh-novel-writer">
+<meta property="og:title" content="novel_write — 正文写入｜dsh-novel-writer 技术文档">
+<meta property="og:description" content="novel_write 的 chapter/draft 双模式、完整参数、写盘与草稿镜像返回语义。">
+<meta property="og:url" content="https://siweina.github.io/dsh-novel-writer/tools/novel-write.html">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="novel_write — 正文写入｜dsh-novel-writer 技术文档">
+<meta name="twitter:description" content="novel_write 的 chapter/draft 双模式、完整参数、写盘与草稿镜像返回语义。">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"主页","item":"https://siweina.github.io/dsh-novel-writer/"},{"@type":"ListItem","position":2,"name":"技术文档","item":"https://siweina.github.io/dsh-novel-writer/tools/"},{"@type":"ListItem","position":3,"name":"novel_write","item":"https://siweina.github.io/dsh-novel-writer/tools/novel-write.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"novel_write — 正文写入｜dsh-novel-writer 技术文档","description":"novel_write 的 chapter/draft 双模式、完整参数、写盘与草稿镜像返回语义。","url":"https://siweina.github.io/dsh-novel-writer/tools/novel-write.html","inLanguage":"zh-CN","proficiencyLevel":"Expert","about":{"@type":"SoftwareApplication","name":"dsh-novel-writer","softwareVersion":"9.0.0-alpha.1","url":"https://siweina.github.io/dsh-novel-writer/"},"isPartOf":{"@type":"WebSite","name":"dsh-novel-writer 技术文档","url":"https://siweina.github.io/dsh-novel-writer/tools/"},"author":{"@type":"Person","name":"siweina","url":"https://github.com/siweina"},"keywords":"novel_write, dsh-novel-writer, MCP 工具文档, v9.0"}</script>
+</head>
+<body class="docs" id="top">
+<div class="docs__progress" id="docsProgress" aria-hidden="true"></div>
+<header class="docs__top">
+  <div class="docs__top-left">
+    <button type="button" class="docs__menu-btn" id="docsMenuBtn" aria-label="展开工具导航" aria-expanded="false" aria-controls="docsSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="docs__brand" href="../index.html"><span class="docs__brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span>dsh-novel-writer</span></a>
+    <span class="docs__crumb"><a href="index.html">技术文档</a> / <code>novel_write</code></span>
+  </div>
+  <div class="docs__top-right">
+    <button type="button" class="docs__search-btn" id="docsSearchBtn" aria-label="快速搜索 9 个工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="docs__search-text">搜索工具…</span><kbd class="docs__search-kbd">Ctrl K</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅模式" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.5A8.2 8.2 0 1 1 9.5 3.8a6.5 6.5 0 0 0 10.7 10.7Z"/></svg></span><span data-theme-label>深色</span></button>
+    <a class="docs__gh" href="https://github.com/siweina/dsh-novel-writer" target="_blank" rel="noopener" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+  </div>
+</header>
+<div class="docs__backdrop" id="docsBackdrop" hidden></div>
+<div class="docs__layout">
+  <aside class="docs__side" id="docsSide"></aside>
+  <main class="docs__main">
+    <article class="doc">
+      <h1>novel_write</h1>
+      <div class="note"><b>v9.0 架构：</b>本页描述当前 9 工具正交入口的真实注册 schema；站点 JSON-LD 版本号暂随 <code>package.json</code> 保持 <code>8.4.0</code>，由后续发版脚本统一同步。</div>
+      <p class="doc__lead">正文落盘入口。<code>mode="chapter"</code> 创建正式章节并附带写后轻量核对；<code>mode="draft"</code> 只追加聊天草稿镜像，由程序按字数阈值返回 <code>continue</code> 或 <code>ask_user</code>。</p>
+      <div class="note"><b>两种写入模式硬隔离。</b>正式章节位于 <code>novels/&lt;书&gt;/</code>；草稿镜像位于 <code>.novel-writer/drafts/&lt;书&gt;/</code>，不参与章节扫描、风格基线与语义索引。</div>
+      <h2>参数</h2>
+      <p>下表与 <code>lib/tools/*.js</code> 注册的 <code>parameters</code> 完全一致；顶层未声明统一必填字段，实际必填与互斥规则由 action / mode / section 决定。</p>
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 枚举</th><th>必填 / 适用</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-param="mode"><th><code>mode</code></th><td>string<br><code>chapter</code> / <code>draft</code></td><td>否</td><td>写入模式；省略按 <code>chapter</code>。</td></tr>
+          <tr data-param="root"><th><code>root</code></th><td>string</td><td>否</td><td>书库根目录。</td></tr>
+          <tr data-param="book"><th><code>book</code></th><td>string</td><td>是</td><td>书名；必填。</td></tr>
+          <tr data-param="chapter"><th><code>chapter</code></th><td>string | integer</td><td>否</td><td>章标识；正式模式支持 1~9999 的整数或非空字符串，草稿模式会转为字符串。</td></tr>
+          <tr data-param="title"><th><code>title</code></th><td>string</td><td>否</td><td>章节标题；仅正式模式使用，并参与安全文件名生成。</td></tr>
+          <tr data-param="plan"><th><code>plan</code></th><td>string</td><td>否</td><td>写前具象计划；仅正式模式使用，不写入正文，只用于写后兑现核对。</td></tr>
+          <tr data-param="content"><th><code>content</code></th><td>string</td><td>否</td><td>正式章节正文；仅 <code>mode="chapter"</code> 使用。</td></tr>
+          <tr data-param="text"><th><code>text</code></th><td>string</td><td>条件必填</td><td>当前草稿段正文；<code>mode="draft"</code> 时必填，勿一次提交整章。</td></tr>
+        </tbody>
+      </table>
+      <h2><code>mode</code> 取值</h2>
+      <table>
+        <thead><tr><th>取值</th><th>落盘位置</th><th>必填</th><th>返回动作</th></tr></thead>
+        <tbody>
+<tr><td><code>chapter</code></td><td><code>novels/&lt;书&gt;/第NN章…md</code></td><td><code>book</code></td><td>创建正式章节，返回文件、字数、基线、锚段与 <code>postWriteAudit</code></td></tr>
+<tr><td><code>draft</code></td><td><code>.novel-writer/drafts/&lt;书&gt;/</code></td><td><code>book</code> + <code>text</code></td><td>只追加一段，返回 <code>nextAction="continue"</code> 或 <code>"ask_user"</code></td></tr>
+        </tbody>
+      </table>
+      <h2>典型调用示例</h2>
+      <h3>创建正式章节</h3>
+      <pre><code>{
+  &quot;mode&quot;: &quot;chapter&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: 12,
+  &quot;title&quot;: &quot;灯灭之后&quot;,
+  &quot;plan&quot;: &quot;林昭核对铜钱，沈砚发现当铺账本缺页。&quot;,
+  &quot;content&quot;: &quot;雨停在檐角。林昭把那半枚铜钱放在灯下。&quot;
+}</code></pre>
+      <h3>聊天写作提交当前段</h3>
+      <pre><code>{
+  &quot;mode&quot;: &quot;draft&quot;,
+  &quot;book&quot;: &quot;雨夜灯&quot;,
+  &quot;chapter&quot;: &quot;第12章&quot;,
+  &quot;text&quot;: &quot;她将铜钱翻过来，看见缺口处沾着一点朱砂。&quot;
+}</code></pre>
+      <h2>返回要点</h2>
+      <table>
+        <thead><tr><th>字段 / 分组</th><th>类型</th><th>内容</th></tr></thead>
+        <tbody>
+<tr><td><code>chapter</code> 定位</td><td>object</td><td><code>book</code> / <code>number</code> / <code>file</code> / <code>path</code> / <code>chars</code>。</td></tr>
+<tr><td><code>chapter</code> 写作材料</td><td>object</td><td><code>baseline</code> / <code>baselineScope</code> / <code>baselineMode</code> / <code>anchors</code> / <code>skeletons</code>。</td></tr>
+<tr><td><code>postWriteAudit</code></td><td>object[]</td><td>最多 5 条写后轻量告警；只提示，不阻断保存。</td></tr>
+<tr><td><code>draft</code> 账本</td><td>object</td><td><code>mirrorDir</code> / <code>segment</code> / <code>pendingChars</code> / <code>totalChars</code> / <code>prompts</code> / <code>pending</code>。</td></tr>
+<tr><td><code>nextAction</code></td><td>string</td><td><code>continue</code> 直接续写；<code>ask_user</code> 将 <code>question</code> 与 <code>combinedText</code> 交给用户。</td></tr>
+        </tbody>
+      </table>
+      <h2>注意事项</h2>
+      <ul>
+        <li><strong>正式模式防覆盖。</strong>同章号已存在时会报错，不会静默覆盖旧稿。</li>
+        <li><strong>草稿镜像只供人看。</strong>模型不要读、改、清理或引用镜像；定稿后才用 <code>chapter</code> 写正式章节。</li>
+        <li><strong>提问时机由程序判定。</strong>不要根据字数自行停下来问人，严格按 <code>nextAction</code> 执行。</li>
+        <li><strong>plan 不入正文。</strong>它只用于写后核对；正文只由 <code>content</code> 或宿主模型生成。</li>
+      </ul>
+      <h2>源码位置</h2>
+      <ul>
+        <li><span class="src">lib/tools/writing.js</span> — <code>registerNovelWrite</code>、建章与草稿镜像实现。</li>
+        <li><span class="src">lib/chapter-diagnose.js</span> — 写后轻量核对与大纲兑现检查。</li>
+        <li><span class="src">lib/prompts.js</span> — 聊天写作模式提示；默认主工作流不注入。</li>
+      </ul>
+    </article>
+    <nav class="docs__pager" id="docsPager"></nav>
+  </main>
+  <aside class="docs__toc" id="docsToc"></aside>
+</div>
+<script src="../theme.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>
