@@ -1,6 +1,6 @@
 {
     "name": "dsh-novel-writer",
-    "version": "9.0.0-alpha.1",
+    "version": "9.0.0",
     "description": "小说写作助手插件（v9.0 正交 9 工具架构）：覆盖「开写取料 → 正文落盘/草稿镜像 → 一站式质检改稿与契约对账 → 跨章记忆检索 → 诊断运维」整条写作闭环。核心引擎采用单遍 TextFrame、Median + MAD 同书稳健自比（n < 5 显式回退）、无标签 512 维同书语义气质云与原著锚段召回，工作流收归 novel-writing 技能单一事实源（默认系统提示 0 token），MCP 工具 schema 压缩至 ~6.7 KB。附 stdio MCP 服务器与独立 Web UI / Antigravity 侧栏面板。",
     "mcpName": "io.github.siweina/dsh-novel-writer",
     "type": "module",
