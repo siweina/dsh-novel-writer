@@ -38,11 +38,12 @@ lib/index.js（9 个正交工具注册 + 审计 + { when } 可见性 + 流兜底
 > - `lib/core/http.js`：Web UI 13 条 HTTP 路由后端，逻辑与 `lib/web-ui.js`、`lib/tools/system.js` 强耦合。
 > - `lib/core/domain.js`：纯兼容透传桶（< 40 行），实际拆分在 Layer 3A/3B 6 个子模块：`stores.js`、`lexicon.js`、`rules.js`、`baseline.js`、`analysis-cache.js`、`creation.js`。
 
-### 顶层模块 `lib/*.js`（26 个）
+### 顶层模块 `lib/*.js`（27 个）
 
 | 模块 | 一句职责 |
 | --- | --- |
-| `lib/index.js` | 插件主入口：`apply`/`inject` 协议、9 个正交工具注册、`{ when }` 可见性、审计与流兜底 |
+| `lib/index.js` | 插件主入口：`apply`/`inject` 协议、9 个正交工具注册、`{ when }` 可见性、审计、流兜底与只读桥挂载 |
+| `lib/bridge.js` | 只读跨插件扩展桥（`dsh-novel-writer.bridge.v1`）：冻结暴露书库根、书单、章节读取、设定读取与 `.novel-writer/extensions/<ns>` 安全路径解析 |
 | `lib/manifest.js` | 零依赖纯声明式清单单一事实源（冻结 `ALL_TOOLS` 等元数据，防循环依赖） |
 | `lib/node-version.js` | 零依赖 Node.js 运行时版本门禁（校验 `>= 22.13.0` 以启用 `node:sqlite`） |
 | `lib/core.js` | 宿主端共享层 DAG barrel 入口（透传 `lib/core/*` 与 `lib/packs.js`） |

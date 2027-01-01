@@ -3,7 +3,7 @@
     "name": "io.github.siweina/dsh-novel-writer",
     "title": "dsh-novel-writer — 网文写作体检",
     "description": "Offline 9-tool Chinese novel workbench: Median+MAD baselines, 512d vector cloud, anti-AI-tone.",
-    "version": "9.0.0",
+    "version": "9.1.0",
     "repository": {
         "url": "https://github.com/siweina/dsh-novel-writer",
         "source": "github"
@@ -13,7 +13,7 @@
         {
             "registryType": "npm",
             "identifier": "dsh-novel-writer",
-            "version": "9.0.0",
+            "version": "9.1.0",
             "runtimeHint": "npx",
             "packageArguments": [
                 {

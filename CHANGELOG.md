@@ -14,6 +14,7 @@
 
 | 版本 | 日期 | 摘要 |
 | --- | --- | --- |
+| 9.1.0 | 2027-01-01 | **生态协作与跨插件只读扩展桥版（0 新增工具，保持 9 工具 / 13 路由 / 纯文本书库零兼容破坏）**：新增 `dsh-plugin-picker` 会话级提示词开关兼容层（PR #4，`globalThis[Symbol.for("dsh-plugin-picker.gate.v1")]`，未勾选时三段动态系统提示返回空串撤回注入，契约异常/抛错 fail-closed 并通过 `logEvent` 去重留痕，未安装时零开销零影响）；新增零依赖只读跨插件扩展桥 `lib/bridge.js`（`globalThis[Symbol.for("dsh-novel-writer.bridge.v1")]` 与 `exports["./bridge"]`），以冻结对象暴露 `getLibraryRoot` / `listBooks` / `listChapters` / `resolveBookDir` / `resolvePluginDataDir` / `readChapter` / `readSettings` 7 项受控只读查询能力，配套插件数据目录严格隔离至 `<书库>/.novel-writer/extensions/<namespace>/` 且对非法书名/穿越片段/非法命名空间硬拦截、设定读取返回 `structuredClone` 深拷贝、全程不写盘，便于独立配套插件（如 `dsh-media-studio`）在不 fork 不停用原版的前提下与写作内核无缝协同；同步更新 `ARCHITECTURE.md` 并新增第 53/54 套回归测试 `test/tools/picker-gate-test.mjs` 与 `test/tools/bridge-v1-test.mjs` |
 | 9.0.0 | 2027-01-01 | **v9.0 架构断舍离与彻底瘦身正式版（GA，`npm --tag latest` + 官方 MCP Registry；Breaking Change：`22 → 9` 正交工具合并 + 物理退役伪客观模块 + 默认 0 token 系统提示 + `Median+MAD` 与 512 维无标签同书向量云）**：由 `9.0.0-alpha.1` 验证后正式发布——22 个重叠工具收束为 9 个正交领域工具（MCP schema `14,933 → 6,752` 字符，直降 54.8%；MCP `-32602` 调用旧工具名附精确 `旧→新` 迁移提示）；物理退役 `lib/vibe.js`（901 行）与 `lib/lexicons/dutir_seven.json.gz`（154 KB），`lib/analysis.js` 瘦身 `128 KB → 26.5 KB`；保留离线 ONNX 并升级 512 维无标签同书语义气质云 `auditChapterToneDrift`；废除 `prompts.js` 3 档 × 5 场景 × `leanWorkflow` 矩阵，工作流收归 `SKILL.md` 单一事实源（默认系统提示 **0 token**，`state.json` 写盘自动清理旧僵尸键）；新增零依赖 Layer 0 `lib/core/text-frame.js`，六维同书自比升级为 `Median + MAD`（`MIN_ROBUST_CHAPTERS = 5`、`ROBUST_Z_OUT = 2.5`、`ROBUST_REL_FLOOR = 0.10`、`METRIC_CALIBER = "v9.0.0"`）；`lib/client.js` 瘦身 `515.6 KB → 382.4 KB`（-25.8%），官网重整为 9 篇工具文档站并附 `22 → 9` 迁移对照表，52 套测试与全部 6 项发布门禁全绿 |
 | 9.0.0-alpha.1 | 2026-12-17 | **v9.0 架构断舍离与彻底瘦身预览版（`npm --tag next`，Breaking Change：`22 → 9` 正交工具合并 + 物理退役伪客观模块 + 默认 0 token 系统提示 + `Median+MAD` 与 512 维无标签同书向量云）**：22 个重叠工具一步收束为 `novel_library`、`novel_brief`、`novel_write`、`novel_review`、`novel_style`、`novel_bible`、`novel_plot`、`novel_search`、`novel_system`（MCP schema 总长 `14,933 → 6,752` 字符，直降 54.8%；MCP `-32602` 调用旧工具名附精确 `旧→新` 迁移指路）；物理删除 `lib/vibe.js`（12 轴主观氛围光谱，901 行）与 `lib/lexicons/dutir_seven.json.gz`（154 KB），瘦身 `lib/analysis.js`（128 KB → 26.5 KB）去掉复杂情绪派生与 `skeletons` 骨架，保留随包离线 ONNX 并升级 `EMBED_DIM = 512`、新增无标签同书语义气质云 `auditChapterToneDrift`；废除 `prompts.js` 3 档 × 5 场景 × `leanWorkflow` 矩阵，工作流收归 `SKILL.md` 单一事实源（默认系统提示 **0 token**，写入 `state.json` 时自动清理旧版僵尸键）；新增零依赖 Layer 0 `lib/core/text-frame.js` 统一单遍归一/切段/切句/引号掩码，六维同书自比升级为 `Median + MAD`（`MIN_ROBUST_CHAPTERS = 5`、`ROBUST_Z_OUT = 2.5`、`ROBUST_REL_FLOOR = 0.10`、`METRIC_CALIBER = "v9.0.0"`）；前端 `client/` 同步减负且 `lib/client.js` 压缩瘦身 `515.6 KB → 382.4 KB`（-25.8%），官网重整为 9 篇工具文档站并附 `22 → 9` 迁移对照表，全量测试与全部 6 项发版门禁全绿 |
 | 8.4.0 | 2026-12-06 | 核心分析热路径提速、长篇氛围情绪公式纠偏、测试目录分域收编与文档站焕新（0 新增工具，保持 22 工具与 13 路由零兼容破坏）：`lib/analysis.js`（`scanEmotionHits`/`valenceSeries`/`emotionOf` DUTIR 27k 兜底）与 `lib/vibe.js`（`WEB_NOVEL_SIGNALS` 网文词群扫描）改用模块级预编译 Trie、`Set` 查找与 `dutirMaxLenByChar` 首字长度表（10 万字 `analyzeText` 185ms→131ms、`computeVibe` ~20ms→~6–7ms 约 3× 提速，逐位等价）；修复 `lib/vibe.js` 情绪直给词密度绝对次数 `×0.04` 导致长篇恒饱和 `1.0` 的缺陷，改为千字密度归一化 `emoScaleK = Math.max(2.5, text.length / 1000)`；升级 `test/run-tests.mjs` 递归发现并按域收编 51 套测试（8 顶层入口 + `engines/` 19 + `tools/` 15 + `storage/` 4 + `regressions/` 5，含新增第 51 套 `test/regressions/v840-perf-vibe-test.mjs`）；同步记录宣传主页与 22 工具文档站双主题、微软商店风格悬停浮卡/转场、`Ctrl+K` 搜索与 PJAX 软导航重构 |
@@ -94,6 +95,25 @@
 | 0.2.0 | 2026-08-16 | 章节库管理：列出作品、查看章节、按章阅读，全程在对话里完成 |
 
 ---
+
+## [9.1.0] - 2027-01-01
+
+**0 新增工具（保持 9 个正交工具、13 条 HTTP 路由、零联网与纯文本书库格式完全兼容）**，聚焦**跨插件生态解耦与会话级零污染**：引入 `dsh-plugin-picker` 会话级提示词开关兼容与官方只读扩展桥 `dsh-novel-writer.bridge.v1`，让绘图、视频、分镜等独立配套插件能够无缝协同官方写作内核，而无需 fork 魔改或停用原版插件。
+
+### 新增功能
+
+- **官方只读跨插件扩展桥 `lib/bridge.js`（`dsh-novel-writer.bridge.v1`）**：
+  - 在宿主 `apply(ctx, config)` 启动时自动冻结挂载至 `globalThis[Symbol.for("dsh-novel-writer.bridge.v1")]`（支持宿主 `dispose` 精准卸载），并同步在 `package.json` 暴露 `"./bridge": "./lib/bridge.js"`。
+  - 提供 7 个受控只读接口：`getLibraryRoot`、`listBooks`、`listChapters`、`resolveBookDir`、`resolvePluginDataDir`、`readChapter`、`readSettings`。
+  - **严格安全与只读边界**：外置插件数据目录强制隔离在 `<书库>/.novel-writer/extensions/<namespace>/[<book>]`，绝不触碰内核 `settings/`、`plots/`、`cache.sqlite` 等存储区；严格拦截非法书名、空串、路径分隔符、`..` 穿越片段及非法命名空间；`readSettings` 返回 `structuredClone` 深拷贝防篡改；全程零写盘副作用。
+- **`dsh-plugin-picker` 会话级提示词开关兼容（PR #4，by [@herlzimay-sudo](https://github.com/herlzimay-sudo)）**：
+  - 在 `lib/index.js` 接入 `globalThis[Symbol.for("dsh-plugin-picker.gate.v1")]` 会话 gate：未安装 picker 时保持原行为（零开销）；当本会话未勾选「小说写作助手」时，三段动态系统提示（`novel-writing`、`:raw-writing`、`:chat-writing`）自动返回空串撤回注入，减少对非写作会话与本地小模型的上下文干扰。
+  - 契约版本不符或回调抛错时采用 fail-closed 安全策略，并通过 `logEvent("internal", { tool: "pickerGate", status: "failed", level: "warn", ... })` 进程内去重留痕一次，兼顾可诊断性与零刷屏。
+
+### 技术与测试
+
+- 同步更新 `ARCHITECTURE.md`（顶层 `lib/*.js` 登记 `lib/bridge.js`，26 → 27 个模块）。
+- 新增第 53 套回归测试 `test/tools/picker-gate-test.mjs` 与第 54 套回归测试 `test/tools/bridge-v1-test.mjs`，全仓共计 **54 套测试**与全部 6 项发布门禁全绿通过。
 
 ## [9.0.0] - 2027-01-01
 
